@@ -7,6 +7,7 @@ M.hpQuery='String[autolua-hp|${Me.ID}|${Me.PctHPs}|${Time.MillisecondsSinceEpoch
 M.assistQuery='String[autolua-assist|${Me.ID}|${Target.ID}|${Me.Combat}|${Me.XTarget}|${Time.MillisecondsSinceEpoch}]'
 M.killQuery='String[autolua-kill|${Me.ID}|${Zone.ID}|${AutoLuaKillTarget}|${Time.MillisecondsSinceEpoch}]'
 M.travelQuery='String[autolua-travel|${Me.ID}|${Zone.ID}|${Me.XTarget}|${Me.Invis}|${Time.MillisecondsSinceEpoch}]'
+M.questQuery='String[autolua-quests|${Me.CleanName}|${AutoLuaQuestState}|${Time.MillisecondsSinceEpoch}]'
 -- The warrior publishes its exact learned/selected sustained defense.
 M.warDefenseQuery='String[autolua-war-defense|${Me.ID}|${Me.CombatAbility[${AutoLuaWarDefense}]}|${Me.CombatAbilityReady[${AutoLuaWarDefense}]}|${Time.MillisecondsSinceEpoch}]'
 M.clrDefenseQuery='String[autolua-clr-defense|${Me.ID}|${Me.AltAbilityReady[Burst of Life]}|${Me.AltAbilityReady[Divine Arbitration]}|${Time.MillisecondsSinceEpoch}]'
@@ -37,7 +38,10 @@ function M.dropAll(r)
 end
 function M.ensure(r,key,peer,query,expectedId,multiPeer)
     r.observations=r.observations or {}
-    if not peer or not peer:match('^[%w_%-]+$') or not expectedId or expectedId<=0 then
+    local identityValid
+    if query==M.questQuery then identityValid=type(expectedId)=='string' and expectedId:match('^[%w_%-]+$')
+    else identityValid=type(expectedId)=='number' and expectedId>0 end
+    if not peer or not peer:match('^[%w_%-]+$') or not identityValid then
         M.drop(r,key);return
     end
     r.observerScanned=r.observerScanned or {}
@@ -98,10 +102,13 @@ function M.read(r,key)
                     (o.query==M.assistQuery and parts[1]=='autolua-assist' and #parts==6) or
                     (o.query==M.killQuery and parts[1]=='autolua-kill' and #parts==5) or
                     (o.query==M.travelQuery and parts[1]=='autolua-travel' and #parts==6) or
+                    (o.query==M.questQuery and parts[1]=='autolua-quests' and #parts==4) or
                     (o.query==M.warDefenseQuery and parts[1]=='autolua-war-defense' and #parts==5) or
                     (o.query==M.clrDefenseQuery and parts[1]=='autolua-clr-defense' and #parts==5) or
                     (o.query==M.brdDefenseQuery and parts[1]=='autolua-brd-defense' and #parts==5)
-        if not valid or tonumber(parts[2])~=o.expectedId or not tonumber(parts[#parts]) then
+        local identityMatches=o.query==M.questQuery and parts[2] and parts[2]:lower()==o.expectedId:lower() or
+            tonumber(parts[2])==o.expectedId
+        if not valid or not identityMatches or not tonumber(parts[#parts]) then
             o.value=nil;o.seenAt=nil;return nil
         end
         o.value=parts;o.seenAt=now

@@ -138,6 +138,28 @@ the camp, and the warrior, cleric and bard return with XYZ-aware navigation
 when outside their camp radii. Camp anchors are session-scoped except for a
 same-zone Reload AutoLua restart.
 
+### Quests
+
+The Quests section reads the actual EverQuest task journal. It uses the
+selected journal quest when available, and a picker when several quests
+are active. It displays the current required objective and count.
+
+**Quest Mode** compares the host's selected quest ID, current objective
+and progress with fresh read-only DanNet snapshots from each group PC
+running AutoLua. Matching members show green **READY**; missing quests,
+different steps/counts or unavailable data show red **MISSING**. Turning
+Quest Mode Off hides the whole party tracker, but keeps the current quest
+and mimic control visible.
+
+**Mimic Mode** uses the local MQ2GroupInfo `mimicme` toggle; the character
+enabling it is the host. GroupInfo mirrors manually initiated targeting,
+hails and dialogue. AutoLua does not generate quest dialogue or select
+rewards itself. When the host acquires a new quest, mimic automatically
+turns off after fresh snapshots confirm every group PC has that quest.
+The selected existing quest can also be used to catch up missing peers.
+Mimic can always be turned off manually;
+AutoLua also releases its owned mimic mode on graceful shutdown.
+
 ### Group travel
 
 The Movement controls have two rows: **Set camp here** (local), **Set Group

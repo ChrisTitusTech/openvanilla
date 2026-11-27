@@ -5,6 +5,7 @@ local mq = require('mq')
 local Obs = require('automacros.observer')
 local Camp = require('automacros.camp')
 local Travel = require('automacros.travel')
+local Quests = require('automacros.quests')
 local calculate = require('automacros.expression')
 local R = {}
 R.__index = R
@@ -320,6 +321,7 @@ end
 function R:stop(reload)
     local anchor=reload and Camp.reloadAnchor(self)
     self.running=false
+    Quests.shutdown(self)
     if Travel.shutdown(self) and self:get({},'changetoini')==1 and self.funcs.inichanges then self:call('inichanges') end
     Camp.shutdown(self)
     if self.funcs.onstop then self:call('onstop') end
@@ -359,6 +361,7 @@ function R:pump()
         elseif job.name=='@gui' then self.gui:apply(unpack(job.args))
         else self:call(job.name,unpack(job.args)) end
     end
+    Quests.tick(self)
     local now=mq.gettime()
     for i=#self.scheduled,1,-1 do
         local job=self.scheduled[i]

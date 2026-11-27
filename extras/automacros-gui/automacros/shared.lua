@@ -2,6 +2,7 @@
 -- Native Lua functions, branches and loops with a shared MQ TLO adapter.
 local Camp=require('automacros.camp')
 local Travel=require('automacros.travel')
+local Quests=require('automacros.quests')
 local M = {}
 M.events = {}
 M.binds = {}
@@ -24,6 +25,8 @@ M.binds.travelon='bind_travelon'
 M.binds.traveloff='bind_traveloff'
 M.binds.grouptravelon='bind_grouptravelon'
 M.binds.grouptraveloff='bind_grouptraveloff'
+M.binds.mimicoff='bind_mimicoff'
+function M.bind_mimicoff(r) Quests.setMimic(r,false) end
 function M.bind_campcoords(r,...) return Camp.request(r,...) end
 function M.bind_campstatus(r) Camp.status(r) end
 function M.bind_groupcamphere(r) Camp.groupHere(r) end

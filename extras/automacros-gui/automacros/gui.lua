@@ -1,6 +1,7 @@
 -- AutoLua config window. ImGui callbacks only read state and enqueue changes;
 -- commands and INI writes execute on the normal Lua runtime coroutine.
 local mq = require('mq')
+local Quests = require('automacros.quests')
 local G = {}
 G.__index = G
 
@@ -130,6 +131,13 @@ function G:apply(key, value)
         r:dispatch('grouptravelon')
     elseif key=='travelOff' then
         r:dispatch('grouptraveloff')
+    elseif key=='questMode' then
+        Quests.setMode(r,value)
+    elseif key=='questSelect' then
+        Quests.select(r,value)
+    elseif key=='mimicMode' then
+        local err=Quests.setMimic(r,value)
+        if err then self.message=err;return end
     elseif key=='newTank' and self.class=='clr' then
         r:dispatch('newtank')
     elseif key=='quietTarget' and self.class=='clr' then
@@ -211,6 +219,47 @@ function G:drawExclusions(imgui)
     end
 end
 
+function G:drawQuests(imgui)
+    local q=self.r.quests or {tasks={},rows={}}
+    imgui.Separator();imgui.Text('Quests')
+    if imgui.Button(q.mode and 'Quest Mode: ON' or 'Quest Mode: OFF') then self:queue('questMode',not q.mode) end
+    imgui.SameLine()
+    if imgui.Button(q.mimic and 'Mimic Mode: ON' or 'Mimic Mode: OFF') then self:queue('mimicMode',not q.mimic) end
+    imgui.TextWrapped('MQ2GroupInfo | Mirrors host targeting, hails and dialogue.')
+    if q.mimic then imgui.TextWrapped('Mimic stops after the group accepts the new quest.') end
+    imgui.Separator();imgui.Text('Current quest')
+    local task=q.current
+    if #q.tasks>1 and imgui.Combo then
+        local titles,index={},1
+        for i,item in ipairs(q.tasks) do titles[i]=item.title;if task and item.id==task.id then index=i end end
+        local selected,changed=imgui.Combo('##current-quest',index,titles)
+        if changed and q.tasks[selected] then self:queue('questSelect',q.tasks[selected].id) end
+    elseif task then imgui.TextWrapped(task.title)
+    else imgui.TextWrapped(q.unavailable and 'Quest journal unavailable' or 'No active quest') end
+    if task then
+        if task.step>0 then
+            imgui.TextWrapped(string.format('Step %d of %d | %s',task.step,math.max(task.step,task.total or 0),
+                task.instruction~='NULL' and task.instruction or 'Current objective'))
+            imgui.Text(string.format('Host progress: %d / %d',task.current,task.required))
+        elseif task.step==0 then imgui.TextWrapped('All required objectives complete')
+        else imgui.TextWrapped('Quest progress unavailable') end
+    end
+    -- Quest Mode Off removes the entire party section, not just its colors.
+    if not q.mode then return end
+    imgui.Text(string.format('Group quest tracker | %d of %d READY',q.readyCount or 0,#q.rows))
+    if imgui.BeginTable and imgui.BeginTable('##quest-party',3) then
+        imgui.TableSetupColumn('Character');imgui.TableSetupColumn('Current step');imgui.TableSetupColumn('Status');imgui.TableHeadersRow()
+        for _,row in ipairs(q.rows) do
+            imgui.TableNextRow();imgui.TableSetColumnIndex(0);imgui.Text(row.name)
+            imgui.TableSetColumnIndex(1);imgui.TextWrapped(row.step)
+            imgui.TableSetColumnIndex(2)
+            if row.ready then imgui.TextColored(0.45,0.87,0.51,1,'READY')
+            else imgui.TextColored(1,0.45,0.48,1,'MISSING') end
+        end
+        imgui.EndTable()
+    end
+end
+
 function G:draw(imgui)
     if not self.open then return end
     imgui.SetNextWindowSize(510,640,ImGuiCond.FirstUseEver)
@@ -255,6 +304,7 @@ function G:draw(imgui)
             if imgui.Button('Travel Mode On') then self:queue('travelOn') end
             imgui.SameLine()
             if imgui.Button('Travel Mode Off') then self:queue('travelOff') end
+            self:drawQuests(imgui)
             if self.class~='war' then
                 imgui.Separator()
                 imgui.Text(names[self.class]..' settings')
