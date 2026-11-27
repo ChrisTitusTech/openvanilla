@@ -96,6 +96,10 @@ class MonkMelee(unittest.TestCase):
         self.assertEqual(self.opts["mend"], "70")
         self.assertEqual(self.opts["flyingkick"], "1")
         self.assertEqual(self.opts["feigndeath"], "0")
+        self.assertEqual(self.opts["stickmode"], "1")
+        self.assertEqual(self.opts["stickrange"], "75")
+        self.assertEqual(self.opts["stickcmd"],
+                         "${If[${Target.MaxRangeTo}>30,30,${Target.MaxRangeTo}]} id ${Target.ID} moveback loose uw")
 
     def test_heavy_abilities_and_burns(self):
         fists = self.find("Torrent of Fists Rk. III")

@@ -52,7 +52,9 @@ def learned(log):
 def build(disc, aas, skills, reserve=55):
     # Native skill options are efficient. Disable their native discipline
     # counterparts so the guarded custom actions cannot compete with them.
-    out = {"plugin": "1", "melee": "1", "aggro": "0", "stickmode": "2", "standup": "0",
+    out = {"plugin": "1", "melee": "1", "aggro": "0", "stickmode": "1", "stickrange": "75",
+           "stickcmd": "${If[${Target.MaxRangeTo}>30,30,${Target.MaxRangeTo}]} id ${Target.ID} moveback loose uw",
+           "standup": "0",
            "resume": "100", "feigndeath": "0", "falls": "0", "backoff": "0",
            "enrage": "1", "infuriate": "1",
            "cloud": "0", "leopardclaw": "0", "monkey": "0", "synergy": "0",

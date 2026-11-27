@@ -689,6 +689,8 @@ Emergency defensive cooldowns, detrimental-effect cures, aggro reduction,
 tank-aware feign, aura maintenance and idle endurance recovery are gated
 independently. Obsolete ranks, pulling lulls, area damage and indiscriminate
 crowd control remain manual. Automatic standing after feign is disabled.
+Custom sticking follows the target at its maximum melee range, capped at
+30 units, and starts from within 75 units.
 
 The profile does not change the existing rule that the monk AutoLua
 disables MQ2Melee while it owns the character. For standalone MQ2Melee,
