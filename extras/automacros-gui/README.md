@@ -329,6 +329,22 @@ The offline suite simulates the observed failure paths, including four
 hostiles persisting after an FD. It does not claim that a future live
 encounter is guaranteed survivable.
 
+## Warrior Field Protector refresh
+
+Apply `warrior-field-protector-refresh.patch` after the preceding patches.
+The warrior checks the remaining duration of its selected Field group AC
+discipline in both the normal buff and song windows. During safe downtime,
+it refreshes the discipline only when missing or below 60 seconds, rather
+than repeatedly activating it while a longer-duration buff is present.
+Existing readiness and pending-request checks still apply.
+
+```bash
+patch --dry-run -p1 < "$overlay/warrior-field-protector-refresh.patch"
+patch -p1 < "$overlay/warrior-field-protector-refresh.patch"
+```
+
+Run the offline suite and restart AutoLua on the warrior while idle.
+
 ## Monk AutoLua
 
 The new native Lua class module is selected automatically on a monk by
