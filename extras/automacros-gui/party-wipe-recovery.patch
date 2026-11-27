@@ -1,0 +1,546 @@
+--- a/warrior.lua
++++ b/warrior.lua
+@@ -144,9 +144,9 @@
+     local w=state(r)
+     local active=read(r,'Me.ActiveDisc.Name')
+     local replaceable=active=='NULL' or active=='' or active:find(' Defense',1,true)~=nil
+-    local function disc(key,limit,replace)
++    local function disc(key,limit,replace,emergencyReplace)
+         local spell=r:get({},key)
+-        if hp>limit or not spell or spell=='NULL' or (replace and not replaceable) or not M.ready(r,spell) then return false end
++        if hp>limit or not spell or spell=='NULL' or (replace and not replaceable and not emergencyReplace) or not M.ready(r,spell) then return false end
+         if M.discipline(r,spell,replace)=='PENDING' then
+             r:log('Mitigation request spell='..spell..' hp='..hp..' threshold='..limit)
+             return true
+@@ -168,8 +168,12 @@
+     if hard and disc('meleemit',100,true) then return true end
+     if hard and aa('Brace for Impact',1686,100) then return true end
+     if disc('absorball',hard and 85 or 65,false) then return true end
+-    if hard and aa("Warlord's Tenacity",300,75) then return true end
++    if hard and aa("Warlord's Tenacity",300,85) then return true end
+     if hard and disc('bmdisc',80,false) then return true end
++    -- At near-death HP a sustained mitigation disc alone is demonstrably
++    -- insufficient. Allow short complete avoidance to take over in a hard
++    -- encounter, without replacing a healthy tank's active major defense.
++    if hard and hp<=25 and disc('missall',25,true,true) then return true end
+     if disc('parryall',50,true) then return true end
+     if hard and disc('missall',35,true) then return true end
+     if hp<=40 then
+@@ -198,7 +202,7 @@
+     local count=num(r,'Me.XTarget')
+     if count<=0 and num(r,'Me.XTarget[1].ID')<=0 then return list end
+     local slots=math.min(40,math.max(count,1,num(r,'Me.XTargetSlots')))
+-    local seen,ids=0,{}
++    local seen,ids=0,{};local me=num(r,'Me.ID')
+     for i=1,slots do
+         local e='Me.XTarget['..i..']'
+         local id=num(r,e..'.ID')
+@@ -207,7 +211,12 @@
+             ids[id]=true
+             local hp,dist=num(r,e..'.PctHPs'),num(r,e..'.Distance')
+             if hp>0 and dist<=100 then
+-                list[#list+1]={id=id,hp=hp,distance=dist,aggro=num(r,e..'.PctAggro'),named=yes(r,e..'.Named'),source='xtarget'}
++                local aggro=num(r,e..'.PctAggro')
++                local victim=num(r,'Spawn[id '..id..'].TargetOfTarget.ID')
++                -- Hate values can lag a real switch of the NPC's victim.
++                if victim>0 and me>0 and victim~=me and aggro>=100 then aggro=99 end
++                list[#list+1]={id=id,hp=hp,distance=dist,aggro=aggro,victim=victim,
++                    named=yes(r,e..'.Named'),source='xtarget'}
+             end
+         end
+         if count>0 and seen>=count then break end
+@@ -267,7 +276,8 @@
+         not yes(r,'Me.Standing') or num(r,'Me.Casting.ID')>0 or
+         not yes(r,'Target.LineOfSight') then return false end
+     local w=state(r);local t=mq.gettime()
+-    if t<(w.nextPickup or 0) then return false end
++    w.pickupNext=w.pickupNext or {}
++    if t<(w.pickupNext[chosen.id] or 0) then return false end
+     local distance=tonumber(read(r,'Target.Distance3D')) or chosen.distance
+     local melee=num(r,'Target.MaxRangeTo')
+     if melee<=0 then return false end
+@@ -290,7 +300,7 @@
+         return safe
+     end
+     local function issued(name)
+-        w.nextPickup=t+1200
++        w.pickupNext[chosen.id]=t+1200
+         r:log('Warrior pickup request ability='..name..' target='..chosen.id..' distance='..string.format('%.1f',distance)..' aggro='..chosen.aggro)
+         return true
+     end
+@@ -383,7 +393,7 @@
+     for _,mob in ipairs(list) do if mob.source=='xtarget' then r.warriorXTIds[mob.id]=true end end
+     if #list==0 then
+         if w.firstHostile then r:log('Engagement ended');w.firstHostile=nil;w.confirmed=nil end
+-        r.warriorBadAggro=0;r.warriorHardEncounter=false;w.threat=nil;w.threatRetry={}
++        r.warriorBadAggro=0;r.warriorHardEncounter=false;w.threat=nil;w.threatRetry={};w.pickupNext={}
+         Coord.publish(r,0)
+         if not yes(r,'Me.Combat') and num(r,'Me.XTarget[1].ID')==0 then r:call('downtimediscs') end
+         r:call('sitcheck')
+@@ -403,6 +413,11 @@
+     local combat=yes(r,'Me.Combat')
+     local chosen=Coord.choose(list,(r.killTarget or 0)>0 and r.killTarget or assistId)
+     Coord.publish(r,chosen.id)
++    -- Do not delay lifesaving defense while temporarily taunting an add.
++    if w.threat and num(r,'Me.PctHPs')<=35 then
++        w.threatRetry=w.threatRetry or {};w.threatRetry[w.threat.id]=now+4000
++        w.threat=nil
++    end
+     -- Start defense before target/attack setup when a pack reaches range.
+     if not w.threat and hard and M.mitigate(r,true) then return end
+     -- Retarget each low-hate add briefly with autoattack and stick OFF.
+@@ -459,13 +474,14 @@
+     end
+     -- Respect the configured assist threshold before dispatching threat abilities.
+     if not combat and r:get({},'UseMelee')==1 then return end
+-    -- Target and attack are confirmed; threat abilities do not wait for defensive activation.
+-    r:call('checkaggro')
+-    if combat and r:get({},'UseMelee')==1 and #list>1 and not w.pending and now>=(w.nextPickup or 0) and num(r,'Me.PctHPs')>50 then
++    -- Prioritize actual lost add threat over optional reaction discs.
++    -- The primary mob's pickup cooldown must not delay taunting another.
++    if combat and r:get({},'UseMelee')==1 and #list>1 and not w.pending and num(r,'Me.PctHPs')>35 then
+         local add
+         for _,m in ipairs(list) do
+             if m.id~=chosen.id and m.source=='xtarget' and m.aggro>=0 and m.aggro<100 and m.distance<=80 and
+-                now>=(w.threatRetry[m.id] or 0) and (not add or m.aggro<add.aggro) then add=m end
++                now>=(w.threatRetry[m.id] or 0) and now>=((w.pickupNext or {})[m.id] or 0) and
++                (not add or m.aggro<add.aggro) then add=m end
+         end
+         if add and (yes(r,'Me.AbilityReady[Taunt]') or yes(r,'Me.AltAbilityReady[Blast of Anger]') or
+             yes(r,'Me.AltAbilityReady[Ageless Enmity]') or M.ready(r,r:get({},'taunt1')) or M.ready(r,r:get({},'taunt2'))) then
+@@ -475,6 +491,7 @@
+             return
+         end
+     end
++    r:call('checkaggro')
+     r:call('sitcheck')
+ end
+ return M
+--- a/bard.lua
++++ b/bard.lua
+@@ -143,22 +143,39 @@
+ end
+ -- Use a single-target lullaby in the old area-mez gem. An area mez can
+ -- sleep the kill target and nearby unengaged NPCs, then be broken by melee.
++local function mezCap(r,spell)
++    if not spell or spell=='NULL' then return 0 end
++    for i=1,12 do
++        if num(r,'Spell['..spell..'].Attrib['..i..']')==31 then
++            local cap=num(r,'Spell['..spell..'].Max['..i..']')
++            if cap>0 then return cap end
++        end
++    end
++    return 0
++end
++local function spellRange(r,e)
++    local range=num(r,e..'.MyRange')
++    return range>0 and range or num(r,e..'.Range')
++end
+ function M.configureMez(r)
+     local families={'Lullaby of the Sundered','Lullaby of the Forgotten','Lullaby of Nightfall',
+         'Lullaby of Zburator','Lullaby of Jembel','Lullaby of Silisia','Lullaby of the Forsaken',
+         'Lullaby of the Forlorn','Lullaby of the Lost',"Amber's Last Lullaby","Aelfric's Last Lullaby","Vulka's Lullaby"}
+     for _,name in ipairs(families) do
+-        local rank=read(r,'Spell['..name..'].RankName')
+-        if rank and rank~='NULL' and num(r,'Me.Book['..rank..']')>0 then
+-            if r:get({},'BringYourOwnSpells')~=1 or num(r,'Me.Gem['..rank..']')>0 then
+-                r:set({},'mezsong',rank)
++        for _,rank in ipairs({name..' Rk. III',name..' Rk. II',name}) do
++            if num(r,'Me.Book['..rank..']')>0 then
+                 local gem=r:get({},'spellgem')
+                 if r:get({},'BringYourOwnSpells')~=1 and gem<=num(r,'Me.NumGems') and read(r,'Me.Gem['..gem..'].Name')~=rank then
+                     r:call('memspells',rank,gem)
+                 end
+-                r:set({},'spellgem',gem+1)
+-                r:log('Bard single-target mez='..rank)
+-                return
++                local actual=num(r,'Me.Gem['..rank..']')
++                if actual>0 then
++                    r:set({},'mezsong',rank);r:set({},'spellgem',gem+1)
++                    r:log('Bard single-target mez='..rank..' gem='..actual..' level_cap='..mezCap(r,rank)..
++                        ' range='..spellRange(r,'Spell['..rank..']'))
++                    return
++                end
++                r:log('Bard mez memorization not confirmed: '..rank)
+             end
+         end
+     end
+@@ -203,13 +220,6 @@
+     end
+     r:set({},'autotargetid',id or 0)
+     return chosen,list
+-end
+-local function mezCap(r,spell)
+-    if not spell or spell=='NULL' then return 0 end
+-    for i=1,12 do
+-        if num(r,'Spell['..spell..'].Attrib['..i..']')==31 then return num(r,'Spell['..spell..'].Max['..i..']') end
+-    end
+-    return 0
+ end
+ local function buffRemaining(r,kind,spell)
+     local member=kind=='mez' and 'Target.Mezzed' or 'Target.Slowed'
+@@ -271,32 +281,66 @@
+         end
+         p.issued=true;return true
+     end
+-    if (r:get({},'castready') or 0)>0 or read(r,'Me.Standing')~='TRUE' then return false end
++    if read(r,'Me.Standing')~='TRUE' then return false end
++    local castingFor=r:get({},'castready') or 0
++    if castingFor>0 and (#list<3 or castingFor<=12) then return false end
+     local mez=r:get({},'mezsong');local slow=r:get({},'slowsong')
+     if r.mezCapSpell~=mez then r.mezCapSpell=mez;r.mezCap=mezCap(r,mez) end
+     local cap=r.mezCap or 0;local dirge=num(r,'Me.AltAbility[Dirge of the Sleepwalker].ID')
+     local function candidate(m)
+         local e=r.bardControl[m.id] or {};r.bardControl[m.id]=e
+         if not m.los or now<(e.nextTry or 0) then return nil end
+-        local isAdd=focus and focus.id~=m.id
+-        if isAdd and r:get({},'UseMez')==1 and not m.named and not e.immune and (cap==0 or m.level<=cap) then
++        local isAdd=not focus or focus.id~=m.id
++        if isAdd and r:get({},'UseMez')==1 and not e.immune then
+             if now<(e.mezUntil or 0) then return nil end
+-            local range=num(r,'Spell['..tostring(mez)..'].Range')
+-            if known(r,mez) and range>0 and m.dist<=range then return {id=m.id,kind='mez',spell=mez} end
+-            local aaRange=num(r,'Me.AltAbility[Dirge of the Sleepwalker].Spell.Range')
+-            if dirge>0 and aaRange>0 and m.dist<=aaRange and read(r,'Me.AltAbilityReady[Dirge of the Sleepwalker]')=='TRUE' then
+-                return {id=m.id,kind='mez',aa=dirge}
+-            end
+-        end
+-        if r:get({},'UseSlow')==1 and now>=(e.slowUntil or 0) and known(r,slow) and m.dist<=num(r,'Spell['..slow..'].Range') then
++            local range=spellRange(r,'Spell['..tostring(mez)..']')
++            local levelOK=cap==0 or m.level<=cap
++            if levelOK and known(r,mez) and range>0 and m.dist<=range then
++                return {id=m.id,kind='mez',spell=mez}
++            end
++            -- AA has its own level/range cap; do not gate it on a lower
++            -- spell rank, or presume an NPC is immune just because Named.
++            if dirge>0 then
++                local aaSpell=read(r,'Me.AltAbility[Dirge of the Sleepwalker].Spell.Name')
++                if r.mezAACapSpell~=aaSpell then r.mezAACapSpell=aaSpell;r.mezAACap=mezCap(r,aaSpell) end
++                local aaCap=r.mezAACap or 0
++                local aaRange=spellRange(r,'Me.AltAbility[Dirge of the Sleepwalker].Spell')
++                if (aaCap==0 or m.level<=aaCap) and aaRange>0 and m.dist<=aaRange and
++                    read(r,'Me.AltAbilityReady[Dirge of the Sleepwalker]')=='TRUE' then
++                    return {id=m.id,kind='mez',aa=dirge}
++                end
++            end
++            local reason=not levelOK and 'level-cap' or num(r,'Me.Gem['..tostring(mez)..']')<=0 and 'not-memorized' or
++                (range<=0 or m.dist>range) and 'range' or 'not-ready'
++            local detail=reason..' mob_level='..m.level..' cap='..cap..' gem='..num(r,'Me.Gem['..tostring(mez)..']')
++            if e.mezDiagnostic~=detail then
++                e.mezDiagnostic=detail;r:log('Bard mez deferred id='..m.id..' '..detail..'; checking slow')
++            end
++        end
++        if r:get({},'UseSlow')==1 and now>=(e.slowUntil or 0) and known(r,slow) and m.dist<=spellRange(r,'Spell['..slow..']') then
+             return {id=m.id,kind='slow',spell=slow}
+         end
+     end
+     -- Adds get control first; the actual kill target only ever gets slowed.
+-    local nextAction
+-    for _,m in ipairs(list) do if not focus or m.id~=focus.id then nextAction=candidate(m);if nextAction then break end end end
++    local nextAction,fallback
++    for _,m in ipairs(list) do
++        if not focus or m.id~=focus.id then
++            local action=candidate(m)
++            if action and action.kind=='mez' then nextAction=action;break end
++            fallback=fallback or action
++        end
++    end
++    nextAction=nextAction or fallback
+     if not nextAction and focus then nextAction=candidate(focus) end
+     if not nextAction then return false end
++    if castingFor>0 then
++        -- Only interrupt a long ordinary song for a ready mez on a fresh
++        -- add during a dangerous pack. Never interrupt a pending control
++        -- cast or an almost-finished song just to recast a slow.
++        if nextAction.kind~='mez' or not releaseSong(r) then return false end
++        r:set({},'castready',0)
++        r:log('Bard preempted ordinary song for urgent add mez id='..nextAction.id)
++    end
+     nextAction.deadline=now+2000;r.bardCC=nextAction
+     if not focus or nextAction.id~=focus.id then stopMelee(r) end
+     if num(r,'Target.ID')~=nextAction.id then
+--- a/tank.lua
++++ b/tank.lua
+@@ -99,7 +99,22 @@
+ -- While MQ2Cast is yielding, sample tank HP and optionally preempt a long
+ -- non-tank cast only if the tank is much worse off and an urgent heal is ready.
+ local function hardEncounter(r)
+-    return num(r,'Me.XTarget')>=3 or read(r,'Me.XTarget[1].Named')=='TRUE'
++    if num(r,'Me.XTarget')>=3 or read(r,'Me.XTarget[1].Named')=='TRUE' then return true end
++    for i=2,math.min(40,num(r,'Me.XTargetSlots')) do
++        local e='Me.XTarget['..i..']'
++        if num(r,e..'.ID')>0 and read(r,e..'.Type')=='NPC' and read(r,e..'.Named')=='TRUE' then return true end
++    end
++    return false
++end
++function M.hardEncounter(r) return hardEncounter(r) end
++-- Combat resurrection of a tank with zero endurance into the same pack
++-- caused a second death. Recover corpses only after the encounter clears.
++function M.safeRez(r)
++    if num(r,'Me.XTarget')>0 or num(r,'Me.XTarget[1].ID')>0 or read(r,'Me.CombatState')=='COMBAT' then return false end
++    for i=1,math.min(5,num(r,'Group.Members')) do
++        if read(r,'Group.Member['..i..'].Aggressive')=='TRUE' then return false end
++    end
++    return true
+ end
+ local function arbitrationSafe(r,id,hp)
+     local healthy,critical,seen=0,false,{}
+@@ -133,13 +148,14 @@
+     if source=='DanNet' and (age or 9999)>1500 and localHp>40 then return false end
+     local cast=r.activeCast
+     local hard=hardEncounter(r)
+-    if not canPreempt or not cast or hp>(hard and 55 or 40) or num(r,'Cast.Timing')<=1000 or cast.targetId<=0 then return false end
+-    local emergency=(r:get({},'ClickHealTimer') or 0)==0 and
+-        (read(r,'Me.AltAbilityReady[Burst of Life]')=='TRUE' or
+-         (hard and read(r,'Me.AltAbilityReady[Divine Arbitration]')=='TRUE' and arbitrationSafe(r,id,hp)))
++    if not canPreempt or not cast or hp>(hard and 65 or 40) or num(r,'Cast.Timing')<=1000 or cast.targetId<=0 then return false end
++    local retry=r.tankAANext or {}
++    local emergency=(hard or (r:get({},'ClickHealTimer') or 0)==0) and
++        ((now>=(retry['Burst of Life'] or 0) and read(r,'Me.AltAbilityReady[Burst of Life]')=='TRUE') or
++         (hard and now>=(retry['Divine Arbitration'] or 0) and read(r,'Me.AltAbilityReady[Divine Arbitration]')=='TRUE' and arbitrationSafe(r,id,hp)))
+     -- A nearly finished or quick tank heal is never interrupted. Only an
+     -- extended tank cast at near-death HP may give way to a ready instant AA.
+-    if cast.targetId==id and not (hp<=(hard and 45 or 25) and num(r,'Cast.Timing')>1500 and emergency) then return false end
++    if cast.targetId==id and not (hp<=(hard and 55 or 25) and num(r,'Cast.Timing')>(hard and 1000 or 1500) and emergency) then return false end
+     -- Group heals can aid the tank; do not interrupt them.
+     if cast.spell==r:get({},'groupheal') or cast.spell==r:get({},'groupfastheal') then return false end
+     local target='Spawn[id '..cast.targetId..']'
+@@ -180,8 +196,8 @@
+     end
+     -- On a hard fight, use instant lifesaving AAs while there is still room
+     -- to survive another hit, rather than waiting for near-death health.
+-    if hp<=math.max(hardEncounter(r) and 65 or (hard and 55 or 40),r:get(s,'clickhealpoint') or 35) and
+-       (r:get(s,'ClickHealTimer') or 0)==0 and ready('Burst of Life','Burst of Life') then
++    if hp<=math.max(hardEncounter(r) and 75 or (hard and 55 or 40),r:get(s,'clickhealpoint') or 35) and
++       (hard or (r:get(s,'ClickHealTimer') or 0)==0) and ready('Burst of Life','Burst of Life') then
+         if castBusy(r) then return true end
+         r:set(s,'ClickHealTimer','2s')
+         return activate('Burst of Life',7689,id,'emergency')
+@@ -200,13 +216,13 @@
+         local m='Group.Member['..i..']'
+         sample(num(r,m..'.ID'),num(r,m..'.PctHPs'))
+     end
+-    if hp<=(hardEncounter(r) and 55 or 35) and arbitrationSafe(r,id,hp) and (r:get(s,'ClickHealTimer') or 0)==0 and
++    if hp<=(hardEncounter(r) and 60 or 35) and arbitrationSafe(r,id,hp) and (hard or (r:get(s,'ClickHealTimer') or 0)==0) and
+        ready('Divine Arbitration','Divine Arbitration') then
+         if castBusy(r) then return true end
+         r:set(s,'ClickHealTimer','2s')
+         return activate('Divine Arbitration',169,num(r,'Me.ID'),'emergency')
+     end
+-    if hp<=75 and hurt>=1 and ready('Beacon of Life',137) then
++    if hp<=(hard and 85 or 75) and hurt>=1 and ready('Beacon of Life',137) then
+         return activate('Beacon of Life',137,num(r,'Me.ID'),'group heal')
+     end
+     -- Protective/regen AAs must get a turn before a hard fight's tank is
+@@ -259,6 +275,11 @@
+     if hp<=math.max(40,r:get(s,'patchheal2point') or 34) then order[#order+1]='patchheal2' end
+     if hp<=(r:get(s,'patchhealpoint') or 44) then order[#order+1]='patchheal' end
+     order[#order+1]='remedyheal1'; order[#order+1]='remedyheal2'
++    -- The pack was dealing a full heal's worth of damage in one round.
++    -- Use a ready patch heal instead of falling into a slow ward or nuke.
++    if hardEncounter(r) and hp<=critical then
++        order[#order+1]='patchheal2';order[#order+1]='patchheal'
++    end
+     -- If both quick remedies are recovering, use an available big direct heal
+     -- before the old reactive Ward or intervention/nuke path at critical HP.
+     if hp<=critical and r:get(s,'NoCures')~=1 then
+@@ -294,6 +315,17 @@
+         r:logAction('critical-no-heal','Emergency tank no ready direct heal hp='..hp..
+             ' burst='..read(r,'Me.AltAbilityReady[Burst of Life]')..' choices='..table.concat(readiness,';'))
+     end
++    if hardEncounter(r) and hp<=critical then
++        for _,key in ipairs({'patchheal2','patchheal','remedyheal1','remedyheal2'}) do
++            local spell=r:get(s,key)
++            local timer=spell and tonumber(read(r,'Me.GemTimer['..spell..'].Raw'))
++            if spell and spell~='NULL' and num(r,'Me.Gem['..spell..']')>0 and timer and timer<=1800 and
++                num(r,'Me.CurrentMana')>=num(r,'Spell['..spell..'].Mana') then
++                r:logAction('priority-heal-recovery','Holding optional casts for imminent direct heal tank='..name..' hp='..hp..' spell='..spell..' timer_ms='..timer)
++                return true
++            end
++        end
++    end
+     -- Original group and emergency-AA routine handles unavailable direct heals.
+     return false
+ end
+--- a/clr.lua
++++ b/clr.lua
+@@ -71,7 +71,7 @@
+     if r:condition(s, [=[(${Me.PctMana}<=98)&&!${Me.Moving}&&!${Me.Invis}]=]) then
+         r:invoke(s, [=[medtime]=], [=[]=])
+     end
+-    if r:condition(s, [=[(${AutoRez}==1)&&(!${Me.Moving})&&(!${Me.Invis})&&!${Me.Hovering}]=]) then
++    if Tank.safeRez(r) and r:condition(s, [=[(${AutoRez}==1)&&(!${Me.Moving})&&(!${Me.Invis})&&!${Me.Hovering}]=]) then
+         r:invoke(s, [=[rezcheck]=], [=[]=])
+     end
+     if r:condition(s, [=[(${Me.PctMana}>=30)&&(!${Me.Casting.ID})&&(!${Me.XTarget[1].ID})&&(!${Me.Invis})&&!${MoveTo.Moving}&& !${Group.Member[${tankname}].Hovering} && ${Group.Member[${tankname}].Type.NotEqual[Corpse]} &&${Group.Member[${tankname}].PctHPs}>=1&&${BuffRecastTimer}==0]=]) then
+@@ -1039,7 +1039,7 @@
+         r:invoke(s, [=[itemnow]=], [=["${epicshield}"]=])
+     elseif r:condition(s, [=[(${Me.SpellReady[${patchheal}]})&&(${Spawn[id ${nextid}].PctHPs}<=${patchhealpoint})&&(${Spawn[id ${nextid}].PctHPs}>=1)&&${Me.XTarget}>=1&&${Me.CurrentMana}>${Spell[${patchheal}].Mana}]=]) then
+         r:assign(s, [=[nexthealspell ${patchheal}]=], false)
+-    elseif r:condition(s, [=[(${Me.SpellReady[${wardspell}]})&&(${Spawn[id ${nextid}].PctHPs}<=${bighealpoint})&&${Spawn[id ${nextid}].Type.NotEqual[Pet]}&&${Me.XTarget}>=1&&!${Target.Buff[${wardspell}].ID}&&${hottimer}==0&&${Me.CurrentMana}>${Spell[${wardspell}].Mana}]=]) then
++    elseif not (r:number(s,'${nextid}')==r:get(s,'tankid') and Tank.hardEncounter(r)) and r:condition(s, [=[(${Me.SpellReady[${wardspell}]})&&(${Spawn[id ${nextid}].PctHPs}<=${bighealpoint})&&${Spawn[id ${nextid}].Type.NotEqual[Pet]}&&${Me.XTarget}>=1&&!${Target.Buff[${wardspell}].ID}&&${hottimer}==0&&${Me.CurrentMana}>${Spell[${wardspell}].Mana}]=]) then
+         r:assign(s, [=[nexthealspell ${wardspell}]=], false)
+         r:assign(s, [=[hottimer ${Spell[${wardspell}].Duration.TotalSeconds}*${DurationMod}*10]=], true)
+     elseif r:condition(s, [=[(${Me.SpellReady[${bigheal1}]})&&(${Spawn[id ${nextid}].PctHPs}<=${bighealpoint})&&${Me.CurrentMana}>${Spell[${bigheal1}].Mana}&&${NoCures}!=1]=]) then
+@@ -1364,6 +1364,7 @@
+ end
+
+ function M.rezcheck(r, ...)
++    if not Tank.safeRez(r) then return end
+     local s = r:frame({}, ...)
+     r:declare(s, [=[RezID int local]=])
+     if r:condition(s, [=[${reztimer}==0&&${Alert[3].Size}>0]=]) then
+--- a/tests/test.lua
++++ b/tests/test.lua
+@@ -463,18 +463,20 @@
+     local w=setup('war');w:set({},'UseMelee',1);w:set({},'AutoAssistAt',100)
+     w.funcs.checkaggro=function() end;w.funcs.sitcheck=function() end
+     mock.values['Me.XTarget']=2;mock.values['Me.XTargetSlots']=13;mock.values['Me.Combat']='TRUE'
+-    mock.values['Me.PctHPs']=100;mock.values['Target.ID']=811;mock.values['Target.MaxRangeTo']=25
++    mock.values['Me.PctHPs']=45;mock.values['Target.ID']=811;mock.values['Target.MaxRangeTo']=25
+     mock.values['Target.Distance3D']=15;mock.values['Target.LineOfSight']='TRUE';mock.values['Me.Standing']='TRUE'
+     mock.values['Stick.Status']='ON';mock.values['Me.AbilityReady[Taunt]']='TRUE'
+-    for _,m in ipairs({{1,811,20,100},{5,815,95,15}}) do
++    for _,m in ipairs({{1,811,20,100},{5,815,95,100}}) do
+         local e='Me.XTarget['..m[1]..']'
+         mock.values[e..'.ID']=m[2];mock.values[e..'.Type']='NPC';mock.values[e..'.PctHPs']=m[3]
+         mock.values[e..'.Distance']=15;mock.values[e..'.PctAggro']=m[4]
+     end
++    mock.values['Spawn[id 815].TargetOfTarget.ID']=99 -- stale 100% hate, but add hits another character
++    w.warrior.pickupNext={[811]=mock.time+5000}
+     local before=#mock.commands;War.tick(w)
+     eq(w.killTarget,811,'choose lowest HP kill target')
+     eq(mock.commands[before+1],'/squelch /attack off','stop damage before switching for threat')
+-    eq(mock.commands[#mock.commands],'/squelch /target id 815','temporarily target low-hate add')
++    eq(mock.commands[#mock.commands],'/squelch /target id 815','prioritize lost add threat despite stale hate meter and main pickup timer')
+     local typ,id=published();eq(typ,'int');eq(id,811,'published kill target independent of taunt target')
+     mock.values['Target.ID']=815;mock.values['Me.Combat']='FALSE';mock.values['Target.Mezzed.SpellID']=123
+     War.tick(w);eq(mock.commands[#mock.commands],'/squelch /doability Taunt','non-damaging taunt on sleeping add')
+@@ -920,6 +922,22 @@
+ mock.values['Me.CombatAbilityReady[Last Stand Discipline Rk. II]']='FALSE'
+ mock.values['Me.ActiveDisc.Name']='NULL'
+
++-- The wipe reached 2% HP while Last Stand was active. In this specific
++-- critical hard-encounter state, ready Fortitude must be allowed to take over.
++do
++    local saved=mock.values
++    mock.values={['Me.PctHPs']='20',['Me.Standing']='TRUE',['Me.ActiveDisc.Name']='Last Stand Discipline',
++        ['Me.CombatAbilityReady[Fortitude Discipline]']='TRUE',['Me.Endurance']='20000'}
++    local criticalWar=setup('war')
++    criticalWar:set({},'missall','Fortitude Discipline')
++    eq(War.mitigate(criticalWar,true),true,'hard near-death tank uses Fortitude over exhausted sustained mitigation')
++    eq(mock.commands[#mock.commands],'/stopdisc','replace sustained defense only at critical hard-fight HP')
++    mock.values['Me.ActiveDisc.Name']='NULL';War.updateDisc(criticalWar)
++    eq(mock.commands[#mock.commands],'/doability "Fortitude Discipline"','issue complete avoidance when prior disc ends')
++    mock.values=saved
++end
++print('PASS hard-fight emergency avoidance overrides sustained mitigation at near-death HP')
++
+ -- A low-health ordinary encounter must not spend long defensive cooldowns.
+ -- The count is unique living hostile NPCs, not the number of nearby spawns.
+ do
+@@ -1013,6 +1031,8 @@
+ mock.values['Spawn[id 123].PctHPs']='24'
+ mock.values['Cast.Timing']='2000'
+ policy.tankWaitNext=0
++eq(Tank.monitorWait(policy,true),false,'do not interrupt a tank cast for AA still paced after prior attempt')
++policy.tankAANext={};policy.tankWaitNext=0
+ eq(Tank.monitorWait(policy,true),true,'near-death slow tank cast yields to ready instant AA')
+ mock.values['Cast.Timing']='800'
+ policy.tankWaitNext=0
+@@ -1043,9 +1063,8 @@
+ eq(aa[1],'7689','early Burst of Life')
+ mock.values['Me.AltAbilityReady[Burst of Life]']='FALSE'
+ mock.values['Me.AltAbilityReady[Divine Arbitration]']='TRUE'
+-policy:set({},'ClickHealTimer',0)
+ mock.values['Spawn[id 123].PctHPs']='52'
+-eq(Tank.priorityHeal(policy,{}),true,'arbitration when healthy allies can support tank')
++eq(Tank.priorityHeal(policy,{}),true,'arbitration when healthy allies can support tank despite burst timer')
+ eq(aa[1],'169','Divine Arbitration')
+ mock.values['Me.AltAbilityReady[Divine Arbitration]']='FALSE'
+ mock.values['Me.AltAbilityReady[137]']='TRUE'
+@@ -1056,6 +1075,30 @@
+ for _,k in ipairs({'463','1065','137'}) do mock.values['Me.AltAbilityReady['..k..']']='FALSE' end
+ mock.values['Me.XTarget[1].Named']='FALSE'
+ print('PASS preventive cleric AAs, early Burst, Arbitration and Beacon priority')
++-- No optional ward or resurrection while a full pack is killing the tank
++-- and a direct heal is about to recover.
++do
++    local saved=mock.values
++    mock.values={['Me.XTarget']='4',['Me.XTarget[1].ID']='99',['Me.PctHPs']='100',
++        ['Spawn[id 123].PctHPs']='55',['Spawn[id 123].Distance']='10',['Cast.Status']='I',
++        ['Me.Gem[Spiritual Remedy Rk. II]']='2',['Me.GemTimer[Spiritual Remedy Rk. II].Raw']='1000',
++        ['Me.SpellReady[Spiritual Remedy Rk. II]']='FALSE'}
++    policy:set({},'tankid',123);policy:set({},'tankname','Zeakus')
++    policy:set({},'remedyheal1','Spiritual Remedy Rk. II')
++    policy.tankMinimum=nil;policy.tankAANext={}
++    chosen=nil
++    eq(Tank.priorityHeal(policy,{}),true,'hold for soon-recovered direct heal while tank is critical')
++    eq(chosen,nil,'do not choose slower optional heal')
++    eq(Tank.safeRez(policy),false,'do not rez into active pack')
++    mock.values['Me.XTarget']='0';mock.values['Me.XTarget[1].ID']='0'
++    mock.values['Group.Members']='1';mock.values['Group.Member[1].Aggressive']='TRUE'
++    eq(Tank.safeRez(policy),false,'party still fighting, no rez')
++    mock.values['Group.Member[1].Aggressive']='FALSE'
++    eq(Tank.safeRez(policy),true,'rez after fight clears')
++    mock.values=saved
++end
++print('PASS critical heal recovery reservation and safe out-of-combat resurrection')
++
+
+ -- Deadline-based bard scheduling selects endangered core buffs before
+ -- an expired secondary buff and only clicks an item with adequate slack.
+@@ -1290,10 +1333,53 @@
+ mock.values['Target.Mezzed.SpellID']='456';mock.values['Target.Mezzed.Duration.Raw']='30000'
+ mock.time=mock.time+5000;Bard.control(rotation,focus,list)
+ assert(rotation.bardControl[2005].mezUntil>mock.time,'confirmed mez prevents repeated casting')
++-- A learned AA may have a higher level cap than the available lullaby.
++-- An off-screen shared focus also leaves all locally visible NPCs as adds.
++rotation.bardControl={};rotation.bardCC=nil;rotation.mezCapSpell=nil
++mock.values['Spell[Test Mez].Attrib[1]']='31';mock.values['Spell[Test Mez].Max[1]']='100'
++mock.values['Me.AltAbility[Dirge of the Sleepwalker].ID']='123456'
++mock.values['Me.AltAbility[Dirge of the Sleepwalker].Spell.Name']='Test AA Mez'
++mock.values['Me.AltAbility[Dirge of the Sleepwalker].Spell.MyRange']='200'
++mock.values['Spell[Test AA Mez].Attrib[1]']='31';mock.values['Spell[Test AA Mez].Max[1]']='110'
++mock.values['Me.AltAbilityReady[Dirge of the Sleepwalker]']='TRUE'
++mock.values['Target.Mezzed.SpellID']='0';mock.values['Target.ID']='2005'
++rotation.bardAANext={}
++Bard.control(rotation,nil,{add});eq(bardAA[1],'123456','AA mez despite lower song cap and offscreen focus')
++eq(bardAA[2],2005,'AA aimed at add only')
++mock.values['Me.AltAbilityReady[Dirge of the Sleepwalker]']='FALSE'
++mock.values['Me.AltAbility[Dirge of the Sleepwalker].ID']='0'
++rotation.bardCC=nil;rotation.bardControl={[2005]={immune=true}};rotation.mezCapSpell=nil
++mock.values['Spell[Test Mez].Max[1]']='110';rotation:set({},'castready',30)
++mock.values['Target.ID']='2009';mock.values['Me.Casting.ID']='0'
++local third={id=2009,hp=100,dist=25,los=true,level=105}
++eq(Bard.control(rotation,focus,{focus,add,third}),true,'preempt an ordinary song for eligible mez in dangerous pack')
++eq(selected,'Test Mez','mez the eligible third mob before slowing immune add')
++eq(rotation.bardCC.id,2009,'urgent mez selects eligible add')
++rotation:set({},'castready',0)
+ rotation.bardCC=nil;rotation.bardFocus=nil;rotation.bardControl={};rotation:set({},'UseSlow',0)
+ mock.values['Target.Mezzed.SpellID']='0'
+ rotation:set({},'UseMez',0)
+ print('PASS targeted bard add mez, immunity fallback, main target slow and attack safety')
++do
++    local saved=mock.values
++    mock.values={['Me.Book[Lullaby of Silisia Rk. II]']='1',
++        ['Me.Book[Lullaby of Silisia]']='2',['Me.Gem[7].Name']='NULL'}
++    rotation:set({},'BringYourOwnSpells',0);rotation:set({},'spellgem',7)
++    local oldMem=rotation.funcs.memspells
++    rotation.funcs.memspells=function(_,spell,gem)
++        -- Simulate failed higher-rank memorization and confirmed base fallback.
++        if spell=='Lullaby of Silisia' then
++            mock.values['Me.Gem['..spell..']']=tostring(gem)
++            mock.values['Me.Gem['..gem..'].Name']=spell
++        end
++    end
++    Bard.configureMez(rotation)
++    eq(rotation:get({},'mezsong'),'Lullaby of Silisia','choose actually memorized mez after unconfirmed higher rank')
++    eq(rotation:get({},'spellgem'),8,'reserve verified mez gem')
++    rotation.funcs.memspells=oldMem;mock.values=saved
++end
++print('PASS verified memorized mez rank and independent AA level cap')
++
+ rotation.bardAANext={}
+ mock.values['Me.XTarget']='1';mock.values['Me.XTarget[5].ID']='0';mock.values['Me.XTarget[9].ID']='0'
+ mock.values['Spawn[id 2001].Named']='TRUE'

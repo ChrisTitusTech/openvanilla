@@ -18,7 +18,7 @@ local classes = {
     mnk = {
         {'AutoPull', 'Auto pull', 'toggle'},
         {'MonkUseAbilities', 'Monk combat and recovery abilities', 'toggle'},
-        {'MonkAutoFD', 'Feign death to dump aggro', 'toggle'},
+        {'MonkAutoFD', 'Emergency feign death', 'toggle'},
         {'MonkEmergencyFDHP', 'Emergency feign HP (%)', 'number', 20, 70},
         {'PullRadius', 'Pull radius (units)', 'number', 50, 10000},
         {'PullZRadius', 'Vertical pull radius (units)', 'number', 10, 350},

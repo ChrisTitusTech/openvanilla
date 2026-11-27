@@ -105,7 +105,7 @@ local function stopCombat(r,s)
 end
 local function reset(r,s,message)
     stopNav(r,s);stopCombat(r,s)
-    s.phase='idle';s.pullId=nil;s.pullName=nil;s.nextPull=now()+1000
+    s.phase='idle';s.pullId=nil;s.pullName=nil;s.nextPull=now()+1000;s.nextCrowdCheck=nil
     s.action=nil;s.engageDeadline=nil;s.approachLimit=nil;s.navApproachRange=nil;s.waitMobId=nil;s.pausedAt=nil;s.feign=nil;s.restOwned=nil;s.nextRestCommand=nil
     s.pullTagAt=nil;s.pullFadeCast=nil;s.pullFadeAt=nil;s.pullFadeEnded=nil;s.pullFadeRetries=nil
     if message then status(r,s,message) end
@@ -210,7 +210,7 @@ local function aggroSnapshot(hate,assist)
     end
     return hate
 end
-local function groupTank()
+local function groupTank(maxDistance)
     local assigned=num('Group.MainTank.ID')
     local me=num('Me.ID')
     local fallback
@@ -221,7 +221,7 @@ local function groupTank()
             read(e..'.Type')~='Corpse' and num(e..'.PctHPs')>0 then
             local class=read(e..'.Class.ShortName')
             local dist=tonumber(read(e..'.Distance')) or distance(position(spawn(id)),position('Me'))
-            if dist<=100 and (id==assigned or class=='WAR' or class=='PAL' or class=='SHD') then
+            if dist<=(maxDistance or 100) and (id==assigned or class=='WAR' or class=='PAL' or class=='SHD') then
                 local tank={id=id,hp=num(e..'.PctHPs'),endu=tonumber(read(e..'.PctEndurance')),
                     fighting=yes(e..'.Aggressive') or yes(spawn(id)..'.Aggressive')}
                 if id==assigned then return tank end
@@ -259,6 +259,17 @@ local function combatTargetInCamp(r,s,id)
     if d>cfg(r,'AutoCampRadius')+50 or num(spawn(id)..'.PctHPs')>=100 then return false end
     local tank=groupTank()
     return tank and distance(p,position(spawn(tank.id)))<=35 or false
+end
+local function tankHoldingCamp(r,s,hostile,assist,tank)
+    if not tank or not s.camp then return false end
+    if npc(assist) and combatTargetInCamp(r,s,assist) then return true end
+    -- Recover even during a DanNet interruption when a local extended
+    -- target is visibly fighting the living tank at the camp.
+    for _,id in ipairs(hostile) do
+        if npc(id) and combatTargetInCamp(r,s,id) and
+            (tank.fighting or num(spawn(id)..'.TargetOfTarget.ID')==tank.id) then return true end
+    end
+    return false
 end
 local function groupReady(r)
     if num('Me.PctHPs')<cfg(r,'PullMinHP') then return false,'Waiting for monk health' end
@@ -472,9 +483,25 @@ local function reject(r,s,reason)
 end
 local function setPullTarget(r,s,id,path)
     s.pullId=id;s.pullName=tostring(read(spawn(id)..'.CleanName'))
-    s.pathLength=path;s.nextRescan=now()+5000;s.faceId=nil;s.navApproachRange=nil
+    s.pathLength=path;s.nextRescan=now()+5000;s.faceId=nil;s.navApproachRange=nil;s.nextCrowdCheck=nil
     s.pullTagAt=nil;s.pullFadeCast=nil;s.pullFadeAt=nil;s.pullFadeEnded=nil;s.pullFadeRetries=0
     status(r,s,string.format('Pulling %s (ID %d, path %.0f)',s.pullName,id,path or 0))
+end
+-- Count the intended victim's neighbours, not just NPCs beside the
+-- puller. Distant Strike can tag a social pack from hundreds of units away.
+local function crowdedTarget(id)
+    local p=position(spawn(id))
+    if not p then return false end
+    local z=p.z==0 and 0.001 or p.z -- 'loc' treats zero Z as unspecified
+    return num(string.format('SpawnCount[npc loc %.3f %.3f %.3f radius 45 zradius 25]',p.x,p.y,z))>=3
+end
+local function rejectCrowded(r,s)
+    local p=position(spawn(s.pullId))
+    if p then
+        s.lostPulls=s.lostPulls or {}
+        s.lostPulls[s.pullId]={pos=p,expires=now()+30000}
+    end
+    reject(r,s,'Unsafe crowded pull target')
 end
 local function requestTag(r,s,method,t)
     stopNav(r,s)
@@ -487,6 +514,7 @@ local function requestTag(r,s,method,t)
     if yes('Navigation.Active') or yes('Me.Moving') then status(r,s,'Waiting for movement to stop before tagging');return end
     if s.abilityPending or num('Me.Casting.ID')>0 then status(r,s,'Waiting for current ability before tagging');return end
     if not yes(method.ready) then status(r,s,'Waiting for '..method.name..' readiness');return end
+    if crowdedTarget(s.pullId) then rejectCrowded(r,s);return end
     if s.faceId~=s.pullId then command(r,'/face fast');s.faceId=s.pullId end
     local ping=math.max(0,num('EverQuest.Ping'))
     local confirmWindow=math.max(300,3*ping)
@@ -697,7 +725,7 @@ local function requestFeign(r,s,mode,reason)
     local skill=kit.skill['Feign Death']
     local a=ready(aa) and aa or (ready(skill) and skill)
     if not a then
-        r:logAction('monk-fd-unavailable','Monk aggro dump unavailable: '..reason)
+        r:logAction('monk-fd-unavailable','Monk emergency feign unavailable: '..reason)
         return false
     end
     if num('Me.Casting.ID')>0 then
@@ -717,7 +745,7 @@ local function requestFeign(r,s,mode,reason)
     command(r,a.line)
     local t=now()
     s.feign={mode=mode,stage='requested',name=a.name,deadline=t+math.max(750,(a.cast or 0)+500,3*num('EverQuest.Ping')),wasInvis=wasInvis}
-    status(r,s,'Aggro dump: '..a.name..' ('..reason..')')
+    status(r,s,'Emergency feign: '..a.name..' ('..reason..')')
     r:log('Monk FD request: '..a.name..' mode='..mode..' hp='..num('Me.PctHPs')..' reason='..reason)
     return true
 end
@@ -732,7 +760,7 @@ local function finishFeign(r,s,p)
     end
     r:log('Monk FD recovery complete: '..p.name..' mode='..p.mode)
 end
-local function handleFeign(r,s,hostile,hate)
+local function handleFeign(r,s,hostile,hate,assist)
     local p=s.feign
     if not p then return false end
     local t=now()
@@ -753,16 +781,23 @@ local function handleFeign(r,s,hostile,hate)
         else
             local hp=num('Me.PctHPs')
             local healthy=hp>=math.max(60,cfg(r,'MonkEmergencyFDHP')+10)
-            local tank=groupTank()
-            local noTank=p.mode=='camp' and hasGroupTank() and not tank
+            local tank=groupTank(math.huge)
+            local groupReset=p.mode=='camp' or p.abortAdds
+            local noTank=groupReset and hasGroupTank() and not tank
             if noTank then p.waitTankRecovery=true end
-            local recoveringTank=p.mode=='camp' and p.waitTankRecovery and tank and
+            local recoveringTank=groupReset and p.waitTankRecovery and tank and
                 (tank.hp<70 or (tank.endu and tank.endu>=0 and tank.endu<20))
+            -- An aborted pack may already be fighting the tank. XTargets
+            -- persist even after our own hate is gone; rejoin that fight
+            -- instead of waiting until every other character is dead.
+            local tankHasPack=tankHoldingCamp(r,s,hostile,assist,tank)
+            local unsafePack=p.mode=='pull' and p.abortAdds and #hostile>0 and not tankHasPack
             if noTank or recoveringTank then status(r,s,'Feigning until the group tank is alive and recovered') end
-            if t-p.downAt<1000 or hate.top or hate.max>=80 or not healthy or noTank or recoveringTank or (p.mode=='pull' and p.abortAdds and #hostile>0) then
+            if t-p.downAt<1000 or hate.top or hate.max>=80 or not healthy or noTank or recoveringTank or unsafePack then
                 r:logAction('monk-fd-wait','Monk FD waiting: hp='..hp..' aggro='..hate.max..' hostile='..#hostile)
                 return true
             end
+            if tankHasPack and p.abortAdds then r:log('Monk: Tank has pack in camp; rejoining from feign') end
             command(r,'/stand');p.stage='standing';p.nextStand=t+1000
             return true
         end
@@ -1063,7 +1098,7 @@ function M.classmainloop(r)
     local hostile,hate=hostiles()
     local assist=assistTarget(r)
     hate=aggroSnapshot(hate,assist);s.maxAggro=hate.max
-    if handleFeign(r,s,hostile,hate) then return end
+    if handleFeign(r,s,hostile,hate,assist) then return end
     if yes('Me.Invis') or feigning() then
         stopNav(r,s);stopCombat(r,s)
         s.pausedAt=s.pausedAt or t
@@ -1165,7 +1200,8 @@ function M.classmainloop(r)
     if stuckReturn and engaged then emergencyHP=math.max(emergencyHP,65) end
     -- Abort a three-plus accidental pull away from camp rather than hand
     -- the whole pack to a tank expecting a single mob.
-    if pullPhase and #hostile>=3 and campDistance(s)>combatCampRadius(r) then
+    local tankHasPack=pullPhase and tankHoldingCamp(r,s,hostile,assist,groupTank(math.huge))
+    if pullPhase and #hostile>=3 and campDistance(s)>combatCampRadius(r) and not tankHasPack then
         if requestFeign(r,s,'pull','accidental three-plus pull outside camp') then
             if s.feign then s.feign.abortAdds=true end
             return
@@ -1176,34 +1212,23 @@ function M.classmainloop(r)
         if requestFeign(r,s,'camp','group tank unavailable') then return end
         selfProtection(r,s,'recovery');status(r,s,'Holding combat: group tank unavailable');return
     end
-    if (engaged or pullPhase) and hp>0 and hp<=emergencyHP and (pullPhase or hate.top or hp<=30) then
+    if (engaged or pullPhase) and hp>0 and hp<=emergencyHP and
+        (pullPhase and not tankHasPack or
+            not hasGroupTank() and (hate.top or hp<=30)) then
         if requestFeign(r,s,pullPhase and 'pull' or 'camp',stuckReturn and 'stalled return under attack' or 'critical health') then return end
     end
     if pullPhase then
         -- Self-only instant actions may protect a returning puller without
         -- stopping its path. Routine aggro during a healthy pull is expected.
         selfProtection(r,s,'pull')
-    elseif hate.top and (campDistance(s)<=cfg(r,'AutoCampRadius') or s.combatId) then
+    elseif hate.top and not s.combatId and not assist then
         local tank=groupTank()
-        local threatInCamp=false
-        for id,pct in pairs(hate.byId) do
-            if pct>=100 and (id==s.combatId or combatTargetInCamp(r,s,id)) then
-                threatInCamp=true;break
-            end
-        end
-        if tank and threatInCamp then
-            if (s.attackOwned or yes('Me.Combat') or tank.fighting) and requestFeign(r,s,'camp','monk has top aggro') then return end
-            -- If the tank hasn't established hate yet, don't add DPS hate.
-            if not s.combatId then
-                selfProtection(r,s,'recovery')
-                status(r,s,'Waiting for tank to take aggro')
-                return
-            end
-            -- FD may be unavailable; stop offensive actions until the tank
-            -- takes over, rather than continuing to generate more hate.
-            stopCombat(r,s)
+        if tank and not tank.fighting then
+            -- Only the initial handoff waits; once the tank is engaged,
+            -- keep assisting even with top hate. Silent Strikes and
+            -- self-protection reduce risk without removing group DPS.
             selfProtection(r,s,'recovery')
-            status(r,s,'Holding DPS while monk has aggro')
+            status(r,s,'Waiting for tank to take aggro')
             return
         end
     end
@@ -1291,6 +1316,10 @@ function M.classmainloop(r)
             end
         end
         local method=pullMethod()
+        if t>=(s.nextCrowdCheck or 0) then
+            s.nextCrowdCheck=t+1000
+            if crowdedTarget(s.pullId) then rejectCrowded(r,s);return end
+        end
         -- A nav route can continue to point-blank range if LOS is blocked.
         -- Refuse to enter a dense pack to tag a single target.
         if campDistance(s)>cfg(r,'AutoCampRadius') and num(spawn(s.pullId)..'.Distance3D')<=60 and

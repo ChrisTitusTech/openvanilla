@@ -254,8 +254,8 @@ The monk and bard follow the validated tank focus instead of splitting
 damage. Attack and stick are stopped before off-target threat checks;
 area damage disciplines are not used to break mezzed adds. The bard
 replaces the area-mez gem with its highest learned single-target lullaby,
-keeps the kill target slowed, mezzes unengaged adds, and slows named,
-immune or unmezzable targets. Control is tracked per NPC and targeted
+keeps the kill target slowed, mezzes eligible unengaged adds, and slows
+immune or otherwise unmezzable targets. Control is tracked per NPC and targeted
 songs stop before switching back to the main kill target.
 
 ```bash
@@ -290,6 +290,44 @@ cp "$overlay/campfire.lua" campfire.lua
 cp "$overlay/mnk.lua" mnk.lua
 cp "$overlay/test_campfire.lua" tests/test_campfire.lua
 ```
+
+## Party wipe prevention and recovery
+
+After the 2026-11-26 20:16-20:18 encounter, the following policy changes
+address an accidental multi-pull, the monk remaining feigned while the
+tank fought four mobs, no recorded add-mez attempts, a tank reaching 2%
+HP under Last Stand, and the same tank being rezzed back into combat
+with zero endurance:
+
+- Monk checks the crowd around the ranged target as well as its own
+  approach, rejoins a pack already held in camp, and keeps doing DPS
+  until the tank goes down.
+- Bard verifies the exact learned and memorized mez rank; the AA has
+  its own range and level capability. Eligible add mez takes priority
+  over slowing other mobs and may interrupt a long ordinary song in a
+  three-plus encounter. Log why a particular add cannot be mezzed.
+- Warrior taunts adds whose actual victim indicates lost hate even if
+  the meter is stale, without holding off for the kill target's pickup
+  timer. On a hard fight at 25% HP or less, allow Fortitude to supersede
+  a failing sustained disc; keep ordinary-fight cooldown preservation.
+- Cleric uses emergency AAs sooner and independently on hard fights,
+  holds optional casts briefly for soon-ready direct heals, and defers
+  automatic resurrection until group combat clears.
+
+Apply after `fellowship-campfire.patch` and copy the updated tracked
+modules before the next AutoLua startup:
+
+```bash
+patch --dry-run -p1 < "$overlay/party-wipe-recovery.patch"
+patch -p1 < "$overlay/party-wipe-recovery.patch"
+cp "$overlay/gui.lua" gui.lua
+cp "$overlay/mnk.lua" mnk.lua
+cp "$overlay/test_monk.lua" tests/test_monk.lua
+```
+
+The offline suite simulates the observed failure paths, including four
+hostiles persisting after an FD. It does not claim that a future live
+encounter is guaranteed survivable.
 
 ## Monk AutoLua
 
@@ -341,23 +379,28 @@ saving changes to MQ2Melee's configuration. A manual feign or invisibility
 pauses navigation and retains the return state until the monk is standing
 and visible again.
 
-**Feign death to dump aggro** is enabled by default. Once camp combat is
-underway and a nearby group tank can take over, the monk dumps actual
-top hate, including hate on other extended targets. It prefers learned
-Imitate Death and falls back to the Feign Death skill. Attack and stick
-stop before the request; AutoLua confirms the actual feigned state and
-waits for hate and health to recover before standing, removing the AA's
-temporary invisibility if needed. The monk holds attack when initial
-pull hate has not yet transferred to the tank. Healthy pull aggro does
-not trigger a feign while traveling.
+**Emergency feign death** is enabled by default. Once camp combat is
+underway, the monk remains fighting the shared kill target while the
+group tank is alive, including when the monk gains top hate. Silent
+Strikes and self-protection remain available. If the group tank goes
+down, the monk prefers learned Imitate Death and falls back to the Feign
+Death skill. Attack and stick stop before the request; AutoLua confirms
+the actual feigned state and waits for the tank and monk to recover
+before standing, removing the AA's temporary invisibility if needed.
+The monk holds attack only for the initial handoff before the tank
+engages. An accidental pack aborted outside camp can be rejoined when
+the tank takes it over in camp, using the shared focus or local victim
+evidence even if the monk still has extended targets.
 
 On pulls and returns, instant Mend, Purify Body and usable self-only
 defensives may protect the monk without stopping navigation. Critical
-health (default 50%, configurable) triggers an emergency feign; a
-stalled return under attack can trigger one earlier at 65% HP. After
-recovery, the monk abandons that pull, temporarily skips the target and
-returns to the saved camp. Stalled navigation is replanned when the
-monk is not rooted or stunned.
+health (default 50%, configurable) triggers an emergency feign on an
+uncontrolled pull or when solo; a stalled return under attack can
+trigger one earlier at 65% HP. Before tagging, check for three or more
+NPCs within 45 units of the intended target, even at Distant Strike
+range. Temporarily skip a crowded cluster instead of tagging it. After
+an emergency abort, return to the saved camp when safe. Stalled
+navigation is replanned when the monk is not rooted or stunned.
 
 At camp, the monk scans all occupied extended-target slots for living
 NPCs. It prioritizes an eligible group assist target, otherwise the
@@ -395,8 +438,8 @@ valid target and range; readiness, health and endurance reserves are checked. Re
 confirmed from cooldown or cast state and failed requests back off.
 The log records the resolved ability list, unclassified learned
 disciplines, requests and activation results; the GUI displays the last
-confirmed ability. Automatic FD is limited to aggro dumps and emergency
-survival. No forced target movement, area damage, veteran AA or
+confirmed ability. Automatic FD is limited to uncontrolled pulls, tank
+loss and solo emergency survival. No forced target movement, area damage, veteran AA or
 equipment clicky rotation is enabled.
 
 Auto-pulls also hold whenever a non-party PC is within 1,000 units of
