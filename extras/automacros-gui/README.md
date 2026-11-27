@@ -28,8 +28,9 @@ persistent configuration per character. The existing aliases still work.
 Bring your own spells affects spell setup when the script restarts.
 The **Reload AutoLua** button at the bottom of every class's window saves
 pending settings, gracefully stops the current script, and starts a fresh
-instance one second later on that character. Reload when safe; the monk
-requires a fresh camp anchor after restart.
+instance one second later on that character. Reload when safe; an active
+camp retains its exact coordinates in the same zone, including the monk's
+pull camp. Normal monk starts and zone changes still require a fresh camp.
 
 After editing or updating the tracked Lua sources, use **Reload AutoLua** if
 available, or restart only AutoLua on the character when safe to do so:
@@ -131,7 +132,8 @@ coordinates and zone ID; **Group camp off** disables all members' camps.
 Local **Set camp here** remains independent. If a coordinate update arrives
 during combat it is deferred until safe. A combat stick no longer disables
 the camp, and the warrior, cleric and bard return with XYZ-aware navigation
-when outside their camp radii. Camp anchors are session-scoped.
+when outside their camp radii. Camp anchors are session-scoped except for a
+same-zone Reload AutoLua restart.
 
 ## Hard-encounter survival and recovery
 
@@ -433,7 +435,8 @@ The new native Lua class module is selected automatically on a monk by
 3. Enable **Auto pull**, or run `/autolua pullon`.
 
 Auto pull is off on the first run and requires a freshly anchored camp
-each script session or zone change. A loaded MQ2Nav zone mesh is required.
+on a normal script start or zone change. Same-zone Reload AutoLua retains
+the existing camp. A loaded MQ2Nav zone mesh is required.
 The monk enumerates loaded NPCs through the native MQ Lua spawn API.
 Horizontal camp radius and vertical radius (default 90) are independent.
 Living, targetable non-pet NPCs are filtered for special service classes,

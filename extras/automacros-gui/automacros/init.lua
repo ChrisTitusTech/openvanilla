@@ -5,7 +5,7 @@ local R = require('automacros.runtime')
 local class = (mq.TLO.Me.Class.ShortName() or ''):lower()
 local name = mq.TLO.Me.CleanName() or 'unknown'
 local supported = {brd=true,clr=true,war=true,mnk=true}
-local mode = ...
+local mode, campArg = ...
 if not supported[class] then
     print('[AutoLua] Unsupported class: '..class..'; supported: BRD, CLR, WAR, MNK')
     return
@@ -32,6 +32,7 @@ end
 local shared=require('automacros.shared')
 local logic=require('automacros.'..class)
 local r=R.new(shared,logic,name)
+if mode=='reload' then r.reloadCamp=require('automacros.camp').decodeReload(campArg) or {} end
 r:register()
 local guiOK,gui=pcall(function() return require('automacros.gui').attach(r,class) end)
 if guiOK then

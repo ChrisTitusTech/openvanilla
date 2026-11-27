@@ -314,6 +314,7 @@ function R:query(peer,query,timeout)
 end
 
 function R:stop(reload)
+    local anchor=reload and Camp.reloadAnchor(self)
     self.running=false
     Camp.shutdown(self)
     if self.funcs.onstop then self:call('onstop') end
@@ -322,7 +323,13 @@ function R:stop(reload)
     if reload then
         -- MQ's native timer survives this runtime. Schedule only after
         -- cleanup, which may yield across several frames in a slow client.
-        mq.cmd('/timed 10 /lua run automacros')
+        local restart='/timed 10 /lua run automacros'
+        if anchor then
+            -- Prefix the coordinates so negative values cannot be parsed
+            -- as command-line options by MQ's /lua run parser.
+            restart=restart..string.format(' reload camp=%.6f,%.6f,%.6f,%d',anchor.y,anchor.x,anchor.z,anchor.zone)
+        end
+        mq.cmd(restart)
     end
     mq.exit()
 end
@@ -330,6 +337,10 @@ function R:enqueue(name,...)
     self.queue[#self.queue+1]={name=name,args={...}}
 end
 function R:pump()
+    if self.reloadCamp then
+        local anchor=self.reloadCamp;self.reloadCamp=nil
+        Camp.restoreReload(self,anchor)
+    end
     if self.gui and not self.gui.ready then
         self.gui.loaded=true
         self.gui.ready=true

@@ -1891,6 +1891,48 @@ eq(mock.commands[#mock.commands],'/nav loc -1735.000 -1765.000 6.000 distance=5'
 mock.values['Me.XTarget[1].ID']='99'
 Camp.beforePulse(campWar)
 eq(mock.commands[#mock.commands],'/nav stop','combat interrupts owned camp return')
+
+-- Reload arguments carry the old anchor, not the character's new startup
+-- position. The same path restores both the shared and monk camp state.
+mock.values['Me.XTarget[1].ID']='0';mock.values['Me.XTarget']='0'
+mock.values['Me.Combat']='FALSE';mock.values['Me.Zoning']='FALSE'
+local restart='/timed 10 /lua run automacros reload camp=-1734.125000,-1764.875000,5.250000,101'
+for _,class in ipairs({'clr','brd','war','mnk'}) do
+    local old=setup(class)
+    old:dispatch('campcoords','-1734.125','-1764.875','5.25','101')
+    mock.values['Me.X']='-1750';mock.values['Me.Y']='-1730';mock.values['Me.Z']='7'
+    local ok,err=pcall(function() old:stop(true) end)
+    assert(not ok and tostring(err):find('Mock exit',1,true),'reload gracefully stops '..class)
+    eq(mock.commands[#mock.commands],restart,class..' restart preserves exact camp')
+    local fresh=setup(class)
+    fresh.reloadCamp=assert(Camp.decodeReload(restart:match(' reload (%S+)$')))
+    fresh:pump()
+    eq(fresh:get({},'ReturnToCamp'),1,class..' reload enables camp')
+    eq(fresh:get({},'AutoCampY'),-1734.125,class..' reload Y')
+    eq(fresh:get({},'AutoCampX'),-1764.875,class..' reload X')
+    eq(fresh:get({},'AutoCampZ'),5.25,class..' reload Z')
+    eq(fresh.reloadCamp,nil,'reload anchor consumed once')
+    if class=='mnk' then eq(fresh.monk.camp.x,-1764.875,'monk pull anchor restored') end
+end
+local stale=setup('mnk')
+mock.values['Zone.ID']='102'
+stale.reloadCamp={y=-1734.125,x=-1764.875,z=5.25,zone=101}
+stale:pump()
+eq(stale:get({},'ReturnToCamp'),0,'do not restore camp after zone change')
+eq(stale.monk.camp,nil,'wrong-zone reload has no monk camp')
+eq(stale.reloadCamp,nil,'wrong-zone anchor cannot be reapplied later')
+local staleWar=setup('war')
+staleWar:set({},'ReturnToCamp',1) -- persisted old setting
+staleWar.reloadCamp={y=-1734.125,x=-1764.875,z=5.25,zone=101}
+staleWar:pump()
+eq(staleWar:get({},'ReturnToCamp'),0,'wrong-zone reload disables persisted camp setting')
+local off=setup('mnk')
+off:dispatch('campcoords','-1734.125','-1764.875','5.25','102')
+off:dispatch('campoff')
+local ok,err=pcall(function() off:stop(true) end)
+assert(not ok and tostring(err):find('Mock exit',1,true),'camp-off reload stops normally')
+eq(mock.commands[#mock.commands],'/timed 10 /lua run automacros','disabled camp does not carry an anchor')
+print('PASS four-class reload preserves camp coordinates and rejects stale-zone anchors')
 mock.values=savedCampValues
 print('PASS four-class group XYZ camp, broadcast, safe deferred changes and owned movement')
 

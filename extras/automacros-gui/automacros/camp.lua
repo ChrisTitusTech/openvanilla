@@ -54,6 +54,34 @@ function M.request(r,y,x,z,zone)
     end
     apply(r,p);return true
 end
+-- Copy only an enabled, valid anchor into the one-shot reload arguments.
+-- In particular, the monk's pull camp may differ from its current position.
+function M.reloadAnchor(r)
+    if r:get({},'ReturnToCamp')~=1 or yes('Me.Hovering') or yes('Me.Zoning') or yes('Me.Dead') then return end
+    local p
+    if r.monk then p=r.monk.camp
+    else p={y=r:get({},'AutoCampY'),x=r:get({},'AutoCampX'),z=r:get({},'AutoCampZ'),zone=r:get({},'AutoCampZone')} end
+    if p and finite(p.y) and finite(p.x) and finite(p.z) and p.zone and p.zone>0 and p.zone==num('Zone.ID') then
+        return {y=p.y,x=p.x,z=p.z,zone=p.zone}
+    end
+end
+function M.decodeReload(arg)
+    if type(arg)~='string' then return end
+    local y,x,z,zone=arg:match('^camp=([^,]+),([^,]+),([^,]+),(%d+)$')
+    if y then return {y=y,x=x,z=z,zone=zone} end
+end
+function M.restoreReload(r,p)
+    -- Startup INI settings may still say camp on. Only a valid reload
+    -- anchor should enable return-to-camp after the restart.
+    if r:get({},'ReturnToCamp')~=0 then
+        r:set({},'ReturnToCamp',0);r:set({},'changetoini',1)
+    end
+    local zone=tonumber(p.zone)
+    if not zone or zone<=0 or zone~=num('Zone.ID') or yes('Me.Hovering') or yes('Me.Zoning') or yes('Me.Dead') then
+        r:log('Reload camp ignored: zone or character state changed');return
+    end
+    M.request(r,p.y,p.x,p.z,zone)
+end
 function M.beforePulse(r)
     if r.campMovement and (combat() or yes('Me.Zoning') or (r:get({},'ReturnToCamp') or 0)==0) then M.stop(r) end
     if r.pendingCamp and not combat() and not yes('Me.Zoning') and not yes('Me.Hovering') then
