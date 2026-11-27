@@ -509,6 +509,48 @@ Omit `--check` to regenerate the reference inventory and AA candidate
 dictionary. Expansion changes to active role families still require
 review of the client spell effects and the class rotation.
 
+## Failed feign and resurrection recovery
+
+The Nov 27 04:28 death showed a confirmed Feign Death pose without an
+actual hate reset. After the monk took approximately 202,000 damage in
+four seconds, the old macro misclassified the death animation as feign
+recovery. The five-minute bind timer expired while the group was still
+fighting.
+
+- The monk now cancels its camp/pull state on death even before Hovering
+  is set. A feigned monk losing HP under retained hate tries the alternate
+  escape, or uses self-protection and retreats toward the group if neither
+  escape is ready. An accidental pack is quarantined for 30 seconds after
+  the unsafe pull so it cannot be immediately reacquired.
+- The cleric prioritizes a hurt, in-range monk even before the cleric has
+  an XTarget. It uses the learned Burst of Life or a ready direct heal.
+  The tank and more critically injured living allies retain priority.
+- Automatic resurrection remains deferred during dangerous combat.
+  In a confirmed ordinary one- or two-mob encounter with a healthy tank
+  holding every observed hostile, the learned resurrection AA can rez
+  a fallen non-tank. It uses the AA's actual range, verifies line of sight
+  and activation, and never combat-rezzes a tank or rezzes into a named or
+  three-plus pack. Out of combat, an AA cooldown no longer blocks the
+  96% epic/spell fallback.
+- All AutoLua classes ensure MQ2Rez acceptance is enabled at startup;
+  the character's existing minimum resurrection percentage and
+  release-to-bind setting are preserved.
+
+Apply after `ability-catalog-level130.patch`:
+
+```bash
+patch --dry-run -p1 < "$overlay/failed-feign-rez-recovery.patch"
+patch -p1 < "$overlay/failed-feign-rez-recovery.patch"
+cp "$overlay/mnk.lua" mnk.lua
+cp "$overlay/test_monk.lua" tests/test_monk.lua
+cd ..
+luajit automacros/tests/test.lua
+```
+
+The patch cannot guarantee a rez before the bind timer if the corpse
+is out of range or the living party remains critically threatened. The
+existing five-minute server respawn timer is not altered.
+
 ## Monk AutoLua
 
 The new native Lua class module is selected automatically on a monk by

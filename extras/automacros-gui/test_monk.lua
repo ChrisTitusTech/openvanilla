@@ -969,6 +969,40 @@ return function(setup,mock,eq)
     assert(commandsSince(before,'/squelch /attack off'),'release separate DPS target')
     assert(commandsSince(before,'/squelch /target id 702'),'join tank published kill focus')
     Obs.ensure,Obs.read=oldEnsure,oldRead
+    -- The Nov 27 death: the feign pose was confirmed, but all three
+    -- mobs retained top hate and continued damaging the monk.
+    value('Me.PctHPs',64);value('Me.PctAggro',100)
+    value('Me.State','FEIGN');value('Me.Feigning','TRUE');value('Me.Standing','FALSE')
+    value('Me.XTarget[5].PctAggro',100);value('Me.XTarget[7].PctAggro',100)
+    monk.monk.phase='outbound';monk.monk.pullId=701;monk.monk.fdRetry={}
+    monk.monk.feign={mode='pull',stage='down',name='Feign Death',lastHP=100,
+        downAt=mock.time-6000,abortAdds=true}
+    readyAA('Imitate Death',true);readySkill('Feign Death',false)
+    before=#mock.commands;tick(monk)
+    eq(monk.monk.feign.stage,'escapeStand','damaging feign is not an escape')
+    assert(commandsSince(before,'/stand'),'stand to attempt an alternate escape under continued damage')
+    assert(monk.monk.abortPullUntil>mock.time and monk.monk.rejected[701] and monk.monk.rejected[702],
+        'quarantine every observed member of the accidental pack')
+    value('Me.State','STAND');value('Me.Feigning','FALSE');value('Me.Standing','TRUE')
+    before=#mock.commands;tick(monk)
+    assert(commandsSince(before,'/alt act 420'),'use alternate Imitate Death after failed skill FD')
+    eq(monk.monk.feign.abortAdds,true,'retain accidental-pack abort when retrying FD')
+    -- Without a ready alternate, use Mend and retreat toward the tank.
+    readyAA('Imitate Death',false);readySkill('Feign Death',false);readySkill('Mend',true)
+    monk.monk.feign={mode='pull',stage='escapeStand',name='Feign Death',abortAdds=true}
+    value('Me.PctHPs',55)
+    before=#mock.commands;tick(monk)
+    assert(commandsSince(before,'/doability Mend'),'Mend when escape cooldowns are unavailable')
+    eq(monk.monk.phase,'returning','retreat instead of remaining under lethal damage')
+    -- HP can become zero and FD disappear before Hovering is reported.
+    monk.monk.feign={mode='pull',stage='down',name='Feign Death',lastHP=55,abortAdds=true}
+    value('Me.PctHPs',0);value('Me.State','DEAD');value('Me.Hovering','FALSE');value('Me.Standing','FALSE')
+    before=#mock.commands;tick(monk)
+    eq(monk.monk.feign,nil,'death cancels owned feign without claiming recovery')
+    eq(monk.monk.camp,nil,'death clears the stale camp')
+    assert(not commandsSince(before,'/stand') and not commandsSince(before,'/squelch /attack on'),
+        'do not stand or attack in the death animation')
+    print('PASS damaging feign retry, pack quarantine, emergency Mend/retreat and death-before-hover detection')
     monk:call('onstop')
     print('PASS monk aggro dumps, manual feign preservation, FD confirmation and skill fallback, emergency return recovery')
     print('PASS monk learned ranks, recovery, buffs, DPS, burns, emergency abilities, cooldown confirmation and range gates')

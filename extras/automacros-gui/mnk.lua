@@ -60,6 +60,11 @@ local function trap(id)
     return tostring(read(spawn(id)..'.CleanName') or ''):lower():find('%f[%a]trap%f[%A]')~=nil
 end
 local function feigning() return yes('Me.Feigning') or read('Me.State')=='FEIGN' end
+local function dead()
+    local state=read('Me.State')
+    local hp=tonumber(read('Me.PctHPs'))
+    return yes('Me.Hovering') or state=='DEAD' or state=='HOVER' or (hp~=nil and hp<=0)
+end
 local function stunned() return yes('Me.Stunned') or read('Me.State')=='STUN' end
 local function followName(r)
     local name=cfg(r,'FollowToonName') or ''
@@ -108,7 +113,7 @@ local function reset(r,s,message)
     stopNav(r,s);stopCombat(r,s)
     s.phase='idle';s.pullId=nil;s.pullName=nil;s.nextPull=now()+1000;s.nextCrowdCheck=nil;s.reacquireAttempts=nil;s.reacquireDeadline=nil
     s.action=nil;s.engageDeadline=nil;s.approachLimit=nil;s.navApproachRange=nil;s.waitMobId=nil;s.pausedAt=nil;s.feign=nil;s.restOwned=nil;s.nextRestCommand=nil
-    s.pullTagAt=nil;s.pullFadeCast=nil;s.pullFadeAt=nil;s.pullFadeEnded=nil
+    s.pullTagAt=nil;s.pullFadeCast=nil;s.pullFadeAt=nil;s.pullFadeEnded=nil;s.abortPullUntil=nil;s.abilityPending=nil
     if message then status(r,s,message) end
 end
 local function invalidateCamp(r,s,message)
@@ -770,9 +775,23 @@ local function requestFeign(r,s,mode,reason)
     r:log('Monk FD request: '..a.name..' mode='..mode..' hp='..num('Me.PctHPs')..' reason='..reason)
     return true
 end
+-- Quarantine every observed member of an accidental pack, not just its
+-- original target. A second tag seconds later can reacquire the same pack.
+local function quarantinePack(s,hostile)
+    local untilTime=now()+30000
+    s.abortPullUntil=math.max(s.abortPullUntil or 0,untilTime)
+    s.lostPulls=s.lostPulls or {}
+    for _,id in ipairs(hostile) do
+        s.rejected[id]=untilTime
+        local p=position(spawn(id))
+        if p then s.lostPulls[id]={pos=p,expires=untilTime} end
+    end
+    if s.pullId then s.rejected[s.pullId]=untilTime end
+end
 local function finishFeign(r,s,p)
     s.feign=nil;s.nextFeign=now()+1500;s.nextPull=now()+1500;s.pausedAt=nil
     if p.mode=='pull' then
+        if p.abortAdds then s.abortPullUntil=math.max(s.abortPullUntil or 0,now()+30000) end
         if s.pullId then s.rejected[s.pullId]=now()+30000 end
         returnHome(r,s,'Recovering from emergency feign')
     else
@@ -785,9 +804,21 @@ local function handleFeign(r,s,hostile,hate,assist)
     local p=s.feign
     if not p then return false end
     local t=now()
+    -- The death animation may clear Me.Feigning before Me.Hovering is set.
+    -- Never interpret that transition as successful recovery.
+    if dead() then invalidateCamp(r,s,'Died during feign; waiting for resurrection');return true end
+    local hp=num('Me.PctHPs')
+    local underHate=hate.top or hate.max>=80
+    if p.abortAdds and #hostile>0 then quarantinePack(s,hostile) end
+    local function failedEscape(reason)
+        p.stage='escapeStand';p.nextStand=0
+        s.fdRetry=s.fdRetry or {};s.fdRetry[p.name]=t+5000
+        r:log('Monk FD failed to clear aggro: '..p.name..' hp='..hp..' aggro='..hate.max..' reason='..reason)
+        status(r,s,'Feign failed; escaping toward group')
+    end
     if p.stage=='requested' then
         if feigning() then
-            p.stage='down';p.downAt=t
+            p.stage='down';p.downAt=t;p.lastHP=hp
             status(r,s,'Feign confirmed; waiting for aggro to clear')
             r:log('Monk FD confirmed: '..p.name)
         elseif t>=p.deadline then
@@ -798,9 +829,15 @@ local function handleFeign(r,s,hostile,hate,assist)
         return true
     end
     if p.stage=='down' then
-        if not feigning() then p.stage='standing';p.nextStand=0
+        if not feigning() then
+            if underHate then failedEscape('feign ended with hostile hate')
+            else p.stage='standing';p.nextStand=0 end
+        elseif underHate and #hostile>0 and p.lastHP and hp>0 and hp<p.lastHP then
+            -- FD pose is not an aggro-dump acknowledgement. If mobs are
+            -- actually damaging us, stand for another escape or self-save.
+            failedEscape('health fell while feigned')
         else
-            local hp=num('Me.PctHPs')
+            if hp>0 then p.lastHP=hp end
             local healthy=hp>=math.max(60,cfg(r,'MonkEmergencyFDHP')+10)
             local tank=groupTank(math.huge)
             local groupReset=p.mode=='camp' or p.abortAdds
@@ -823,10 +860,31 @@ local function handleFeign(r,s,hostile,hate,assist)
             return true
         end
     end
+    if p.stage=='escapeStand' then
+        if feigning() then
+            if not stunned() and t>=(p.nextStand or 0) then command(r,'/stand');p.nextStand=t+500 end
+            return true
+        end
+        if not yes('Me.Standing') or stunned() then return true end
+        s.feign=nil;s.nextFeign=0
+        if requestFeign(r,s,p.mode,'previous feign failed under damage') then
+            if s.feign then s.feign.abortAdds=p.abortAdds end
+            return true
+        end
+        -- No alternate FD ready. Do not wait helplessly under damage.
+        selfProtection(r,s,'recovery')
+        if p.mode=='pull' and s.camp then
+            returnHome(r,s,'Feign failed under fire; seeking tank support')
+        else
+            s.phase='idle';s.pullId=nil;s.pullName=nil;s.waitMobId=nil
+        end
+        return true
+    end
     if feigning() then
         if t>=(p.nextStand or 0) then command(r,'/stand');p.nextStand=t+1000 end
         return true
     end
+    if not yes('Me.Standing') then return true end
     -- Imitate Death supplies its own temporary invisibility. Remove only
     -- invisibility created by this automated escape, not a manual buff.
     if p.name=='Imitate Death' and not p.wasInvis and yes('Me.Invis') then
@@ -1109,6 +1167,11 @@ end
 
 function M.classmainloop(r)
     local s=state(r);local t=now()
+    if dead() then
+        if s.feign then r:log('Monk: death interrupted owned feign; cancelling pull') end
+        invalidateCamp(r,s,'Died; waiting for resurrection')
+        return
+    end
     suspendMelee(r,s)
     Catalog.inventoryTick(r,'mnk')
     observeAbility(r,s,t)
@@ -1216,6 +1279,7 @@ function M.classmainloop(r)
     -- the whole pack to a tank expecting a single mob.
     local tankHasPack=pullPhase and tankHoldingCamp(r,s,hostile,assist,groupTank(math.huge))
     if pullPhase and #hostile>=3 and campDistance(s)>combatCampRadius(r) and not tankHasPack then
+        quarantinePack(s,hostile)
         if requestFeign(r,s,'pull','accidental three-plus pull outside camp') then
             if s.feign then s.feign.abortAdds=true end
             return
@@ -1474,6 +1538,7 @@ function M.classmainloop(r)
     if r.campfireHold then status(r,s,'Waiting for fellowship campfire creation');return end
     if not yes('Navigation.MeshLoaded') then status(r,s,'Waiting for MQ2Nav zone mesh');return end
     if busyMovement then status(r,s,'Waiting for manual movement or attack to finish');return end
+    if t<(s.abortPullUntil or 0) then status(r,s,'Waiting for accidental pull pack to reset');return end
     if t<s.nextPull then return end
     if num('Me.Casting.ID')>0 then return end
     local ready,reason=groupReady(r)
