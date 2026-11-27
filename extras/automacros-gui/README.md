@@ -151,6 +151,10 @@ to appear in their zone and resume follow using the new spawn ID.
 
 The bard stops ordinary songs and requests learned **Selo's Sonata** first,
 then **Shauri's Sonorous Clouding** when ready for group invisibility.
+While traveling, the bard monitors every living same-zone group character's
+invisibility and XTargets via fresh DanNet observations. If anyone loses
+invisibility, it refreshes Clouding once the group has no XTargets and the
+AA is ready. Unknown or stale observations delay the refresh.
 Normal rotations are paused during travel to avoid breaking invisibility.
 Travel Mode Off stops follow and uses `/makemevisible` on every client,
 then restores the prior monk auto-pull preference; no new pulls occur until

@@ -6,6 +6,7 @@ local M={}
 M.hpQuery='String[autolua-hp|${Me.ID}|${Me.PctHPs}|${Time.MillisecondsSinceEpoch}]'
 M.assistQuery='String[autolua-assist|${Me.ID}|${Target.ID}|${Me.Combat}|${Me.XTarget}|${Time.MillisecondsSinceEpoch}]'
 M.killQuery='String[autolua-kill|${Me.ID}|${Zone.ID}|${AutoLuaKillTarget}|${Time.MillisecondsSinceEpoch}]'
+M.travelQuery='String[autolua-travel|${Me.ID}|${Zone.ID}|${Me.XTarget}|${Me.Invis}|${Time.MillisecondsSinceEpoch}]'
 -- The warrior publishes its exact learned/selected sustained defense.
 M.warDefenseQuery='String[autolua-war-defense|${Me.ID}|${Me.CombatAbility[${AutoLuaWarDefense}]}|${Me.CombatAbilityReady[${AutoLuaWarDefense}]}|${Time.MillisecondsSinceEpoch}]'
 M.clrDefenseQuery='String[autolua-clr-defense|${Me.ID}|${Me.AltAbilityReady[Burst of Life]}|${Me.AltAbilityReady[Divine Arbitration]}|${Time.MillisecondsSinceEpoch}]'
@@ -34,13 +35,13 @@ function M.dropAll(r)
     if not r.observations then return end
     for key in pairs(r.observations) do M.drop(r,key) end
 end
-function M.ensure(r,key,peer,query,expectedId)
+function M.ensure(r,key,peer,query,expectedId,multiPeer)
     r.observations=r.observations or {}
     if not peer or not peer:match('^[%w_%-]+$') or not expectedId or expectedId<=0 then
         M.drop(r,key);return
     end
     r.observerScanned=r.observerScanned or {}
-    if not r.observerScanned[key] and mq.parse('${Plugin[MQ2DanNet].IsLoaded}')=='TRUE' then
+    if not multiPeer and not r.observerScanned[key] and mq.parse('${Plugin[MQ2DanNet].IsLoaded}')=='TRUE' then
         r.observerScanned[key]=true
         local own=peer:lower()
         local peers=mq.parse('${DanNet.Peers}') or ''
@@ -96,6 +97,7 @@ function M.read(r,key)
         local valid=(o.query==M.hpQuery and parts[1]=='autolua-hp' and #parts==4) or
                     (o.query==M.assistQuery and parts[1]=='autolua-assist' and #parts==6) or
                     (o.query==M.killQuery and parts[1]=='autolua-kill' and #parts==5) or
+                    (o.query==M.travelQuery and parts[1]=='autolua-travel' and #parts==6) or
                     (o.query==M.warDefenseQuery and parts[1]=='autolua-war-defense' and #parts==5) or
                     (o.query==M.clrDefenseQuery and parts[1]=='autolua-clr-defense' and #parts==5) or
                     (o.query==M.brdDefenseQuery and parts[1]=='autolua-brd-defense' and #parts==5)

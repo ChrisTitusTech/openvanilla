@@ -884,6 +884,24 @@ eq(Obs.read(testObs,'namedWarDefense')[4],'TRUE','fresh named defensive readines
 publish('Zeakus',Obs.warDefenseQuery,'autolua-war-defense|999|1|TRUE|'..(epoch+3000))
 eq(Obs.read(testObs,'namedWarDefense'),nil,'reject stale identity on defensive readiness')
 Obs.drop(testObs,'namedWarDefense')
+-- Travel uses simultaneous subscriptions of the same query on all peers.
+-- Their XTarget and invisibility snapshots must not evict one another.
+do
+    local prior=mock.values['DanNet.Peers']
+    mock.values['DanNet.Peers']='Zeakus|Dantea'
+    publish('Zeakus',Obs.travelQuery,'autolua-travel|123|815|0|TRUE|'..(epoch+3000))
+    publish('Dantea',Obs.travelQuery,'autolua-travel|111|815|0|FALSE|'..(epoch+3000))
+    local before=#mock.commands
+    Obs.ensure(testObs,'travel:zeakus','Zeakus',Obs.travelQuery,123,true)
+    Obs.ensure(testObs,'travel:dantea','Dantea',Obs.travelQuery,111,true)
+    eq(#mock.commands,before,'do not drop other travel peer subscriptions')
+    publish('Zeakus',Obs.travelQuery,'autolua-travel|123|815|1|TRUE|'..(epoch+3000))
+    publish('Dantea',Obs.travelQuery,'autolua-travel|111|815|0|FALSE|'..(epoch+3000))
+    eq(Obs.read(testObs,'travel:zeakus')[4],'1','fresh travel XTarget count')
+    eq(Obs.read(testObs,'travel:dantea')[5],'FALSE','fresh travel peer invisibility loss')
+    Obs.drop(testObs,'travel:zeakus');Obs.drop(testObs,'travel:dantea')
+    mock.values['DanNet.Peers']=prior
+end
 -- A fresh tank focus is separate from its actual temporary taunt target.
 do
     local saved=mock.values;mock.values={};for k,v in pairs(saved) do mock.values[k]=v end

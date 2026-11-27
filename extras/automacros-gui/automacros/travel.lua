@@ -3,6 +3,7 @@
 local mq=require('mq')
 local Camp=require('automacros.camp')
 local Coord=require('automacros.coordination')
+local Obs=require('automacros.observer')
 local M={}
 local function read(e) return mq.parse('${'..e..'}') end
 local function num(e) return tonumber(read(e)) or 0 end
@@ -26,6 +27,9 @@ local function stopFollow(r)
 end
 local function clearFollow(r)
     r:set({},'FollowToonName','NULL');r:set({},'ChaseAssist',0);r:set({},'changetoini',1)
+end
+local function dropTravelObservations(r,t)
+    for key in pairs(t and t.observationKeys or {}) do Obs.drop(r,key) end
 end
 local function start(r,t)
     r:dispatch('campoff');Camp.shutdown(r);clearFollow(r)
@@ -58,7 +62,7 @@ function M.on(r,leader)
     local autoPull=old and old.autoPull or r:get({},'AutoPull')
     r.travel={leader=leader,phase='pending',autoPull=autoPull}
     if autoPull~=nil then r:set({},'AutoPull',0);r:set({},'changetoini',1) end
-    if old and old.phase=='active' then stopFollow(r) end
+    if old then dropTravelObservations(r,old);if old.phase=='active' then stopFollow(r) end end
     r:log('Travel mode requested: leader='..leader)
     M.tick(r)
     return true
@@ -68,6 +72,7 @@ function M.groupOn(r)
 end
 local function finish(r,visible)
     local t=r.travel;r.travel=nil
+    dropTravelObservations(r,t)
     stopFollow(r);clearFollow(r)
     if t and t.autoPull~=nil then r:set({},'AutoPull',t.autoPull);r:set({},'changetoini',1) end
     if visible then cmd(r,'/makemevisible') end
@@ -86,6 +91,29 @@ local function aa(r,name,fallback)
     r:log('Travel buff requested: '..name..' id='..id)
     return true
 end
+-- The bard can see other spawns' invisibility, but their XTarget lists
+-- must come from their own clients. Require fresh, same-zone observations
+-- from all living same-zone party PCs before refreshing group invisibility.
+local function groupCloudStatus(r,t)
+    local needs=not yes('Me.Invis')
+    local clear=true;local keys={}
+    for i=1,math.min(5,num('Group.Members')) do
+        local e='Group.Member['..i..']'
+        local id,name=num(e..'.ID'),read(e..'.Name')
+        if id>0 and validName(name) and not yes(e..'.Mercenary') and not yes(e..'.Offline') and
+            not yes(e..'.OtherZone') and not yes(e..'.Hovering') and num(e..'.PctHPs')>0 then
+            local key='travel:'..name:lower();keys[key]=true
+            Obs.ensure(r,key,name,Obs.travelQuery,id,true)
+            local observed=Obs.read(r,key)
+            if not observed or tonumber(observed[3])~=num('Zone.ID') or tonumber(observed[4])~=0 or
+                yes(e..'.Aggressive') then clear=false end
+            if read('Spawn[id '..id..'].Invis')=='FALSE' or (observed and observed[5]=='FALSE') then needs=true end
+        end
+    end
+    for key in pairs(t.observationKeys or {}) do if not keys[key] then Obs.drop(r,key) end end
+    t.observationKeys=keys
+    return needs,clear
+end
 local function buffs(r,t,now)
     if read('Me.Class.ShortName')~='BRD' or now<t.buffAt or num('Me.Casting.ID')>0 then return end
     if t.buffStage=='selo' then
@@ -93,10 +121,15 @@ local function buffs(r,t,now)
         -- by scheduling ordinary combat/downtime songs during travel.
         aa(r,"Selo's Sonata",3704)
         t.buffStage='cloud';t.buffAt=now+750
-    elseif t.buffStage=='cloud' or not yes('Me.Invis') then
-        if aa(r,"Shauri's Sonorous Clouding") then
-            t.buffStage='done';t.buffAt=now+5000
-        else t.buffAt=now+1000 end
+    else
+        local needs,clear=groupCloudStatus(r,t)
+        if t.buffStage=='cloud' or needs then
+            if clear and aa(r,"Shauri's Sonorous Clouding") then
+                t.buffStage='done';t.buffAt=now+5000;return
+            end
+            if not clear then r:logAction('travel-cloud-wait','Travel Clouding waiting for clear group XTargets') end
+        end
+        t.buffAt=now+1000
     end
 end
 function M.tick(r)
@@ -113,7 +146,8 @@ function M.tick(r)
     if yes('Me.Zoning') or yes('Me.Hovering') or yes('Me.Dead') or read('Me.State')=='FEIGN' or yes('Me.Feigning') then return true end
     local zone=num('Zone.ID');local now=mq.gettime()
     if zone~=t.zone then
-        stopFollow(r);t.zone=zone;t.followId=nil;t.nextFollow=0;t.buffStage='selo';t.buffAt=now+1500
+        stopFollow(r);dropTravelObservations(r,t);t.observationKeys=nil
+        t.zone=zone;t.followId=nil;t.nextFollow=0;t.buffStage='selo';t.buffAt=now+1500
     end
     if combat() then return true end
     if not yes('Me.Standing') then

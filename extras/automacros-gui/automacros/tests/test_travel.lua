@@ -76,7 +76,19 @@ return function(setup,mock,eq)
         end
     end
     -- Bard travel spells are the learned AAs, ordered speed then invis.
+    local Obs=require('automacros.observer')
+    local oldEnsure,oldRead,oldDrop=Obs.ensure,Obs.read,Obs.drop
+    local observed={}
+    local subscribed={}
+    Obs.ensure=function(_,key,peer,query,id,multi)
+        eq(query,Obs.travelQuery,'group travel uses read-only invis and XTarget observation')
+        assert(multi,'multiple party observers must coexist')
+        subscribed[key]=true
+    end
+    Obs.read=function(_,key) return observed[key] end
+    Obs.drop=function(_,key) subscribed[key]=nil end
     local bard=clients[4];player(4)
+    for i=1,3 do observed['travel:'..names[i]:lower()]={'autolua-travel',tostring(100+i),'815','0','TRUE',tostring(mock.time)} end
     mock.values["Me.AltAbility[Selo's Sonata].ID"]='3704'
     mock.values["Me.AltAbilityReady[Selo's Sonata]"]='TRUE'
     mock.values["Me.AltAbility[Shauri's Sonorous Clouding].ID"]='9876'
@@ -90,7 +102,20 @@ return function(setup,mock,eq)
     assert(issued(before,'/squelch /alt act 9876'),'cast learned Clouding after speed')
     mock.values['Me.Invis']='TRUE';mock.time=mock.time+6000;before=#mock.commands;Travel.tick(bard)
     assert(not issued(before,'/squelch /alt act 9876'),'do not recast while already invisible')
+    observed['travel:dantea'][5]='FALSE'
+    observed['travel:zeakus'][4]='1'
+    mock.time=mock.time+1000;before=#mock.commands;Travel.tick(bard)
+    assert(not issued(before,'/squelch /alt act 9876'),'visible member does not trigger recast while another peer has XTargets')
+    observed['travel:zeakus'][4]='0'
+    local cleric=observed['travel:tums'];observed['travel:tums']=nil
+    mock.time=mock.time+1000;before=#mock.commands;Travel.tick(bard)
+    assert(not issued(before,'/squelch /alt act 9876'),'wait for fresh XTarget data from every living peer')
+    observed['travel:tums']=cleric
+    mock.time=mock.time+1000;before=#mock.commands;Travel.tick(bard)
+    assert(issued(before,'/squelch /alt act 9876'),'refresh Clouding when another member loses invis despite bard still invisible')
     bard:dispatch('traveloff')
+    eq(next(subscribed),nil,'travel off drops all travel observers')
+    Obs.ensure,Obs.read,Obs.drop=oldEnsure,oldRead,oldDrop
 
     -- Preserve combat while a travel request waits, and resume follow
     -- across zone transitions once the leader actually reappears.
