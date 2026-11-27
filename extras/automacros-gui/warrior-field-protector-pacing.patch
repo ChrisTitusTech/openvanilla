@@ -16,7 +16,7 @@
          r:invoke(s, [=[discqueue]=], [=["${endregen}"]=])
 --- a/warrior.lua
 +++ b/warrior.lua
-@@ -134,6 +134,45 @@
+@@ -134,6 +134,44 @@
      end
      request(r,spell,now)
      return 'PENDING'
@@ -30,7 +30,6 @@
 +        w.field={spell=spell,nextAttempt=0,longest=0}
 +    end
 +    local f=w.field
-+    if now<f.nextAttempt then return false end
 +    local base=spell:gsub(' Rk%. [IVX]+$','')
 +    local remaining,visible=0,false
 +    local function observe(name)
@@ -51,7 +50,7 @@
 +        r:log('Field buff check spell='..spell..' status='..status..
 +            ' remaining_ms='..remaining..' full_ms='..full..' refresh_below_ms='..threshold)
 +    end
-+    if remaining>=threshold or (visible and remaining<=0) then return false end
++    if now<f.nextAttempt or remaining>=threshold or (visible and remaining<=0) then return false end
 +    if M.discipline(r,spell,false)~='PENDING' then return false end
 +    -- The client can confirm a cooldown before publishing the actual buff.
 +    -- Never burn endurance repeatedly on a missing or unreported timer.
