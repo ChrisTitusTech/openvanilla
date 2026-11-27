@@ -57,6 +57,7 @@ patch --dry-run -p1 < "$overlay/monk-integration.patch"
 patch -p1 < "$overlay/monk-integration.patch"
 cp "$overlay/gui.lua" gui.lua
 cp "$overlay/mnk.lua" mnk.lua
+cp "$overlay/coordination.lua" coordination.lua
 cp "$overlay/test_gui.lua" tests/test_gui.lua
 cp "$overlay/test_monk.lua" tests/test_monk.lua
 cd "$lua_dir"
@@ -242,6 +243,24 @@ XTarget and there are no untracked NPCs in those areas.
 ```bash
 patch --dry-run -p1 < "$overlay/warrior-ranged-pickup.patch"
 patch -p1 < "$overlay/warrior-ranged-pickup.patch"
+```
+
+Apply `group-kill-focus.patch` and copy `coordination.lua` next. The
+warrior selects the lowest-HP living encounter NPC and holds it once
+damage is underway. It publishes a stable kill-target heartbeat through
+DanNet, independent of its actual target during short add-taunt detours.
+The monk and bard follow the validated tank focus instead of splitting
+damage. Attack and stick are stopped before off-target threat checks;
+area damage disciplines are not used to break mezzed adds. The bard
+replaces the area-mez gem with its highest learned single-target lullaby,
+keeps the kill target slowed, mezzes unengaged adds, and slows named,
+immune or unmezzable targets. Control is tracked per NPC and targeted
+songs stop before switching back to the main kill target.
+
+```bash
+patch --dry-run -p1 < "$overlay/group-kill-focus.patch"
+patch -p1 < "$overlay/group-kill-focus.patch"
+cp "$overlay/coordination.lua" coordination.lua
 ```
 
 ## Monk AutoLua

@@ -838,6 +838,21 @@ return function(setup,mock,eq)
     eq(logic.namedPullReady(monk,501),false,'named held while sustained tank defense cooling down')
     responses.namedWarDefense[4]='TRUE'
     eq(logic.namedPullReady(monk,501),true,'named eligible when tank, healer and bard ready')
+    -- Tank focus remains authoritative even if the monk was already
+    -- attacking another camp NPC before the focus heartbeat arrived.
+    monk:dispatch('campoff');monk:dispatch('pulloff');move(100,200,5);monk:dispatch('camphere')
+    value('Me.PctHPs',100);value('Me.Invis','FALSE');value('Me.State','STAND');value('Me.CombatState','COMBAT')
+    value('Group.Member[2].PctHPs',100);value('Group.MainTank.ID',10)
+    value('Spawn[id 10].Type','PC');value('Spawn[id 10].X',100);value('Spawn[id 10].Y',200);value('Spawn[id 10].Z',5)
+    mob(701,'an add',110,200,5,true);mob(702,'the group kill target',115,200,5,true)
+    value('Spawn[id 701].PctHPs',80);value('Spawn[id 702].PctHPs',35)
+    value('Me.XTarget',2);value('Me.XTarget[5].ID',701);value('Me.XTarget[7].ID',702)
+    value('Target.ID',701);value('Me.Combat','TRUE');value('Me.PctAggro',0)
+    monk.monk.combatId=701;monk.monk.attackOwned=true;monk.monk.stickOwned=true
+    responses.killTarget={'autolua-kill','10','102','702','1'}
+    before=#mock.commands;tick(monk)
+    assert(commandsSince(before,'/squelch /attack off'),'release separate DPS target')
+    assert(commandsSince(before,'/squelch /target id 702'),'join tank published kill focus')
     Obs.ensure,Obs.read=oldEnsure,oldRead
     monk:call('onstop')
     print('PASS monk aggro dumps, manual feign preservation, FD confirmation and skill fallback, emergency return recovery')

@@ -2,6 +2,7 @@
 local mq = require('mq')
 local shared = require('automacros.shared')
 local Obs = require('automacros.observer')
+local Coord = require('automacros.coordination')
 local M = {events={{'pullfadecast','#1# begins casting Chokidai Fade.'},
     {'pullfadeescape','You escape from combat and evade your opponents.'},
     {'pullfadeend','The mystical power fades.'}}, binds={pullon='bind_pullon', pulloff='bind_pulloff',
@@ -181,7 +182,9 @@ local function hostiles()
     end
     return list,hate
 end
-local function assistTarget()
+local function assistTarget(r)
+    local focus=Coord.remote(r)
+    if focus then return focus end
     local id=num('Me.GroupAssistTarget.ID')
     local hp=num(spawn(id)..'.PctHPs')
     if npc(id) and not trap(id) and hp>0 and hp<100 then return id end
@@ -874,14 +877,15 @@ local function engageCombat(r,s,hostile,assist)
             ((hp>0 and hp<=threshold) or (hp==0 and threshold==100)) and
             combatTargetInCamp(r,s,id)
     end
-    local id=s.combatId or (valid(assist) and assist or nil)
+    if s.combatId and valid(assist) and assist~=s.combatId then stopCombat(r,s) end
+    local id=(valid(assist) and assist or nil) or s.combatId
     local lowest=101
     if not id then
         for _,candidate in ipairs(hostile) do
             if valid(candidate) then
                 local hp=num(spawn(candidate)..'.PctHPs')
                 if hp==0 then hp=100 end
-                if hp<lowest then id=candidate;lowest=hp end
+                if hp<lowest or (hp==lowest and (not id or candidate<id)) then id=candidate;lowest=hp end
             end
         end
     end
@@ -1057,7 +1061,7 @@ function M.classmainloop(r)
     end
     if cfg(r,'ReturnToCamp')~=1 and s.camp then invalidateCamp(r,s,'Camp disabled') end
     local hostile,hate=hostiles()
-    local assist=assistTarget()
+    local assist=assistTarget(r)
     hate=aggroSnapshot(hate,assist);s.maxAggro=hate.max
     if handleFeign(r,s,hostile,hate) then return end
     if yes('Me.Invis') or feigning() then

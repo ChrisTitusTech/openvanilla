@@ -1,0 +1,614 @@
+--- a/observer.lua
++++ b/observer.lua
+@@ -5,6 +5,7 @@
+ local M={}
+ M.hpQuery='String[autolua-hp|${Me.ID}|${Me.PctHPs}|${Time.MillisecondsSinceEpoch}]'
+ M.assistQuery='String[autolua-assist|${Me.ID}|${Target.ID}|${Me.Combat}|${Me.XTarget}|${Time.MillisecondsSinceEpoch}]'
++M.killQuery='String[autolua-kill|${Me.ID}|${Zone.ID}|${AutoLuaKillTarget}|${Time.MillisecondsSinceEpoch}]'
+ local warDefenseFields={}
+ for _,name in ipairs({'Last Stand Discipline','Final Stand Discipline','Stonewall Discipline','Defensive Discipline'}) do
+     local rank='${Spell['..name..'].RankName}'
+@@ -99,6 +100,7 @@
+         -- Identity protects against zoning and old data from a different spawn.
+         local valid=(o.query==M.hpQuery and parts[1]=='autolua-hp' and #parts==4) or
+                     (o.query==M.assistQuery and parts[1]=='autolua-assist' and #parts==6) or
++                    (o.query==M.killQuery and parts[1]=='autolua-kill' and #parts==5) or
+                     (o.query==M.warDefenseQuery and parts[1]=='autolua-war-defense' and #parts==11) or
+                     (o.query==M.clrDefenseQuery and parts[1]=='autolua-clr-defense' and #parts==5) or
+                     (o.query==M.brdDefenseQuery and parts[1]=='autolua-brd-defense' and #parts==5)
+--- a/warrior.lua
++++ b/warrior.lua
+@@ -1,6 +1,7 @@
+ -- Warrior-only, nonblocking engagement and discipline scheduling.
+ local mq=require('mq')
+ local Obs=require('automacros.observer')
++local Coord=require('automacros.coordination')
+ local M={}
+ local function read(r,e) return mq.parse('${'..e..'}') end
+ local function num(r,e) return tonumber(read(r,e)) or 0 end
+@@ -261,7 +262,7 @@
+     for _,id in ipairs(ids) do if not (r.warriorXTIds and r.warriorXTIds[id]) then return false end end
+     return true
+ end
+-local function pickup(r,chosen)
++local function pickup(r,chosen,threatOnly)
+     if chosen.source~='xtarget' or num(r,'Target.ID')~=chosen.id or
+         not yes(r,'Me.Standing') or num(r,'Me.Casting.ID')>0 or
+         not yes(r,'Target.LineOfSight') then return false end
+@@ -271,11 +272,11 @@
+     local melee=num(r,'Target.MaxRangeTo')
+     if melee<=0 then return false end
+     local outside=distance>math.min(30,melee)
+-    local needHate=chosen.aggro<100 or num(r,'Me.SecondaryPctAggro')>70
++    local needHate=(chosen.aggro>=0 and chosen.aggro<100) or num(r,'Me.SecondaryPctAggro')>70
+     if not outside and not needHate then return false end
+     local safe
+     local function safePickup()
+-        if not outside then return true end
++        if not outside or threatOnly then return true end
+         if safe~=nil then return safe end
+         -- Do not tag remotely into a three-mob cluster, even when the
+         -- primary target is on XTarget. Normal camp engagement can proceed.
+@@ -314,9 +315,11 @@
+     end
+     -- A learned grasp actually pulls a straggler closer; use targeted hate
+     -- as the fallback. Never spend either on a non-XTarget NPC.
+-    if outside and (aa("Warlord's Grasp") or aa('Grappling Strike')) then return true end
++    if not threatOnly and outside and (aa("Warlord's Grasp") or aa('Grappling Strike')) then return true end
+     if not needHate then return false end
+     if not outside and yes(r,'Me.AbilityReady[Taunt]') and action(r,'ability:Taunt',1000,'/squelch /doability Taunt') then return issued('Taunt') end
++    -- A sleeping add must never receive damage or forced movement.
++    if threatOnly and num(r,'Target.Mezzed.SpellID')>0 then return aa('Ageless Enmity') end
+     return aa('Blast of Anger') or disc('taunt1') or disc('taunt2') or aa('Ageless Enmity')
+ end
+ function M.tick(r)
+@@ -380,7 +383,8 @@
+     for _,mob in ipairs(list) do if mob.source=='xtarget' then r.warriorXTIds[mob.id]=true end end
+     if #list==0 then
+         if w.firstHostile then r:log('Engagement ended');w.firstHostile=nil;w.confirmed=nil end
+-        r.warriorBadAggro=0;r.warriorHardEncounter=false
++        r.warriorBadAggro=0;r.warriorHardEncounter=false;w.threat=nil;w.threatRetry={}
++        Coord.publish(r,0)
+         if not yes(r,'Me.Combat') and num(r,'Me.XTarget[1].ID')==0 then r:call('downtimediscs') end
+         r:call('sitcheck')
+         return
+@@ -392,25 +396,34 @@
+         r:log('Warrior defense policy hard='..tostring(hard)..' hostile_count='..#list)
+     end
+     r.warriorHardEncounter=hard
+-    -- Start defense before target/attack setup when a pack reaches range.
+-    if hard and M.mitigate(r,true) then return end
+     local currentId=num(r,'Target.ID')
+-    local current,assist,lowest,bad
+     local badCount=0
+-    for _,m in ipairs(list) do
+-        if m.id==currentId then current=m end
+-        if m.id==assistId then assist=m end
+-        if not lowest or m.hp<lowest.hp then lowest=m end
+-        if m.aggro<100 then
+-            badCount=badCount+1
+-            if not bad or m.aggro<bad.aggro or (m.aggro==bad.aggro and m.id==currentId) then bad=m end
+-        end
+-    end
++    for _,m in ipairs(list) do if m.aggro>=0 and m.aggro<100 then badCount=badCount+1 end end
+     r.warriorBadAggro=badCount
+     local combat=yes(r,'Me.Combat')
+-    local chosen
+-    if combat and r:get({},'stayontarget')~=1 then chosen=bad end
+-    chosen=chosen or assist or current or lowest
++    local chosen=Coord.choose(list,(r.killTarget or 0)>0 and r.killTarget or assistId)
++    Coord.publish(r,chosen.id)
++    -- Start defense before target/attack setup when a pack reaches range.
++    if not w.threat and hard and M.mitigate(r,true) then return end
++    -- Retarget each low-hate add briefly with autoattack and stick OFF.
++    -- The advertised kill target never changes during the taunt detour.
++    w.threatRetry=w.threatRetry or {}
++    if w.threat then
++        local add
++        for _,m in ipairs(list) do if m.id==w.threat.id and m.id~=chosen.id then add=m;break end end
++        if add and now<w.threat.deadline and currentId~=add.id then return end
++        if add and currentId==add.id and now<w.threat.deadline then
++            if w.threat.issuedAt then
++                if now-w.threat.issuedAt<250 or w.pending or num(r,'Me.Casting.ID')>0 then return end
++            elseif pickup(r,add,true) then
++                w.threat.issuedAt=now;return
++            end
++            w.threatRetry[add.id]=now+4000
++            r:log('Warrior add threat check id='..add.id..' focus='..chosen.id..' aggro='..add.aggro)
++        end
++        w.threat=nil
++        if currentId~=chosen.id then cmd(r,'/squelch /target id '..chosen.id);return end
++    end
+     r:set({},'autotargetid',chosen.id)
+     if currentId~=chosen.id then
+         if action(r,'target:'..chosen.id,250,'/squelch /target id '..chosen.id) then
+@@ -448,6 +461,20 @@
+     if not combat and r:get({},'UseMelee')==1 then return end
+     -- Target and attack are confirmed; threat abilities do not wait for defensive activation.
+     r:call('checkaggro')
++    if combat and r:get({},'UseMelee')==1 and #list>1 and not w.pending and now>=(w.nextPickup or 0) and num(r,'Me.PctHPs')>50 then
++        local add
++        for _,m in ipairs(list) do
++            if m.id~=chosen.id and m.source=='xtarget' and m.aggro>=0 and m.aggro<100 and m.distance<=80 and
++                now>=(w.threatRetry[m.id] or 0) and (not add or m.aggro<add.aggro) then add=m end
++        end
++        if add and (yes(r,'Me.AbilityReady[Taunt]') or yes(r,'Me.AltAbilityReady[Blast of Anger]') or
++            yes(r,'Me.AltAbilityReady[Ageless Enmity]') or M.ready(r,r:get({},'taunt1')) or M.ready(r,r:get({},'taunt2'))) then
++            w.threatRetry[add.id]=now+4000;w.threat={id=add.id,deadline=now+1500}
++            cmd(r,'/squelch /attack off');cmd(r,'/stick off');cmd(r,'/squelch /target id '..add.id)
++            r:log('Warrior add threat target id='..add.id..' focus='..chosen.id..' aggro='..add.aggro)
++            return
++        end
++    end
+     r:call('sitcheck')
+ end
+ return M
+--- a/war.lua
++++ b/war.lua
+@@ -1,6 +1,7 @@
+ -- Generated from auto_WAR.mac; original class selections retained.
+ -- Native Lua functions, branches and loops with a shared MQ TLO adapter.
+ local War = require('automacros.warrior')
++local Coord = require('automacros.coordination')
+ local M = {}
+ M.events = {}
+ M.binds = {}
+@@ -56,6 +57,12 @@
+
+ function M.classmainloop(r, ...)
+     War.tick(r)
++end
++function M.onstop(r)
++    Coord.publish(r,0)
++    if r.killTLORegistered and type(require('mq').RemoveTopLevelObject)=='function' then
++        require('mq').RemoveTopLevelObject('AutoLuaKillTarget')
++    end
+ end
+
+ function M.classvarsetup(r, ...)
+@@ -117,8 +124,6 @@
+     -- before the melee range gate. Area abilities must not pull bystanders.
+     if (r.warriorBadAggro or 0)>0 and r:condition(s, [=[${Me.CombatAbilityReady[${aeroar}]}]=]) and War.safeAreaAggro(r) then
+         r:invoke(s, [=[discnow]=], [=["${aeroar}"]=])
+-    elseif (r.warriorBadAggro or 0)>0 and r:condition(s, [=[${Me.CombatAbilityReady[${aehitall}]}]=]) and War.safeAreaAggro(r) then
+-        r:invoke(s, [=[discnow]=], [=["${aehitall}"]=])
+     elseif (r.warriorBadAggro or 0)>0 and r:condition(s, [=[${Me.AltAbilityReady[Area Taunt]}]=]) and War.safeAreaAggro(r) then
+         r:invoke(s, [=[aanow]=], [=[110]=])
+     end
+--- a/bard.lua
++++ b/bard.lua
+@@ -1,5 +1,6 @@
+ -- Selo's Sonata is an instant AA trigger; its resulting speed buff has a different name.
+ local mq=require('mq')
++local Coord=require('automacros.coordination')
+ local M={}
+ local function read(r,e) return mq.parse('${'..e..'}') end
+
+@@ -140,20 +141,189 @@
+     end
+     return false
+ end
++-- Use a single-target lullaby in the old area-mez gem. An area mez can
++-- sleep the kill target and nearby unengaged NPCs, then be broken by melee.
++function M.configureMez(r)
++    local families={'Lullaby of the Sundered','Lullaby of the Forgotten','Lullaby of Nightfall',
++        'Lullaby of Zburator','Lullaby of Jembel','Lullaby of Silisia','Lullaby of the Forsaken',
++        'Lullaby of the Forlorn','Lullaby of the Lost',"Amber's Last Lullaby","Aelfric's Last Lullaby","Vulka's Lullaby"}
++    for _,name in ipairs(families) do
++        local rank=read(r,'Spell['..name..'].RankName')
++        if rank and rank~='NULL' and num(r,'Me.Book['..rank..']')>0 then
++            if r:get({},'BringYourOwnSpells')~=1 or num(r,'Me.Gem['..rank..']')>0 then
++                r:set({},'mezsong',rank)
++                local gem=r:get({},'spellgem')
++                if r:get({},'BringYourOwnSpells')~=1 and gem<=num(r,'Me.NumGems') and read(r,'Me.Gem['..gem..'].Name')~=rank then
++                    r:call('memspells',rank,gem)
++                end
++                r:set({},'spellgem',gem+1)
++                r:log('Bard single-target mez='..rank)
++                return
++            end
++        end
++    end
++    r:log('Bard single-target mez song unavailable; use learned AA or slow')
++end
++local function stopMelee(r)
++    if read(r,'Me.Combat')=='TRUE' then r:command({},'/squelch /attack off') end
++    if read(r,'Stick.Active')=='TRUE' or read(r,'Stick.Status')=='ON' then r:command({},'/stick off') end
++end
++local function enemies(r)
++    local count=num(r,'Me.XTarget');local list,seen={},{}
++    if count<=0 then return list,seen end
++    for i=1,math.min(40,math.max(count,num(r,'Me.XTargetSlots'),1)) do
++        local id=num(r,'Me.XTarget['..i..'].ID');local e='Spawn[id '..id..']'
++        if id>0 and not seen[id] and read(r,e..'.Type')=='NPC' and read(r,e..'.Dead')~='TRUE' then
++            local hp,dist=num(r,e..'.PctHPs'),tonumber(read(r,e..'.Distance3D')) or num(r,e..'.Distance')
++            if hp>0 and dist<=150 then
++                seen[id]=true;list[#list+1]={id=id,hp=hp,dist=dist,named=read(r,e..'.Named')=='TRUE',
++                    los=read(r,e..'.LineOfSight')=='TRUE',level=num(r,e..'.Level')}
++            end
++        end
++    end
++    return list,seen
++end
++function M.updateFocus(r)
++    local list,seen=enemies(r)
++    r.bardControl=r.bardControl or {}
++    for id in pairs(r.bardControl) do if not seen[id] then r.bardControl[id]=nil end end
++    if #list==0 then
++        if r.bardFocus or r.bardCC then stopMelee(r) end
++        r.bardFocus=nil;r.bardCC=nil;r:set({},'autotargetid',0)
++        return nil,list
++    end
++    local remote=Coord.remote(r)
++    local chosen
++    if remote then
++        for _,m in ipairs(list) do if m.id==remote then chosen=m;break end end
++    else chosen=Coord.choose(list,r.bardFocus or num(r,'Me.GroupAssistTarget.ID')) end
++    local id=chosen and chosen.id
++    if id~=r.bardFocus then
++        stopMelee(r);r.bardFocus=id;r:log('Bard kill focus id='..tostring(id or 0))
++    end
++    r:set({},'autotargetid',id or 0)
++    return chosen,list
++end
++local function mezCap(r,spell)
++    if not spell or spell=='NULL' then return 0 end
++    for i=1,12 do
++        if num(r,'Spell['..spell..'].Attrib['..i..']')==31 then return num(r,'Spell['..spell..'].Max['..i..']') end
++    end
++    return 0
++end
++local function buffRemaining(r,kind,spell)
++    local member=kind=='mez' and 'Target.Mezzed' or 'Target.Slowed'
++    if num(r,member..'.SpellID')>0 then return math.max(6000,num(r,member..'.Duration.Raw')) end
++    if spell and num(r,'Target.Buff['..spell..'].SpellID')>0 then
++        return math.max(6000,num(r,'Target.Buff['..spell..'].Duration.Raw'))
++    end
++    return 0
++end
++function M.mezFailure(r)
++    local p=r.bardCC
++    if p and p.issued and p.kind=='mez' and num(r,'Target.ID')==p.id then
++        r.bardControl[p.id].immune=true;p.failed=true
++        r:log('Bard mez immune id='..p.id..'; falling back to slow')
++    end
++end
++function M.control(r,focus,list)
++    local now=mq.gettime()
++    if read(r,'Me.Invis')=='TRUE' or read(r,'Me.Stunned')=='TRUE' or read(r,'Me.State')=='FEIGN' then return false end
++    local p=r.bardCC
++    if p then
++        local target
++        for _,m in ipairs(list) do if m.id==p.id then target=m;break end end
++        if not target or (p.kind=='mez' and focus and p.id==focus.id) then
++            if p.issued then releaseSong(r) end
++            r.bardCC=nil;return false
++        end
++        local e=r.bardControl[p.id]
++        if p.issued then
++            if (r:get({},'castready') or 0)>0 or now<p.verifyAt then return true end
++            local duration=num(r,'Target.ID')==p.id and buffRemaining(r,p.kind,p.spell) or 0
++            if duration>0 then
++                e[p.kind..'Until']=now+math.max(3000,duration-2500);e.failures=0
++                r:log('Bard '..p.kind..' confirmed id='..p.id..' duration_ms='..duration)
++            else
++                e.nextTry=now+3500
++                if p.kind=='mez' then
++                    e.failures=(e.failures or 0)+1
++                    if e.failures>=2 or p.failed then e.immune=true;e.nextTry=now; r:log('Bard mez unavailable id='..p.id..'; falling back to slow') end
++                end
++            end
++            -- Targeted songs repeat if not explicitly stopped. Never let a
++            -- mezzing song continue after switching to the kill target.
++            releaseSong(r);r.bardCC=nil
++            return true
++        end
++        if now>=p.deadline then e.nextTry=now+2000;r.bardCC=nil;return false end
++        if num(r,'Target.ID')~=p.id then return true end
++        if (r:get({},'castready') or 0)>0 then return true end
++        local duration=buffRemaining(r,p.kind,p.spell)
++        if duration>2500 then e[p.kind..'Until']=now+duration-2500;r.bardCC=nil;return false end
++        if p.aa then
++            if not aa(r,'Dirge of the Sleepwalker',p.aa,p.id,math.huge,'single-add-mez') then e.nextTry=now+2000;r.bardCC=nil;return false end
++            p.verifyAt=now+1500
++        else
++            if not known(r,p.spell) then e.nextTry=now+1000;r.bardCC=nil;return false end
++            queue(r,p.spell,p.kind=='mez' and 'single-add-mez' or 'encounter-slow',0)
++            p.verifyAt=now+castTime(r,p.spell)+1000
++        end
++        p.issued=true;return true
++    end
++    if (r:get({},'castready') or 0)>0 or read(r,'Me.Standing')~='TRUE' then return false end
++    local mez=r:get({},'mezsong');local slow=r:get({},'slowsong')
++    if r.mezCapSpell~=mez then r.mezCapSpell=mez;r.mezCap=mezCap(r,mez) end
++    local cap=r.mezCap or 0;local dirge=num(r,'Me.AltAbility[Dirge of the Sleepwalker].ID')
++    local function candidate(m)
++        local e=r.bardControl[m.id] or {};r.bardControl[m.id]=e
++        if not m.los or now<(e.nextTry or 0) then return nil end
++        local isAdd=focus and focus.id~=m.id
++        if isAdd and r:get({},'UseMez')==1 and not m.named and not e.immune and (cap==0 or m.level<=cap) then
++            if now<(e.mezUntil or 0) then return nil end
++            local range=num(r,'Spell['..tostring(mez)..'].Range')
++            if known(r,mez) and range>0 and m.dist<=range then return {id=m.id,kind='mez',spell=mez} end
++            local aaRange=num(r,'Me.AltAbility[Dirge of the Sleepwalker].Spell.Range')
++            if dirge>0 and aaRange>0 and m.dist<=aaRange and read(r,'Me.AltAbilityReady[Dirge of the Sleepwalker]')=='TRUE' then
++                return {id=m.id,kind='mez',aa=dirge}
++            end
++        end
++        if r:get({},'UseSlow')==1 and now>=(e.slowUntil or 0) and known(r,slow) and m.dist<=num(r,'Spell['..slow..'].Range') then
++            return {id=m.id,kind='slow',spell=slow}
++        end
++    end
++    -- Adds get control first; the actual kill target only ever gets slowed.
++    local nextAction
++    for _,m in ipairs(list) do if not focus or m.id~=focus.id then nextAction=candidate(m);if nextAction then break end end end
++    if not nextAction and focus then nextAction=candidate(focus) end
++    if not nextAction then return false end
++    nextAction.deadline=now+2000;r.bardCC=nextAction
++    if not focus or nextAction.id~=focus.id then stopMelee(r) end
++    if num(r,'Target.ID')~=nextAction.id then
++        r:command({},'/squelch /target id '..nextAction.id)
++        return true
++    end
++    return M.control(r,focus,list)
++end
++function M.engageFocus(r,focus)
++    if not focus then stopMelee(r);return false end
++    if num(r,'Target.ID')~=focus.id then
++        stopMelee(r);r:command({},'/squelch /target id '..focus.id);return true
++    end
++    local range=(r:get({},'AutoCampRadius') or 60)+20
++    if r:get({},'UseMelee')==1 and focus.los and focus.dist<=range and focus.hp<=(r:get({},'AutoAssistAt') or 100) then
++        if read(r,'Me.Combat')~='TRUE' then r:command({},'/squelch /attack on');return true end
++        if read(r,'Stick.Status')=='OFF' then
++            local stick=num(r,'Target.MaxRangeTo')*0.8
++            if stick>0 then r:command({},'/stick '..math.min(stick,25)..' moveback loose uw') end
++        end
++    end
++    return false
++end
+ function M.urgent(r)
+     if (r:get({},'castready') or 0)>0 or read(r,'Me.Invis')=='TRUE' or
+         read(r,'Me.Stunned')=='TRUE' or read(r,'Me.State')=='STUN' or read(r,'Me.State')=='FEIGN' then return false end
+     local n,named=encounter(r,200)
+-    local nearby=encounter(r,40)
+-    local now=mq.gettime()
+-    local mez=r:get({},'aoemezsong')
+-    -- Control actual adds as soon as they enter song range; don't consume
+-    -- an optional song slot first or repeatedly recast on the same pack.
+-    if nearby>=2 and r:get({},'UseMez')==1 and known(r,mez) and now>=(r.bardMezNext or 0) then
+-        r.bardMezNext=now+9000
+-        queue(r,mez,'urgent-crowd-control',0)
+-        return true
+-    end
+     if n>=3 or named then
+         local reason=named and 'incoming-named' or 'incoming-three-plus'
+         -- Group crit/heal support and haste matter before the pull reaches
+@@ -222,7 +392,7 @@
+     local slow=r:get({},'slowsong')
+     local targetId=num(r,'Target.ID')
+     local targetValid=targetId>0 and read(r,'Target.Type')=='NPC' and num(r,'Target.Distance')<150
+-    local slowEligible=not downtime and targetValid and r:get({},'UseSlow')==1 and known(r,slow) and
++    local slowEligible=not r.bardFocus and not downtime and targetValid and r:get({},'UseSlow')==1 and known(r,slow) and
+         num(r,'Target.Buff['..slow..'].SpellID')==0
+     local slowDue=slowEligible and now>=(r.songAttempts[slow] or 0)
+     local newSlow=slowEligible and r.slowTarget~=targetId
+--- a/brd.lua
++++ b/brd.lua
+@@ -2,7 +2,7 @@
+ -- Native Lua functions, branches and loops with a shared MQ TLO adapter.
+ local Bard = require('automacros.bard')
+ local M = {}
+-M.events = {}
++M.events = {{'mezfailure','Your target cannot be mesmerized#*#'}, {'mezfailure','#1# is immune to mesmerization#*#'}}
+ M.binds = {}
+ M.chat = {}
+
+@@ -45,27 +45,19 @@
+ end
+
+ function M.classmainloop(r, ...)
+-    local s = r:frame({}, ...)
+     if Bard.defense(r) then return end
+-    if Bard.urgent(r) then return end
+-    -- Refresh the instant speed AA in both combat and downtime.
+-    -- Give it a pulse before scheduling another song.
+-    if Bard.selo(r) then return end
+-    if r:condition(s, [=[!${Me.XTarget[1].ID}&&!${Me.Invis}]=]) then
+-        r:invoke(s, [=[downtimesongs]=], [=[]=])
+-    end
+-    if r:condition(s, [=[${Me.XTarget[1].ID}]=]) then
+-        r:invoke(s, [=[findtarget]=], [=[]=])
+-    end
+-    if r:condition(s, [=[${Me.XTarget[1].ID}&&${Me.Combat}&&${UseMelee}==1]=]) then
+-        r:invoke(s, [=[engagetarget]=], [=[]=])
+-    end
+-    if r:condition(s, [=[${Me.XTarget[1].ID} && ${castready}==0]=]) then
+-        r:invoke(s, [=[combatsongs]=], [=[]=])
+-    end
+-    r:invoke(s, [=[sitcheck]=], [=[]=])
+-    do return nil end
+-end
++    local focus,list=Bard.updateFocus(r)
++    if #list>0 then
++        if Bard.control(r,focus,list) then return end
++        if Bard.engageFocus(r,focus) then return end
++        if Bard.urgent(r) then return end
++        if Bard.selo(r) then return end
++        if (r:get({},'castready') or 0)==0 then r:call('combatsongs') end
++    elseif Bard.selo(r) then return
++    elseif not r:condition({}, [=[${Me.Invis}]=]) then r:call('downtimesongs') end
++    r:call('sitcheck')
++end
++function M.event_mezfailure(r) Bard.mezFailure(r) end
+
+ function M.classvarsetup(r, ...)
+     local s = r:frame({}, ...)
+@@ -80,6 +72,7 @@
+     r:declare(s, [=[song5			string outer NULL]=])
+     r:declare(s, [=[slowsong		string outer NULL]=])
+     r:declare(s, [=[bmsong			string outer NULL]=])
++    r:declare(s, [=[mezsong string outer NULL]=])
+     r:declare(s, [=[aoemezsong		string outer NULL]=])
+     r:declare(s, [=[aeslowsong		string outer NULL]=])
+     if r:condition(s, [=[!${Defined[castready]}]=]) then
+@@ -122,16 +115,8 @@
+     -- ----------------------------------------------------------------------------
+ end
+
+-function M.aesongs(r, ...)
+-    local s = r:frame({}, ...)
+-    if r:condition(s, [=[${Me.XTarget}>1 && ${SpawnCount[NPC radius 30]}>1 &&${Me.GemTimer[${aoemezsong}]}==0&& ${castready}==0&&${Me.CurrentMana}>${Spell[${aoemezsong}].Mana}&&${Me.Gem[${aoemezsong}]}]=]) then
+-        r:invoke(s, [=[songqueue]=], [=["${aoemezsong}"]=])
+-    end
+-    do return nil end
+-    -- ----------------------------------------------------------------------------
+-    -- SUB: CombatSongs
+-    -- ----------------------------------------------------------------------------
+-end
++-- Area mez is intentionally disabled; use targeted add control instead.
++function M.aesongs(r, ...) end
+
+ function M.combatsongs(r, ...)
+     local s = r:frame({}, ...)
+@@ -294,26 +279,8 @@
+     if r:condition(s, [=[${Me.Book[${bmsong}]}]=]) then
+         r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+     end
+-    -- ---AOE Mez
+-    if r:condition(s, [=[${Me.Level}>=110 && ${Me.Book[${Spell[Wave of Somnolence].RankName}]}]=]) then
+-        r:assign(s, [=[aoemezsong ${Spell[Wave of Somnolence].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=105 && ${Me.Book[${Spell[Wave of Torpor].RankName}]}]=]) then
+-        r:assign(s, [=[aoemezsong ${Spell[Wave of Torpor].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=100 && ${Me.Book[${Spell[Wave of Quietude].RankName}]}]=]) then
+-        r:assign(s, [=[aoemezsong ${Spell[Wave of Quietude].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=95 && ${Me.Book[${Spell[Wave of the Conductor].RankName}]}]=]) then
+-        r:assign(s, [=[aoemezsong ${Spell[Wave of the Conductor].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=90 && ${Me.Book[${Spell[Wave of Dreams].RankName}]}]=]) then
+-        r:assign(s, [=[aoemezsong ${Spell[Wave of Dreams].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=85 && ${Me.Book[${Spell[Wave of Slumber].RankName}]}]=]) then
+-        r:assign(s, [=[aoemezsong ${Spell[Wave of Slumber].RankName}]=], false)
+-    end
+-    if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${aoemezsong}]}&&${Me.Book[${aoemezsong}]}&&${BringYourOwnSpells}!=1]=]) then
+-        r:invoke(s, [=[memspells]=], [=["${aoemezsong}" ${spellgem}]=])
+-    end
+-    if r:condition(s, [=[${Me.Book[${aoemezsong}]}]=]) then
+-        r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+-    end
++    -- Single-target mez replaces the indiscriminate area mez gem.
++    Bard.configureMez(r)
+     -- ---Aura Song
+     if r:condition(s, [=[${Me.Level}>=110 && ${Me.Book[${Spell[Aura of Begalru].RankName}]}]=]) then
+         r:assign(s, [=[aurasong ${Spell[Aura of Begalru].RankName}]=], false)
+--- a/tests/test.lua
++++ b/tests/test.lua
+@@ -455,6 +455,36 @@
+ end
+ print('PASS warrior single-target ranged pickup and crowd-safe area threat')
+
++-- Tank keeps the group focus published while briefly taunting an add.
++do
++    local saved=mock.values;local oldTLO=fake.AddTopLevelObject;local published
++    fake.AddTopLevelObject=function(name,fn) eq(name,'AutoLuaKillTarget');published=fn;return true end
++    mock.values={['Me.XTarget']=0,['Me.Combat']='FALSE',['Me.GroupAssistTarget.ID']=0,['Group.MainAssist.ID']=0}
++    local w=setup('war');w:set({},'UseMelee',1);w:set({},'AutoAssistAt',100)
++    w.funcs.checkaggro=function() end;w.funcs.sitcheck=function() end
++    mock.values['Me.XTarget']=2;mock.values['Me.XTargetSlots']=13;mock.values['Me.Combat']='TRUE'
++    mock.values['Me.PctHPs']=100;mock.values['Target.ID']=811;mock.values['Target.MaxRangeTo']=25
++    mock.values['Target.Distance3D']=15;mock.values['Target.LineOfSight']='TRUE';mock.values['Me.Standing']='TRUE'
++    mock.values['Stick.Status']='ON';mock.values['Me.AbilityReady[Taunt]']='TRUE'
++    for _,m in ipairs({{1,811,20,100},{5,815,95,15}}) do
++        local e='Me.XTarget['..m[1]..']'
++        mock.values[e..'.ID']=m[2];mock.values[e..'.Type']='NPC';mock.values[e..'.PctHPs']=m[3]
++        mock.values[e..'.Distance']=15;mock.values[e..'.PctAggro']=m[4]
++    end
++    local before=#mock.commands;War.tick(w)
++    eq(w.killTarget,811,'choose lowest HP kill target')
++    eq(mock.commands[before+1],'/squelch /attack off','stop damage before switching for threat')
++    eq(mock.commands[#mock.commands],'/squelch /target id 815','temporarily target low-hate add')
++    local typ,id=published();eq(typ,'int');eq(id,811,'published kill target independent of taunt target')
++    mock.values['Target.ID']=815;mock.values['Me.Combat']='FALSE';mock.values['Target.Mezzed.SpellID']=123
++    War.tick(w);eq(mock.commands[#mock.commands],'/squelch /doability Taunt','non-damaging taunt on sleeping add')
++    mock.time=mock.time+300;War.tick(w)
++    eq(mock.commands[#mock.commands],'/squelch /target id 811','return to kill target')
++    eq(w.killTarget,811,'stable published target throughout')
++    fake.AddTopLevelObject=oldTLO;mock.values=saved
++end
++print('PASS stable group kill target and non-damaging off-target threat')
++
+ -- Discipline retry pacing and async confirmation, with engagement unaffected during pending activation.
+ local spell='Stout Defense Rk. II'
+ mock.values['Me.ActiveDisc.Name']='NULL'
+@@ -739,6 +769,24 @@
+ publish('Zeakus',Obs.warDefenseQuery,'autolua-war-defense|999|1|TRUE|2|TRUE|3|FALSE|4|FALSE|'..(epoch+3000))
+ eq(Obs.read(testObs,'namedWarDefense'),nil,'reject stale identity on defensive readiness')
+ Obs.drop(testObs,'namedWarDefense')
++-- A fresh tank focus is separate from its actual temporary taunt target.
++do
++    local saved=mock.values;mock.values={};for k,v in pairs(saved) do mock.values[k]=v end
++    local Coord=require('automacros.coordination')
++    mock.values['Zone.ID']=815;mock.values['Group.Members']=1
++    mock.values['Group.Member[1].ID']=123;mock.values['Group.Member[1].Name']='Zeakus'
++    mock.values['Group.Member[1].PctHPs']=100;mock.values['Group.Member[1].Class.ShortName']='WAR'
++    mock.values['Spawn[id 444].Type']='NPC';mock.values['Spawn[id 444].PctHPs']=35
++    eq(Coord.remote(testObs),nil,'wait for first kill focus heartbeat')
++    publish('Zeakus',Obs.killQuery,'autolua-kill|123|815|444|'..(epoch+3000))
++    eq(Coord.remote(testObs),444,'fresh same-zone tank kill focus')
++    publish('Zeakus',Obs.killQuery,'autolua-kill|123|999|444|'..(epoch+3000))
++    eq(Coord.remote(testObs),nil,'reject focus from previous zone')
++    publish('Zeakus',Obs.killQuery,'autolua-kill|123|815|444|'..(epoch+3000))
++    mock.values['Spawn[id 444].PctHPs']=0
++    eq(Coord.remote(testObs),nil,'reject dead focus')
++    Obs.drop(testObs,'killTarget');mock.values=saved
++end
+ Obs.drop(testObs,'tankHP')
+ assert(mock.commands[#mock.commands]:match(' %-drop$'))
+ print('PASS DanNet heartbeat, escaped peer query, stale/wrong-ID/disconnect handling, scoped cleanup')
+@@ -1208,11 +1256,44 @@
+ eq(Bard.urgent(rotation),true,'support AA before incoming pack reaches melee')
+ eq(bardAA[1],'3506','early Fierce Eye')
+ for _,id in ipairs({2001,2005,2009}) do mock.values['Spawn[id '..id..'].Distance']='25' end
+-rotation:set({},'UseMez',1);rotation:set({},'aoemezsong','Test Mez')
++-- Single-target mez on adds, no indiscriminate area mez on the kill target.
++rotation:set({},'UseMez',1);rotation:set({},'mezsong','Test Mez');rotation:set({},'UseSlow',1)
++rotation:set({},'slowsong','Test Slow')
+ mock.values['Me.Gem[Test Mez]']='7';mock.values['Me.GemTimer[Test Mez].Raw']='0';mock.values['Spell[Test Mez].Mana']='0'
+-eq(Bard.urgent(rotation),true,'nearby adds get urgent crowd control')
+-eq(selected,'Test Mez','urgent mez before secondary songs')
++mock.values['Spell[Test Mez].Range']='200';mock.values['Spell[Test Slow].Range']='150'
++mock.values['Me.Standing']='TRUE';mock.values['Me.Combat']='TRUE';mock.values['Stick.Status']='ON'
++rotation.bardControl={};rotation.bardCC=nil;rotation.bardFocus=2001
++local focus={id=2001,hp=30,dist=20,los=true,level=105}
++local add={id=2005,hp=100,dist=25,los=true,level=105}
++local list={focus,add}
++mock.values['Target.ID']='2001';local count=#mock.commands
++eq(Bard.control(rotation,focus,list),true,'select the add for crowd control')
++eq(mock.commands[count+1],'/squelch /attack off','attack off before selecting an add')
++eq(mock.commands[#mock.commands],'/squelch /target id 2005','only target add for control')
++mock.values['Target.ID']='2005';mock.values['Me.Combat']='FALSE';mock.values['Stick.Status']='OFF'
++eq(Bard.control(rotation,focus,list),true,'cast a targeted mez')
++eq(selected,'Test Mez','single-target mez on add')
++Bard.mezFailure(rotation);mock.time=mock.time+6000
++eq(Bard.control(rotation,focus,list),true,'complete failed mez attempt')
++assert(rotation.bardControl[2005].immune,'record immunity for this encounter target')
++eq(Bard.control(rotation,focus,list),true,'fallback to slow on immune add')
++eq(selected,'Test Slow','slow immune add')
++mock.values['Target.Slowed.SpellID']='1234';mock.values['Target.Slowed.Duration.Raw']='30000';mock.time=mock.time+3000
++Bard.control(rotation,focus,list)
++assert(rotation.bardControl[2005].slowUntil>mock.time,'record confirmed slow')
++mock.values['Target.Slowed.SpellID']='0';mock.values['Target.Slowed.Duration.Raw']='0'
++Bard.control(rotation,focus,list);eq(mock.commands[#mock.commands],'/squelch /target id 2001','return to kill target to slow it')
++mock.values['Target.ID']='2001';Bard.control(rotation,focus,list);eq(selected,'Test Slow','kill target is slowed, never mezzed')
++rotation.bardCC=nil;rotation.bardControl={}
++mock.values['Target.ID']='2005';mock.values['Target.Mezzed.SpellID']='0'
++Bard.control(rotation,focus,list);eq(selected,'Test Mez','try mez on a new add')
++mock.values['Target.Mezzed.SpellID']='456';mock.values['Target.Mezzed.Duration.Raw']='30000'
++mock.time=mock.time+5000;Bard.control(rotation,focus,list)
++assert(rotation.bardControl[2005].mezUntil>mock.time,'confirmed mez prevents repeated casting')
++rotation.bardCC=nil;rotation.bardFocus=nil;rotation.bardControl={};rotation:set({},'UseSlow',0)
++mock.values['Target.Mezzed.SpellID']='0'
+ rotation:set({},'UseMez',0)
++print('PASS targeted bard add mez, immunity fallback, main target slow and attack safety')
+ rotation.bardAANext={}
+ mock.values['Me.XTarget']='1';mock.values['Me.XTarget[5].ID']='0';mock.values['Me.XTarget[9].ID']='0'
+ mock.values['Spawn[id 2001].Named']='TRUE'
