@@ -105,9 +105,9 @@ local function stopCombat(r,s)
 end
 local function reset(r,s,message)
     stopNav(r,s);stopCombat(r,s)
-    s.phase='idle';s.pullId=nil;s.pullName=nil;s.nextPull=now()+1000;s.nextCrowdCheck=nil
+    s.phase='idle';s.pullId=nil;s.pullName=nil;s.nextPull=now()+1000;s.nextCrowdCheck=nil;s.reacquireAttempts=nil;s.reacquireDeadline=nil
     s.action=nil;s.engageDeadline=nil;s.approachLimit=nil;s.navApproachRange=nil;s.waitMobId=nil;s.pausedAt=nil;s.feign=nil;s.restOwned=nil;s.nextRestCommand=nil
-    s.pullTagAt=nil;s.pullFadeCast=nil;s.pullFadeAt=nil;s.pullFadeEnded=nil;s.pullFadeRetries=nil
+    s.pullTagAt=nil;s.pullFadeCast=nil;s.pullFadeAt=nil;s.pullFadeEnded=nil
     if message then status(r,s,message) end
 end
 local function invalidateCamp(r,s,message)
@@ -484,7 +484,8 @@ end
 local function setPullTarget(r,s,id,path)
     s.pullId=id;s.pullName=tostring(read(spawn(id)..'.CleanName'))
     s.pathLength=path;s.nextRescan=now()+5000;s.faceId=nil;s.navApproachRange=nil;s.nextCrowdCheck=nil
-    s.pullTagAt=nil;s.pullFadeCast=nil;s.pullFadeAt=nil;s.pullFadeEnded=nil;s.pullFadeRetries=0
+    s.pullTagAt=nil;s.pullFadeCast=nil;s.pullFadeAt=nil;s.pullFadeEnded=nil
+    s.reacquireAttempts=0;s.reacquireDeadline=nil
     status(r,s,string.format('Pulling %s (ID %d, path %.0f)',s.pullName,id,path or 0))
 end
 -- Count the intended victim's neighbours, not just NPCs beside the
@@ -502,6 +503,21 @@ local function rejectCrowded(r,s)
         s.lostPulls[s.pullId]={pos=p,expires=now()+30000}
     end
     reject(r,s,'Unsafe crowded pull target')
+end
+-- Losing the actual extended target is not a completed pull. Stop the
+-- return route at once and retain the same NPC, instead of running home
+-- empty and making a second trip. An explicit safety abort still returns.
+local function beginReacquire(r,s,id,reason)
+    stopNav(r,s);stopCombat(r,s)
+    if s.pullId~=id then
+        s.pullTagAt=nil;s.pullFadeAt=nil;s.pullFadeEnded=nil;s.pullFadeCast=nil
+        s.reacquireAttempts=0
+    end
+    s.pullId=id;s.pullName=tostring(read(spawn(id)..'.CleanName'))
+    s.waitMobId=id;s.phase='reacquire';s.reacquireDeadline=now()+45000
+    s.action=nil;s.engageDeadline=nil;s.approachLimit=nil;s.navApproachRange=nil
+    s.nextCrowdCheck=nil;s.faceId=nil
+    status(r,s,reason..'; holding position for '..s.pullName)
 end
 local function requestTag(r,s,method,t)
     stopNav(r,s)
@@ -1028,7 +1044,7 @@ function M.bind_togglevariable(r,key,value,...)
         if cfg(r,'ReturnToCamp')==1 then rememberCamp(r,s)
         else invalidateCamp(r,s,'Camp disabled') end
     elseif k=='autopull' and cfg(r,'AutoPull')~=1 then
-        if s.camp and (s.phase=='outbound' or s.phase=='awaitAggro') then
+        if s.camp and (s.phase=='outbound' or s.phase=='awaitAggro' or s.phase=='reacquire') then
             returnHome(r,s,'Auto pull disabled')
         end
     end
@@ -1059,12 +1075,12 @@ function M.event_zoned(r,line)
         invalidateCamp(r,s,'Zone changed; set a new camp')
     end
 end
--- Chokidai Fade is cast on the puller, clearing its hate immediately. Only
--- associate an explicit escape with our recently tagged matching NPC.
+-- Chokidai Fade clears hate. Associate the explicit escape with the
+-- current tagged matching NPC, including a fade during the return.
 function M.event_pullfadecast(r,line,name)
     local s=state(r)
-    if s.pullId and s.pullTagAt and now()-s.pullTagAt<=5000 and
-        (s.phase=='awaitAggro' or s.phase=='returning' or s.phase=='waitingMob') and
+    if s.pullId and s.pullTagAt and
+        (s.phase=='awaitAggro' or s.phase=='returning' or s.phase=='waitingMob' or s.phase=='reacquire') and
         tostring(name):lower()==tostring(s.pullName):lower() and num('Target.ID')==s.pullId then
         s.pullFadeCast=now()
     end
@@ -1108,7 +1124,7 @@ function M.classmainloop(r)
     if s.pausedAt then
         local elapsed=t-s.pausedAt
         -- Keep the original camp and pull, without counting time spent feigned.
-        for _,key in ipairs({'deadline','engageDeadline','returnDeadline','waitMobDeadline','waitMobGrace'}) do
+        for _,key in ipairs({'deadline','engageDeadline','returnDeadline','waitMobDeadline','waitMobGrace','reacquireDeadline'}) do
             if s[key] then s[key]=s[key]+elapsed end
         end
         s.pausedAt=nil;s.nextNav=0;s.returnProgressAt=t;s.returnPos=position('Me')
@@ -1152,37 +1168,29 @@ function M.classmainloop(r)
         else status(r,s,'Set camp here first') end
         return
     end
-    -- A confirmed Chokidai Fade is different from an unexplained lost
-    -- XTarget. Retag only that same NPC, after the effect wears off, and
-    -- only while no encounter is active. The ordinary crowded-approach,
-    -- health, resource and multi-add safeguards still apply to the retry.
-    if s.pullFadeAt and (s.phase=='awaitAggro' or s.phase=='returning' or s.phase=='waitingMob') then
-        if (s.pullFadeEnded or t-s.pullFadeAt>=12000) and (#hostile>0 or assist) then s.pullFadeAt=nil;s.pullFadeEnded=nil
-        elseif cfg(r,'AutoPull')==1 and (s.pullFadeRetries or 0)<1 and eligible(r,s,s.pullId) and
-            not engaged and not assist and (s.pullFadeEnded or t-s.pullFadeAt>=12000) then
-            local ready=groupReady(r)
-            local method=pullMethod()
-            if ready and method and (method.name=='Distant Strike' or canTag(s.pullId,method)) then
-                if sitting() then
-                    if t>=(s.nextRestCommand or 0) then
-                        command(r,'/stand');s.nextRestCommand=t+500
-                    end
-                    return
-                end
-                stopNav(r,s);s.phase='outbound';s.deadline=t+45000;s.engageDeadline=nil
-                s.action=nil;s.approachLimit=nil;s.navApproachRange=nil;s.waitMobId=nil
-                s.pullFadeAt=nil;s.pullFadeEnded=nil;s.pullFadeRetries=(s.pullFadeRetries or 0)+1
-                s.nextRescan=t+45000
-                status(r,s,'Chokidai Fade cleared; retagging '..s.pullName)
-                return
-            end
-        end
-        if s.pullFadeAt and s.phase=='awaitAggro' and not s.pullFadeEnded and t-s.pullFadeAt<12000 then
-            returnHome(r,s,'Chokidai Fade; waiting for effect to clear',s.pullId)
+    -- A return route is valid only while there is an actual encounter.
+    -- CombatState and the current target's hate meter may lag a fade or
+    -- leash. Preserve a real group fight and intentional safety returns.
+    if cfg(r,'AutoPull')==1 and #hostile==0 and not assist then
+        if s.phase=='returning' and s.waitMobId and npc(s.waitMobId) then
+            beginReacquire(r,s,s.waitMobId,'Pull dropped off XTarget')
+            return
+        elseif s.phase=='awaitAggro' and s.pullFadeAt and npc(s.pullId) then
+            beginReacquire(r,s,s.pullId,'Chokidai Fade cleared XTarget')
             return
         end
     end
-    local pullPhase=s.phase=='outbound' or s.phase=='awaitAggro' or s.phase=='returning'
+    -- If the monk is already home when the fade arrives, retain the
+    -- existing travel wait until the effect clears; then retag in place.
+    if s.pullFadeAt and (s.pullFadeEnded or t-s.pullFadeAt>=12000) then
+        if #hostile>0 or assist then
+            s.pullFadeAt=nil;s.pullFadeEnded=nil
+        elseif s.phase=='waitingMob' and cfg(r,'AutoPull')==1 and npc(s.pullId) then
+            beginReacquire(r,s,s.pullId,'Chokidai Fade ended at camp')
+            return
+        end
+    end
+    local pullPhase=s.phase=='outbound' or s.phase=='awaitAggro' or s.phase=='returning' or s.phase=='reacquire'
     local hp=num('Me.PctHPs')
     local stuckReturn=false
     if s.phase=='returning' then
@@ -1232,8 +1240,33 @@ function M.classmainloop(r)
             return
         end
     end
-    if cfg(r,'AutoPull')~=1 and (s.phase=='outbound' or s.phase=='awaitAggro') then
+    if cfg(r,'AutoPull')~=1 and (s.phase=='outbound' or s.phase=='awaitAggro' or s.phase=='reacquire') then
         returnHome(r,s,'Auto pull disabled')
+    end
+    if s.phase=='reacquire' then
+        if #hostile>0 then returnHome(r,s,'XTarget reacquired',hostile[1]);return end
+        if assist then returnHome(r,s,'Group already fighting');return end
+        if not eligible(r,s,s.pullId) or t>=(s.reacquireDeadline or 0) or (s.reacquireAttempts or 0)>=2 then
+            reject(r,s,'Unable to reacquire the same pull safely');return
+        end
+        local ready,reason=groupReady(r)
+        if not ready then returnHome(r,s,reason);return end
+        if s.pullFadeAt and not s.pullFadeEnded and t-s.pullFadeAt<12000 then
+            status(r,s,'Waiting for Chokidai Fade to wear off before retagging')
+            return
+        end
+        if not pullMethod() then status(r,s,'Waiting for pull ability to reacquire XTarget');return end
+        if sitting() then
+            if t>=(s.nextRestCommand or 0) then command(r,'/stand');s.nextRestCommand=t+500 end
+            return
+        end
+        stopNav(r,s)
+        s.reacquireAttempts=(s.reacquireAttempts or 0)+1
+        s.pullFadeAt=nil;s.pullFadeEnded=nil;s.pullFadeCast=nil
+        s.phase='outbound';s.deadline=t+45000;s.nextRescan=s.deadline
+        s.waitMobId=nil;s.nextCrowdCheck=nil
+        status(r,s,'Reacquiring '..s.pullName..' before returning to camp')
+        return
     end
     if s.phase=='returning' then
         if campDistance(s)<=math.min(12,cfg(r,'AutoCampRadius')) then
@@ -1297,7 +1330,7 @@ function M.classmainloop(r)
         return
     end
     if s.phase=='outbound' then
-        if engaged then returnHome(r,s,'Aggro acquired on approach',hostile[1] or s.pullId);return end
+        if #hostile>0 then returnHome(r,s,'Aggro acquired on approach',hostile[1]);return end
         if assist then returnHome(r,s,'Group already fighting');return end
         local ready,reason=groupReady(r)
         if not ready then returnHome(r,s,reason);return end
@@ -1357,12 +1390,8 @@ function M.classmainloop(r)
     if s.phase=='awaitAggro' then
         observeAction(r,s,t)
         if num('Me.Casting.ID')>0 and t<s.engageDeadline then return end
-        local me,actualTarget=num('Me.ID'),num('Target.ID')
-        local pct=num('Me.PctAggro')
-        local tagHate=actualTarget==s.pullId and ((pct>0 and pct<=100) or
-            (me>0 and num('Me.TargetOfTarget.ID')==me))
-        if #hostile>0 or tagHate then
-            returnHome(r,s,'Aggro confirmed',hostile[1] or s.pullId);return
+        if #hostile>0 then
+            returnHome(r,s,'Aggro confirmed',hostile[1]);return
         end
         -- A damaging AA can flip CombatState before the mob is actually
         -- on our hate list. Keep waiting for concrete evidence.

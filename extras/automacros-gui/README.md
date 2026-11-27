@@ -360,18 +360,22 @@ the target is temporarily skipped.
 
 The monk uses **Distant Strike** when ready, falling back to **Throw Stone**.
 It resolves the actual AA ID, confirms its target and ability activation
-using casting/cooldown state, and retries or moves closer until aggro is
-confirmed by an extended target or direct hate/target-of-target
-evidence (default timeout 15 seconds). Confirmed activation gets a
-three-second aggro grace period before a fallback approach. If a mob
-leashes or loses hate before reaching camp, it is skipped for 15 seconds
-instead of immediately repeating the same pull. A confirmed incoming NPC
-that disappears from extended targets gets a travel-time allowance of
-40–60 seconds; observed progress toward camp extends that wait. Nearby
-pull candidates are briefly deferred after an unresolved arrival so the
-next tag cannot re-aggro the same pack. A confirmed Chokidai Fade gets
-one follow-up tag on the same NPC after the fade clears, subject to
-normal pull safety checks. AutoLua
+using casting/cooldown state, and retries or moves closer until actual
+extended-target aggro is confirmed (default timeout 15 seconds). Combat
+state and the current hate meter alone do not initiate camp return.
+Confirmed activation gets a three-second aggro grace period before a
+fallback approach. If the last XTarget disappears during the return,
+stop owned navigation immediately and hold position to reacquire the
+same NPC. For confirmed Chokidai Fade, wait until the effect clears
+before retagging. Resume the camp return only after an extended target
+reappears; if the group is already fighting, return to assist instead.
+Reacquisition permits at most two follow-up attempts before a safety
+abort, and never bypasses health, group readiness, or crowded-pull
+checks. When already at camp, an incoming NPC that disappears from
+extended targets gets a travel-time allowance of 40–60 seconds;
+observed progress toward camp extends that wait. Nearby pull candidates
+are briefly deferred after an unresolved arrival to avoid re-aggroing
+the same pack. AutoLua
 disables MQ2Melee throughout the entire monk session, including in camp,
 during combat, when pulling is off, and when zoning. On a graceful
 AutoLua stop, it restores the plugin's original enabled state without
