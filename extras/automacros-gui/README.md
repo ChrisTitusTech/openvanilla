@@ -499,7 +499,12 @@ the tank takes it over in camp, using the shared focus or local victim
 evidence even if the monk still has extended targets.
 
 On pulls and returns, instant Mend, Purify Body and usable self-only
-defensives may protect the monk without stopping navigation. Critical
+defensives may protect the monk without stopping navigation. Mend can also
+activate while the monk is down from an automated feign; no stand is
+required. Once all hate and extended targets have cleared, an emergency
+pull feign can return to camp for healing even below 60% HP. It does not
+re-feign solely because its health is still low on that safe return.
+Critical
 health (default 50%, configurable) triggers an emergency feign on an
 uncontrolled pull or when solo; a stalled return under attack can
 trigger one earlier at 65% HP. Before tagging, check for three or more

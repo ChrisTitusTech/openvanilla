@@ -880,7 +880,16 @@ local function handleFeign(r,s,hostile,hate,assist)
             failedEscape('health fell while feigned')
         else
             if hp>0 then p.lastHP=hp end
+            -- Mend is usable from the feigned position. Do not stand just
+            -- to heal, and confirm a requested Mend before recovering.
+            if cfg(r,'MonkUseAbilities')==1 and s.abilities and hp>0 and
+                hp<=(p.mode=='pull' and 75 or 70) and not stunned() and
+                num('Me.Casting.ID')==0 and useAbility(r,s,s.abilities.skill.Mend) then return true end
+            if s.abilityPending and s.abilityPending.ability.name=='Mend' then return true end
             local healthy=hp>=math.max(60,cfg(r,'MonkEmergencyFDHP')+10)
+            -- A puller with a complete hate reset can return to the healer
+            -- even if Mend is unavailable or did not restore enough HP.
+            local safeReturn=p.mode=='pull' and s.camp and #hostile==0 and hate.max==0
             local tank=groupTank(math.huge)
             local groupReset=p.mode=='camp' or p.abortAdds
             local noTank=groupReset and hasGroupTank() and not tank
@@ -893,7 +902,7 @@ local function handleFeign(r,s,hostile,hate,assist)
             local tankHasPack=tankHoldingCamp(r,s,hostile,assist,tank)
             local unsafePack=p.mode=='pull' and p.abortAdds and #hostile>0 and not tankHasPack
             if noTank or recoveringTank then status(r,s,'Feigning until the group tank is alive and recovered') end
-            if t-p.downAt<1000 or hate.top or hate.max>=80 or not healthy or noTank or recoveringTank or unsafePack then
+            if t-p.downAt<1000 or hate.top or hate.max>=80 or (not healthy and not safeReturn) or noTank or recoveringTank or unsafePack then
                 r:logAction('monk-fd-wait','Monk FD waiting: hp='..hp..' aggro='..hate.max..' hostile='..#hostile)
                 return true
             end
@@ -1327,6 +1336,9 @@ function M.classmainloop(r)
     end
     local emergencyHP=cfg(r,'MonkEmergencyFDHP')
     if stuckReturn and engaged then emergencyHP=math.max(emergencyHP,65) end
+    -- Do not repeatedly feign on a low-health safety return with no hate.
+    -- CombatState can remain COMBAT after the last XTarget was cleared.
+    local safeReturn=s.phase=='returning' and not s.waitMobId and #hostile==0 and hate.max==0
     -- Abort a three-plus accidental pull away from camp rather than hand
     -- the whole pack to a tank expecting a single mob.
     local tankHasPack=pullPhase and tankHoldingCamp(r,s,hostile,assist,groupTank(math.huge))
@@ -1342,7 +1354,7 @@ function M.classmainloop(r)
         if requestFeign(r,s,'camp','group tank unavailable') then return end
         selfProtection(r,s,'recovery');status(r,s,'Holding combat: group tank unavailable');return
     end
-    if (engaged or pullPhase) and hp>0 and hp<=emergencyHP and
+    if not safeReturn and (engaged or pullPhase) and hp>0 and hp<=emergencyHP and
         (pullPhase and not tankHasPack or
             not hasGroupTank() and (hate.top or hp<=30)) then
         if requestFeign(r,s,pullPhase and 'pull' or 'camp',stuckReturn and 'stalled return under attack' or 'critical health') then return end
