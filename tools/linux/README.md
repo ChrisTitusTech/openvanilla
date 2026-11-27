@@ -157,6 +157,11 @@ tools/linux/build.sh            # output: build/linux-x64/bin/release
    - compiles the loader with `/Zc:twoPhase-`. It targets Windows 7, which
      hides `RoTransformError`, yet `<wrl/event.h>` calls it from templates.
      MSVC defers that lookup, but clang's C++20 two-phase lookup does not.
+4. Links the tracked [AutoLua runtime](../../extras/automacros-gui/README.md)
+   and spellbook audit into the release `lua` directory. The default
+   launcher also ensures these links exist, so edits are always made to
+   the same Git-tracked files. To recreate missing links independently,
+   run `tools/linux/link-autolua.sh` from the repository root.
 
 ### Clang compatibility fixes
 

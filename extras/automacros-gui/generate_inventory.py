@@ -7,6 +7,7 @@ from pathlib import Path
 
 CLASS_COLUMNS = {"WAR": 36, "CLR": 37, "MNK": 42, "BRD": 43}
 ROOT = Path(__file__).resolve().parent
+LUA_ROOT = ROOT / "automacros"
 AA_HEADER = (
     "-- Client dbstr_us.txt type 1 (AA names). Global candidate list;\n"
     "-- Me.AltAbility[name].ID filters actual owned abilities for each character.\n"
@@ -40,7 +41,7 @@ def main():
         for level, spell_id, name in sorted(records)
     )
     aa = AA_HEADER + "".join(f"    {json.dumps(name, ensure_ascii=False)},\n" for name in sorted(names)) + "}\n"
-    for path, content in ((ROOT / "spell_inventory.tsv", inventory), (ROOT / "aa_name_candidates.lua", aa)):
+    for path, content in ((ROOT / "spell_inventory.tsv", inventory), (LUA_ROOT / "aa_name_candidates.lua", aa)):
         if args.check:
             if path.read_text() != content:
                 raise SystemExit(f"Outdated inventory: {path}")
@@ -54,7 +55,7 @@ def main():
     }
     current = None
     count = 0
-    for line in (ROOT / "ability_catalog_data.lua").read_text().splitlines():
+    for line in (LUA_ROOT / "ability_catalog_data.lua").read_text().splitlines():
         match = re.fullmatch(r"    (war|clr|mnk|brd)=\{", line)
         if match:
             current = match.group(1).upper()

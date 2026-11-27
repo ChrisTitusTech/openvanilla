@@ -64,6 +64,9 @@ done
 [[ -x "$proton" ]] || die "proton not found: $proton"
 [[ -f "$eq_dir/eqgame.exe" ]] || die "eqgame.exe not found in: $eq_dir"
 [[ -f "$mq_dir/MacroQuest.exe" ]] || die "MacroQuest.exe not found in: $mq_dir (run tools/linux/build.sh)"
+if [[ "$mq_dir" -ef "$repo/build/linux-x64/bin/release" ]]; then
+    "$repo/tools/linux/link-autolua.sh" "$mq_dir/lua" || die "could not link the tracked AutoLua scripts"
+fi
 (( ${#tags[@]} > 0 )) || die "TAGS is empty"
 [[ "$login_timeout" =~ ^(0|[1-9][0-9]*)$ ]] || die "LOGIN_TIMEOUT must be a nonnegative integer"
 for tag in "${tags[@]}"; do

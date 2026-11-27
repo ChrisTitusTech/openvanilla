@@ -167,11 +167,10 @@ function G:apply(key, value)
     elseif key=='stop' or key=='reload' then
         if r:get({},'changetoini')==1 then r:call('inichanges') end
         if key=='reload' then
-            -- Use MQ's native timer, not the runtime's in-memory scheduler.
-            -- It survives the graceful stop and starts a fresh Lua instance.
-            mq.cmd('/timed 10 /lua run automacros')
+            r:stop(true)
+        else
+            r:dispatch('stop')
         end
-        r:dispatch('stop')
         return
     else
         return

@@ -532,7 +532,9 @@ Back up these directories before moving to a new checkout or machine:
 - `build/linux-x64/bin/release/config/` (MacroQuest and plugin settings, and
   private AutoLogin profiles).
 - `build/linux-x64/bin/release/macros/`, `lua/`, and user-created files in
-  `resources/` (including Nav meshes).
+  `resources/` (including Nav meshes). AutoLua and its spellbook audit
+  are tracked source links; the build recreates them, so do not replace
+  them with copies from an old build. See [AutoLua](extras/automacros-gui/README.md).
 - `~/.config/openvanilla/` (launcher settings).
 - `~/.local/share/openvanilla/eq-instances/tag<N>/eqclient.ini` (per-client
   video and game options; the other entries are generated links).

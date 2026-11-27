@@ -1,8 +1,7 @@
 # AutoLua configuration window and class extensions
 
-In-game ImGui configuration for the locally installed AutoLua 1.5 port
-of AutoMacros. This is an optional overlay, not a replacement for the
-underlying AutoLua scripts.
+The complete AutoLua 1.5 port of AutoMacros, including the in-game ImGui
+configuration, class logic, shared runtime and offline tests.
 
 ## In-game use
 
@@ -32,7 +31,7 @@ pending settings, gracefully stops the current script, and starts a fresh
 instance one second later on that character. Reload when safe; the monk
 requires a fresh camp anchor after restart.
 
-After installing or updating this overlay, use **Reload AutoLua** if
+After editing or updating the tracked Lua sources, use **Reload AutoLua** if
 available, or restart only AutoLua on the character when safe to do so:
 
 ```text
@@ -42,41 +41,30 @@ available, or restart only AutoLua on the character when safe to do so:
 
 No client restart or MacroQuest rebuild is needed.
 
-## Apply to an existing AutoLua 1.5 installation
+## Single tracked, live source tree
 
-The AutoLua sources are not tracked in this repository; the overlay is
-kept here so it survives removal of the local build output. The integration
-patch targets the existing AutoLua 1.5 runtime and offline test suite.
-From the repository root:
+`automacros/` is the complete source and test package. The Linux build's
+`build/linux-x64/bin/release/lua/automacros` is a symbolic link to this
+package; the live spellbook audit is linked the same way. Editing either
+path edits the same files. There is no separate overlay to copy or patch.
+The Linux build and default launcher create the links automatically.
+To recreate missing links directly, run from the repository root:
 
 ```bash
-overlay="$PWD/extras/automacros-gui"
-lua_dir="$PWD/build/linux-x64/bin/release/lua"
-cd "$lua_dir/automacros"
-patch --dry-run -p1 < "$overlay/integration.patch"
-patch -p1 < "$overlay/integration.patch"
-patch --dry-run -p1 < "$overlay/selo-refresh.patch"
-patch -p1 < "$overlay/selo-refresh.patch"
-patch --dry-run -p1 < "$overlay/monk-integration.patch"
-patch -p1 < "$overlay/monk-integration.patch"
-cp "$overlay/gui.lua" gui.lua
-cp "$overlay/ability_catalog.lua" "$overlay/ability_catalog_data.lua" "$overlay/aa_name_candidates.lua" .
-cp "$overlay/mnk.lua" mnk.lua
-cp "$overlay/coordination.lua" coordination.lua
-cp "$overlay/test_gui.lua" tests/test_gui.lua
-cp "$overlay/test_monk.lua" tests/test_monk.lua
-cd "$lua_dir"
+tools/linux/link-autolua.sh
+cd extras/automacros-gui
 luajit automacros/tests/test.lua
 ```
 
-Apply the integration patch to unmodified AutoLua 1.5 sources. For an
-installation with the earlier GUI overlay, reverse the earlier integration
-patch first (available at commit `5520e30c`), then apply the updated patch.
-The updated patch also fixes the unnecessary zone-settle wait when the
-configured follow target is the legacy placeholder. The tests use mocked
-MQ data and do not operate on the game or real INIs. Actual startup timing
-depends on the client and spell setup.
-
+Pass an alternate Lua directory to `link-autolua.sh` for a custom build.
+If an old standalone installation is present, reconcile its changes and
+move it out of the Lua directory before linking; the helper never silently
+overwrites an unrelated file or directory. The previous overlay application
+instructions are available in Git at commit `b2dd96b3`. The historical patch
+files describe the evolution of the code and must not be replayed against
+the current source tree. Tests use mocked MQ data and do not operate on the
+game or real INIs. Running scripts still need a graceful reload to read
+changes; no game rebuild or relog is required.
 
 ## Bard Selo refresh
 
@@ -89,11 +77,8 @@ the instant AA during combat as well as downtime. Attempts are paced at
 feign death remain protected. The log records the observed buff name and
 duration after a successful observation.
 
-For an existing installation with the GUI overlay already applied, apply
-only `selo-refresh.patch` once and restart AutoLua on the bard. The offline
-suite covers early buff disappearance, rank lookup fallback, combat
+The offline suite covers early buff disappearance, rank lookup fallback, combat
 refresh, and the inter-song casting boundary.
-
 
 ## Bard combat readiness and song priorities
 
@@ -115,19 +100,6 @@ Bladed Song, Song of Stone, the epic and Thousand Blades on named or
 three-plus nearby hostile NPCs. Only one burn action is attempted per
 safe inter-song slot so core song deadlines remain protected.
 
-From the installed `lua/automacros` directory, apply the patch once:
-
-```bash
-patch --dry-run -p1 < "$overlay/bard-priority.patch"
-patch -p1 < "$overlay/bard-priority.patch"
-patch --dry-run -p1 < "$overlay/bard-recovery.patch"
-patch -p1 < "$overlay/bard-recovery.patch"
-patch --dry-run -p1 < "$overlay/bard-recovered-stand.patch"
-patch -p1 < "$overlay/bard-recovered-stand.patch"
-patch --dry-run -p1 < "$overlay/bard-combat-aa.patch"
-patch -p1 < "$overlay/bard-combat-aa.patch"
-```
-
 Run the offline tests and restart the bard while the group is idle.
 
 ## Cleric defensive AA priority
@@ -139,14 +111,6 @@ Arbitration is considered only when healthy allies can support a critical
 tank, and Beacon of Life is prioritized for multiple injured members.
 An already-busy MQ2Cast is allowed to finish instead of falling through to
 optional actions after a distracted priority heal.
-
-From the installed `lua/automacros` directory, apply this patch once, run
-the offline suite and restart the cleric while the group is idle.
-
-```bash
-patch --dry-run -p1 < "$overlay/cleric-priority-aa.patch"
-patch -p1 < "$overlay/cleric-priority-aa.patch"
-```
 
 ## Shared group camp coordinates
 
@@ -169,19 +133,9 @@ during combat it is deferred until safe. A combat stick no longer disables
 the camp, and the warrior, cleric and bard return with XYZ-aware navigation
 when outside their camp radii. Camp anchors are session-scoped.
 
-From the installed `lua/automacros` directory, after the other patches:
-
-```bash
-patch --dry-run -p1 < "$overlay/group-camp.patch"
-patch -p1 < "$overlay/group-camp.patch"
-cp "$overlay/camp.lua" camp.lua
-cp "$overlay/campfire.lua" campfire.lua
-```
-
 ## Hard-encounter survival and recovery
 
-Apply `hard-encounter-recovery.patch` after `group-camp.patch`. The
-warrior starts major mitigation on named or three-plus hostile encounters
+The warrior starts major mitigation on named or three-plus hostile encounters
 before routine threat actions. Cleric instant heals and safe Divine
 Arbitration are eligible earlier on hard fights, including guarded
 preemption of long casts. Bard crowd control and critical group-support
@@ -191,12 +145,7 @@ accidental adds away from camp, and will not resume camp combat while its
 group tank is dead. Endurance recovery sits below the configured threshold
 even when no camp is set, and incidental aura maintenance cannot delay rest.
 
-```bash
-patch --dry-run -p1 < "$overlay/hard-encounter-recovery.patch"
-patch -p1 < "$overlay/hard-encounter-recovery.patch"
-```
-
-Apply `named-pull-readiness.patch` next. **Wait for named-pull defensive
+**Wait for named-pull defensive
 AAs** uses fresh, identity-checked DanNet observations to hold a named
 pull until the warrior's sustained defense, at least one cleric emergency
 heal, and at least one bard group-support AA are ready for present classes.
@@ -206,12 +155,6 @@ death also waits for the resurrected tank to regain health and endurance.
 The monk also requests revival of its own dead mercenary during safe
 downtime; it waits for the group mercenary to return before pulling.
 
-```bash
-patch --dry-run -p1 < "$overlay/named-pull-readiness.patch"
-patch -p1 < "$overlay/named-pull-readiness.patch"
-```
-
-Apply `warrior-defense-policy.patch` after `named-pull-readiness.patch`.
 Long defensive cooldowns (Last Stand, Fortitude, Dichotomic Shield,
 Brace for Impact, Warlord's Tenacity and Imperator's Command) are reserved
 for named NPCs or at least three distinct living hostile NPCs within
@@ -219,23 +162,13 @@ for named NPCs or at least three distinct living hostile NPCs within
 not count. Routine AC defense, absorption, shield reactions and short
 emergency Flash of Anger remain available on ordinary encounters.
 
-```bash
-patch --dry-run -p1 < "$overlay/warrior-defense-policy.patch"
-patch -p1 < "$overlay/warrior-defense-policy.patch"
-```
-
-Apply `warrior-camp-engagement.patch` next. The tank can engage a validated
+The tank can engage a validated
 living encounter beyond the legacy 60-unit gate when it is visible and
 within the current zone's camp radius plus 40 units (minimum 60, maximum
 100 units). This preserves the hostile scan cap and avoids standing idle
 while the monk fights a mob slightly outside the default tank radius.
 
-```bash
-patch --dry-run -p1 < "$overlay/warrior-camp-engagement.patch"
-patch -p1 < "$overlay/warrior-camp-engagement.patch"
-```
-
-Apply `warrior-ranged-pickup.patch` next. Before starting melee, the warrior
+Before starting melee, the warrior
 may draw a confirmed living extended target toward camp with a learned
 Warlord's Grasp or Grappling Strike AA, or use single-target hate (Blast
 of Anger, learned Roar/Shout discipline, Ageless Enmity). It checks actual
@@ -246,13 +179,7 @@ Normal melee taunt still works. Area hate abilities are eligible only
 when at least two NPCs within 60 units of either center are already on
 XTarget and there are no untracked NPCs in those areas.
 
-```bash
-patch --dry-run -p1 < "$overlay/warrior-ranged-pickup.patch"
-patch -p1 < "$overlay/warrior-ranged-pickup.patch"
-```
-
-Apply `group-kill-focus.patch` and copy `coordination.lua` next. The
-warrior selects the lowest-HP living encounter NPC and holds it once
+The warrior selects the lowest-HP living encounter NPC and holds it once
 damage is underway. It publishes a stable kill-target heartbeat through
 DanNet, independent of its actual target during short add-taunt detours.
 The monk and bard follow the validated tank focus instead of splitting
@@ -262,12 +189,6 @@ replaces the area-mez gem with its highest learned single-target lullaby,
 keeps the kill target slowed, mezzes eligible unengaged adds, and slows
 immune or otherwise unmezzable targets. Control is tracked per NPC and targeted
 songs stop before switching back to the main kill target.
-
-```bash
-patch --dry-run -p1 < "$overlay/group-kill-focus.patch"
-patch -p1 < "$overlay/group-kill-focus.patch"
-cp "$overlay/coordination.lua" coordination.lua
-```
 
 ## Automatic Fellowship of Honor campfire
 
@@ -284,17 +205,6 @@ a campsite. Group clients stagger their attempts, stop when any existing
 fire is observed, and leave combat/recovery active while the monk waits
 to start another pull. Requests expire and are canceled on camp-off or
 zoning.
-
-Apply after the group kill-focus patch, then restart AutoLua:
-
-```bash
-patch --dry-run -p1 < "$overlay/fellowship-campfire.patch"
-patch -p1 < "$overlay/fellowship-campfire.patch"
-cp "$overlay/camp.lua" camp.lua
-cp "$overlay/campfire.lua" campfire.lua
-cp "$overlay/mnk.lua" mnk.lua
-cp "$overlay/test_campfire.lua" tests/test_campfire.lua
-```
 
 ## Party wipe prevention and recovery
 
@@ -319,24 +229,13 @@ with zero endurance:
   holds optional casts briefly for soon-ready direct heals, and defers
   automatic resurrection until group combat clears.
 
-Apply after `fellowship-campfire.patch` and copy the updated tracked
-modules before the next AutoLua startup:
-
-```bash
-patch --dry-run -p1 < "$overlay/party-wipe-recovery.patch"
-patch -p1 < "$overlay/party-wipe-recovery.patch"
-cp "$overlay/gui.lua" gui.lua
-cp "$overlay/mnk.lua" mnk.lua
-cp "$overlay/test_monk.lua" tests/test_monk.lua
-```
-
 The offline suite simulates the observed failure paths, including four
 hostiles persisting after an FD. It does not claim that a future live
 encounter is guaranteed survivable.
 
 ## Warrior Field Protector refresh
 
-Apply the following patches in order. Field Protector is recast only
+Field Protector is recast only
 when missing from both normal buffs and songs and the selected discipline
 is ready. Both the learned rank and its base name are checked; a visible
 buff is protected even if its timer reads zero or cannot be read.
@@ -364,27 +263,12 @@ condition, AutoLua suppresses only that option at runtime and restores
 its previous value on normal script shutdown. It does not save changes
 to the plugin INI or disable unrelated abilities.
 
-```bash
-patch --dry-run -p1 < "$overlay/warrior-field-protector-refresh.patch"
-patch -p1 < "$overlay/warrior-field-protector-refresh.patch"
-patch --dry-run -p1 < "$overlay/warrior-field-protector-pacing.patch"
-patch -p1 < "$overlay/warrior-field-protector-pacing.patch"
-patch --dry-run -p1 < "$overlay/warrior-field-protector-30s.patch"
-patch -p1 < "$overlay/warrior-field-protector-30s.patch"
-patch --dry-run -p1 < "$overlay/warrior-field-protector-missing-only.patch"
-patch -p1 < "$overlay/warrior-field-protector-missing-only.patch"
-patch --dry-run -p1 < "$overlay/warrior-field-protector-conditional.patch"
-patch -p1 < "$overlay/warrior-field-protector-conditional.patch"
-```
-
-If the previous four Field patches are already installed, apply only the
-conditional patch. Run the offline suite, reload MQ2Melee, and restart
-AutoLua on the warrior while idle.
+Run the offline suite, reload MQ2Melee, and restart AutoLua on the
+warrior while idle after changing these settings.
 
 ## Bard spellbook-driven multi-target control
 
-Apply `bard-spellbook-control.patch` after the preceding overlays. The
-bard now catalogs exact learned ranks using `Me.Book[spell]` for
+The bard now catalogs exact learned ranks using `Me.Book[spell]` for
 single-target mez, single-target slow, point-blank area slow, and
 area mez. It reads the actual mez effect's level cap and slow potency
 from spell data, verifies the memorized gem, and logs the learned
@@ -427,26 +311,15 @@ and [mez tracker](https://github.com/DerpleDude/rgmercs/blob/a4b1ffc3f97a9c13a97
 The offline tests validate spellbook upgrades, per-target control,
 group-victim discovery, safe area coverage and buff confirmation.
 
-```bash
-patch --dry-run -p1 < "$overlay/bard-spellbook-control.patch"
-patch -p1 < "$overlay/bard-spellbook-control.patch"
-```
-
 ## Bard Dichotomic Psalm endurance gate
 
-Apply `bard-psalm-endurance.patch` after the bard spellbook and combat
-priority overlays. During ordinary combat, cast the periodic group burst
+During ordinary combat, cast the periodic group burst
 only when a living, present monk or warrior is below 80% endurance and
 the bard is above 50% endurance. A named or three-plus nearby NPC
 encounter overrides those percentage gates, but the bard must still
 have enough endurance to pay the actual spell cost. Core song deadlines,
 spell readiness, the one-minute cooldown and no downtime burst remain
 unchanged. The log identifies the triggering melee class or encounter.
-
-```bash
-patch --dry-run -p1 < "$overlay/bard-psalm-endurance.patch"
-patch -p1 < "$overlay/bard-psalm-endurance.patch"
-```
 
 Run the offline Lua tests and restart the bard's AutoLua while idle.
 
@@ -456,7 +329,7 @@ The four class macros use verified spell names and required levels from
 the installed client spell database. The reference [spell inventory](spell_inventory.tsv)
 contains 4,677 class spell records through level 130, including ranks and
 trigger/mercenary records. Those records are an inventory, not an instruction
-to cast every spell. The curated [role families](ability_catalog_data.lua)
+to cast every spell. The curated [role families](automacros/ability_catalog_data.lua)
 are cross-checked against the client and the RG Mercs Live class configs.
 Unused role families remain catalog-only; situational, pet, charm,
 area damage and indiscriminate mez spells are not automatically enabled.
@@ -485,18 +358,6 @@ disciplines, class skill unlocks and caps, and owned AA ranks/maximum
 ranks. The complete learned snapshot is written alongside the character's
 AutoLua log as `auto_LUA_<character>_abilities.tsv`.
 
-Apply after `bard-psalm-endurance.patch`, then copy the updated modules:
-
-```bash
-patch --dry-run -p1 < "$overlay/ability-catalog-level130.patch"
-patch -p1 < "$overlay/ability-catalog-level130.patch"
-cp "$overlay/ability_catalog.lua" "$overlay/ability_catalog_data.lua" "$overlay/aa_name_candidates.lua" .
-cp "$overlay/mnk.lua" mnk.lua
-cp "$overlay/test_catalog.lua" tests/test_catalog.lua
-cd ..
-luajit automacros/tests/test.lua
-```
-
 Reload all four AutoLua scripts when safe; the new warrior and monk
 named-readiness query must use the same version. No game-client rebuild is
 needed.
@@ -514,8 +375,8 @@ review of the client spell effects and the class rotation.
 
 ### Live spellbook audit
 
-Copy `autolua_spell_audit.lua` into the installed Lua directory (the
-parent of the `automacros` package). Run `/lua run autolua_spell_audit.lua`
+The live Lua directory links the tracked `autolua_spell_audit.lua`.
+Run `/lua run autolua_spell_audit.lua`
 on each character after scribing spells. This is read-only: it uses the
 same role selectors and monk discipline discovery without sending combat
 or memorization commands. The report at
@@ -551,17 +412,6 @@ fighting.
 - All AutoLua classes ensure MQ2Rez acceptance is enabled at startup;
   the character's existing minimum resurrection percentage and
   release-to-bind setting are preserved.
-
-Apply after `ability-catalog-level130.patch`:
-
-```bash
-patch --dry-run -p1 < "$overlay/failed-feign-rez-recovery.patch"
-patch -p1 < "$overlay/failed-feign-rez-recovery.patch"
-cp "$overlay/mnk.lua" mnk.lua
-cp "$overlay/test_monk.lua" tests/test_monk.lua
-cd ..
-luajit automacros/tests/test.lua
-```
 
 The patch cannot guarantee a rez before the bind timer if the corpse
 is out of range or the living party remains critically threatened. The
@@ -732,10 +582,7 @@ Commands:
   the same cleanup before restarting. Use graceful stop rather than
   forcibly terminating the Lua process to ensure cleanup.
 
-For an already-installed GUI/Selo overlay, apply only
-`monk-integration.patch`, copy the updated `gui.lua`, new `mnk.lua`, and
-`test_monk.lua` as shown above. No rebuild or relog is required. The
-offline suite exercises the pull cycle, 3D camp coordinates, group
+The offline suite exercises the pull cycle, 3D camp coordinates, group
 readiness, native spawn enumeration, path ranking, AA activation and
 retry, rescan, trap rejection, early navigation arrival, aggro dump and emergency feign recovery, plugin suspension/restoration, multi-target
 camp combat, learned-rank selection, capped endurance recovery, sit/resume, burn coordination, mob-arrival wait, GUI persistence, timeout, cancellation,
