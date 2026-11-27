@@ -675,3 +675,34 @@ The scan/path-ranking and action-confirmation design is informed by the
 open-source [RG Mercs pull module](https://github.com/DerpleDude/rgmercs/blob/a4b1ffc3f97a9c13a97510e4693b4d6ca6501b40/modules/pull.lua)
 and [casting utilities](https://github.com/DerpleDude/rgmercs/blob/a4b1ffc3f97a9c13a97510e4693b4d6ca6501b40/utils/casting.lua);
 AutoLua implements its own camp-specific state machine.
+
+## Dantea standalone MQ2Melee profile
+
+`dantea-mq2melee.ini` configures MQ2Melee for the monk's verified learned
+discipline ranks, AAs and activated skills when AutoLua is not running.
+Native skills and Mend are enabled. Conditional combat and downtime rules
+handle the remaining abilities without the duplicate native discipline
+schedulers. Heavy damage is reserved for named or multiple nearby hostile
+NPCs; long burns require a named or three-plus nearby XTarget haters.
+Ordinary combat reserves 55% endurance after an ability's actual cost.
+Emergency defensive cooldowns, detrimental-effect cures, aggro reduction,
+tank-aware feign, aura maintenance and idle endurance recovery are gated
+independently. Obsolete ranks, pulling lulls, area damage and indiscriminate
+crowd control remain manual. Automatic standing after feign is disabled.
+
+The profile does not change the existing rule that the monk AutoLua
+disables MQ2Melee while it owns the character. For standalone MQ2Melee,
+stop AutoLua while safe and use `/melee load` on Dantea to reload the INI.
+To refresh the profile from a newer learned ability inventory, run from
+the repository root:
+
+```bash
+python extras/automacros-gui/configure_monk_melee.py \
+  build/linux-x64/bin/release/Logs/automacros/auto_LUA_Dantea.log \
+  --profile extras/automacros-gui/dantea-mq2melee.ini \
+  --install build/linux-x64/bin/release/config/erollisi_Dantea.ini
+python extras/automacros-gui/test_monk_melee.py
+```
+
+Installation backs up the character's original INI and changes only its
+MQ2Melee section. No game commands are issued by the generator.
