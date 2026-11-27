@@ -331,25 +331,27 @@ encounter is guaranteed survivable.
 
 ## Warrior Field Protector refresh
 
-Apply `warrior-field-protector-refresh.patch` after the preceding patches,
-then `warrior-field-protector-pacing.patch`. The warrior checks both the
-learned rank and its base name in normal buffs and songs. Longer buffs
-refresh below 60 seconds; a shorter buff refreshes in its final fifth
-(7.2 seconds for a 36-second duration). The scheduler respects an observed
-duration longer than the client spell data, waits for visible buffs whose
-duration cannot be read to disappear, and spaces refresh attempts by at
-least 30 seconds to avoid repeated endurance expenditure while the client
-reports a missing buff. Existing readiness and pending-request checks
-still apply. Logs record the observed duration and refresh threshold.
+Apply the following patches in order. Field Protector has a 36-second
+duration, so the warrior refreshes it after 30 seconds from its last cast,
+or immediately when an observed buff disappears early (subject to the
+normal readiness check and a two-second client update guard). A missing
+buff on startup is cast immediately; an existing buff with six seconds
+or less remaining is refreshed. If the buff is visible but its timer is
+unavailable on startup, refresh after 30 seconds of observation. If a cast
+never produces an observable buff, retry after 30 seconds rather than
+spamming the ability. Both the learned rank and its base name are checked
+in normal buffs and songs.
 
 ```bash
 patch --dry-run -p1 < "$overlay/warrior-field-protector-refresh.patch"
 patch -p1 < "$overlay/warrior-field-protector-refresh.patch"
 patch --dry-run -p1 < "$overlay/warrior-field-protector-pacing.patch"
 patch -p1 < "$overlay/warrior-field-protector-pacing.patch"
+patch --dry-run -p1 < "$overlay/warrior-field-protector-30s.patch"
+patch -p1 < "$overlay/warrior-field-protector-30s.patch"
 ```
 
-If the original refresh patch is already installed, apply only the pacing
+If the previous two patches are already installed, apply only the 30-second
 patch. Run the offline suite and restart AutoLua on the warrior while idle.
 
 ## Monk AutoLua
