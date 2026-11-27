@@ -1407,6 +1407,7 @@ function M.classmainloop(r)
         end
     end
     if cfg(r,'AutoPull')~=1 then status(r,s,'Camp active; auto pull off');return end
+    if r.campfireHold then status(r,s,'Waiting for fellowship campfire creation');return end
     if not yes('Navigation.MeshLoaded') then status(r,s,'Waiting for MQ2Nav zone mesh');return end
     if busyMovement then status(r,s,'Waiting for manual movement or attack to finish');return end
     if t<s.nextPull then return end

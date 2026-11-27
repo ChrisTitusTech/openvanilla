@@ -1,5 +1,6 @@
 -- Shared, exact XYZ camp anchors and nonblocking return movement.
 local mq=require('mq')
+local Campfire=require('automacros.campfire')
 local M={}
 local function read(e) return mq.parse('${'..e..'}') end
 local function num(e) return tonumber(read(e)) or 0 end
@@ -23,6 +24,7 @@ function M.capture(r)
     local zone=num('Zone.ID')
     if finite(y) and finite(x) and finite(z) and zone>0 then
         M.stop(r); coordinates(r,y,x,z,zone)
+        Campfire.queue(r,{y=y,x=x,z=z,zone=zone})
         return true
     end
     return false
@@ -37,6 +39,7 @@ local function apply(r,p)
     if r.funcs.applycampanchor then r:call('applycampanchor',p.y,p.x,p.z,p.zone) end
     local msg=string.format('Camp anchor Y=%.3f X=%.3f Z=%.3f zone=%d',p.y,p.x,p.z,p.zone)
     r:log(msg);print('[AutoLua] '..msg)
+    Campfire.queue(r,p)
 end
 function M.request(r,y,x,z,zone)
     y,x,z=tonumber(y),tonumber(x),tonumber(z)
@@ -57,6 +60,10 @@ function M.beforePulse(r)
         local p=r.pendingCamp;r.pendingCamp=nil
         if p.zone==num('Zone.ID') then apply(r,p) end
     end
+    Campfire.tick(r)
+end
+function M.shutdown(r)
+    Campfire.cancel(r);M.stop(r)
 end
 function M.status(r)
     local msg=string.format('Camp anchor Y=%.3f X=%.3f Z=%.3f zone=%d enabled=%s radius=%s',

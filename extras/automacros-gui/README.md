@@ -170,6 +170,7 @@ From the installed `lua/automacros` directory, after the other patches:
 patch --dry-run -p1 < "$overlay/group-camp.patch"
 patch -p1 < "$overlay/group-camp.patch"
 cp "$overlay/camp.lua" camp.lua
+cp "$overlay/campfire.lua" campfire.lua
 ```
 
 ## Hard-encounter survival and recovery
@@ -261,6 +262,33 @@ songs stop before switching back to the main kill target.
 patch --dry-run -p1 < "$overlay/group-kill-focus.patch"
 patch -p1 < "$overlay/group-kill-focus.patch"
 cp "$overlay/coordination.lua" coordination.lua
+```
+
+## Automatic Fellowship of Honor campfire
+
+Every local or group camp-setting action also queues a campfire check.
+If the character has an existing fellowship campfire (even in another
+zone), it is retained. Otherwise, creation requires at least three living
+party PCs, including the creator, who belong to the same fellowship and
+are within 50 units of the creator. The creator must be within 20 units of
+the camp anchor. Mercenaries, other-zone and non-party fellowship members
+do not count. The exact **Fellowship of Honor** kit is selected by name,
+not list position; the create button is clicked once only after the live
+selection and eligibility are checked again. The request does not destroy
+a campsite. Group clients stagger their attempts, stop when any existing
+fire is observed, and leave combat/recovery active while the monk waits
+to start another pull. Requests expire and are canceled on camp-off or
+zoning.
+
+Apply after the group kill-focus patch, then restart AutoLua:
+
+```bash
+patch --dry-run -p1 < "$overlay/fellowship-campfire.patch"
+patch -p1 < "$overlay/fellowship-campfire.patch"
+cp "$overlay/camp.lua" camp.lua
+cp "$overlay/campfire.lua" campfire.lua
+cp "$overlay/mnk.lua" mnk.lua
+cp "$overlay/test_campfire.lua" tests/test_campfire.lua
 ```
 
 ## Monk AutoLua
