@@ -427,6 +427,24 @@ patch --dry-run -p1 < "$overlay/bard-spellbook-control.patch"
 patch -p1 < "$overlay/bard-spellbook-control.patch"
 ```
 
+## Bard Dichotomic Psalm endurance gate
+
+Apply `bard-psalm-endurance.patch` after the bard spellbook and combat
+priority overlays. During ordinary combat, cast the periodic group burst
+only when a living, present monk or warrior is below 80% endurance and
+the bard is above 50% endurance. A named or three-plus nearby NPC
+encounter overrides those percentage gates, but the bard must still
+have enough endurance to pay the actual spell cost. Core song deadlines,
+spell readiness, the one-minute cooldown and no downtime burst remain
+unchanged. The log identifies the triggering melee class or encounter.
+
+```bash
+patch --dry-run -p1 < "$overlay/bard-psalm-endurance.patch"
+patch -p1 < "$overlay/bard-psalm-endurance.patch"
+```
+
+Run the offline Lua tests and restart the bard's AutoLua while idle.
+
 ## Monk AutoLua
 
 The new native Lua class module is selected automatically on a monk by

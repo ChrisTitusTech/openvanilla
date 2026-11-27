@@ -1,0 +1,149 @@
+--- a/bard.lua
++++ b/bard.lua
+@@ -111,6 +111,27 @@
+         if occupied>=count then break end
+     end
+     return n,named,seen
++end
++-- Reserve expensive group bursts for melee endurance deficits or hard
++-- encounters. Ignore unavailable endurance data rather than treating it as zero.
++local function burstReason(r)
++    local n,named=encounter(r)
++    if named then return 'named-group-burst' end
++    if n>=3 then return 'three-plus-group-burst' end
++    if num(r,'Me.PctEndurance')<=50 then return nil end
++    for i=1,math.min(5,num(r,'Group.Members')) do
++        local e='Group.Member['..i..']'
++        local class=read(r,e..'.Class.ShortName')
++        if (class=='MNK' or class=='WAR') and num(r,e..'.ID')>0 and
++            num(r,e..'.PctHPs')>0 and read(r,e..'.Offline')~='TRUE' and
++            read(r,e..'.OtherZone')~='TRUE' and read(r,e..'.Hovering')~='TRUE' and
++            read(r,e..'.Type')~='Corpse' and num(r,e..'.MaxEndurance')>0 then
++            local endu=tonumber(read(r,e..'.PctEndurance'))
++            if endu and endu>=0 and endu<80 then
++                return class=='MNK' and 'monk-endurance-burst' or 'warrior-endurance-burst'
++            end
++        end
++    end
+ end
+ local function releaseSong(r)
+     if num(r,'Me.Casting.ID')>0 then
+@@ -753,10 +774,14 @@
+     end
+     if burn(r,coreSlack) then return true end
+     local burst=r:get({},'bmsong')
+-    if known(r,burst) and (r:get({},'bmsongtimer') or 0)==0 and coreSlack>castTime(r,burst)+750 then
+-        queue(r,burst,'periodic-group-burst',0)
+-        r:set({},'bmsongtimer','1m')
+-        return true
++    if known(r,burst) and (r:get({},'bmsongtimer') or 0)==0 and coreSlack>castTime(r,burst)+750 and
++        num(r,'Me.CurrentEndurance')>=num(r,'Spell['..burst..'].EnduranceCost') then
++        local reason=burstReason(r)
++        if reason then
++            queue(r,burst,reason,0)
++            r:set({},'bmsongtimer','1m')
++            return true
++        end
+     end
+     if slowDue and now>=(r.slowNext or 0) and coreSlack>castTime(r,slow)+750 then
+         r.slowTarget=targetId;r.slowNext=now+12000
+--- a/tests/test.lua
++++ b/tests/test.lua
+@@ -1324,6 +1324,97 @@
+ mock.values=originalRecoveryValues
+ rotation:set({},'regensong','NULL')
+ print('PASS bard actual group resource recovery with core-song priority')
++
++-- Expensive group burst: strict endurance thresholds for ordinary fights,
++-- named/three-plus override, sufficient actual endurance and core deadlines.
++do
++    local saved=mock.values
++    mock.values={}
++    for k,v in pairs(saved) do mock.values[k]=v end
++    local oldSlow=rotation:get({},'UseSlow')
++    local oldItem=rotation:get({},'darksword')
++    rotation:set({},'UseSlow',0);rotation:set({},'darksword','NULL')
++    rotation:set({},'bmsong','Dichotomic Psalm')
++    rotation:set({},'bmsongtimer',0)
++    rotation.songAttempts={}
++    for _,name in pairs(names) do mock.values['Me.BuffDuration['..name..'].Raw']='15000' end
++    mock.values['Me.Gem[Dichotomic Psalm]']='6'
++    mock.values['Me.GemTimer[Dichotomic Psalm].Raw']='0'
++    mock.values['Spell[Dichotomic Psalm].MyCastTime.Raw']='2850'
++    mock.values['Spell[Dichotomic Psalm].Mana']='0'
++    mock.values['Spell[Dichotomic Psalm].EnduranceCost']='4441'
++    mock.values['Me.PctHPs']='100';mock.values['Me.PctEndurance']='100'
++    mock.values['Me.CurrentEndurance']='50000'
++    mock.values['Group.Members']='3'
++    for i,class in ipairs({'WAR','MNK','CLR'}) do
++        local e='Group.Member['..i..']'
++        mock.values[e..'.Class.ShortName']=class
++        mock.values[e..'.ID']=tostring(100+i)
++        mock.values[e..'.PctHPs']='100'
++        mock.values[e..'.MaxEndurance']='100000'
++        mock.values[e..'.PctEndurance']='80'
++        mock.values[e..'.Offline']='FALSE';mock.values[e..'.OtherZone']='FALSE'
++    end
++    mock.values['Me.XTarget']='1';mock.values['Me.XTargetSlots']='13'
++    for _,slot in ipairs({1,5,9}) do
++        local id=3000+slot;local e='Spawn[id '..id..']'
++        mock.values['Me.XTarget['..slot..'].ID']=tostring(slot==1 and id or 0)
++        mock.values[e..'.Type']='NPC';mock.values[e..'.Distance']='25'
++        mock.values[e..'.Named']='FALSE'
++    end
++    local function castBurst(expected,reason)
++        rotation:set({},'bmsongtimer',0);rotation.songAttempts={};selected=nil
++        eq(Bard.scheduleCombat(rotation),expected,reason)
++        if expected then
++            eq(selected,'Dichotomic Psalm',reason)
++            assert(rotation:get({},'bmsongtimer')>0,'preserve burst cooldown')
++        else
++            eq(rotation:get({},'bmsongtimer'),0,'do not consume timer when gated')
++        end
++    end
++    castBurst(false,'both melee at exactly 80%')
++    mock.values['Group.Member[3].PctEndurance']='30'
++    castBurst(false,'cleric deficit does not trigger Psalm')
++    mock.values['Group.Member[1].PctEndurance']='79'
++    mock.values['Me.PctEndurance']='50'
++    castBurst(false,'bard must exceed 50%')
++    mock.values['Me.PctEndurance']='51'
++    castBurst(true,'warrior below 80% and bard above 50%')
++    eq(Bard.scheduleCombat(rotation),false,'retain one-minute burst pacing')
++    mock.values['Group.Member[1].PctEndurance']='80'
++    mock.values['Group.Member[2].PctEndurance']='79'
++    castBurst(true,'monk alone below 80%')
++    mock.values['Group.Member[2].Offline']='TRUE'
++    castBurst(false,'offline monk must not trigger Psalm')
++    mock.values['Group.Member[2].Offline']='FALSE'
++    mock.values['Group.Member[2].MaxEndurance']='0'
++    mock.values['Group.Member[2].PctEndurance']='0'
++    castBurst(false,'missing endurance data is not a deficit')
++    mock.values['Group.Member[2].MaxEndurance']='100000'
++    mock.values['Group.Member[2].PctEndurance']='80'
++    mock.values['Me.PctEndurance']='30'
++    mock.values['Spawn[id 3001].Named']='TRUE'
++    castBurst(true,'named overrides ordinary endurance gate')
++    mock.values['Me.CurrentEndurance']='4440'
++    castBurst(false,'cannot afford Psalm even on named')
++    mock.values['Me.CurrentEndurance']='4441'
++    mock.values['Spawn[id 3001].Named']='FALSE'
++    mock.values['Me.XTarget[5].ID']='3005';mock.values['Me.XTarget']='2'
++    castBurst(false,'two ordinary mobs do not override gate')
++    mock.values['Me.XTarget[9].ID']='3009';mock.values['Me.XTarget']='3'
++    mock.values['Spawn[id 3009].Distance']='150'
++    castBurst(false,'distant third mob does not override gate')
++    mock.values['Spawn[id 3009].Distance']='25'
++    castBurst(true,'three nearby mobs override ordinary endurance gate')
++    rotation:set({},'bmsongtimer',0);rotation.songAttempts={}
++    mock.values['Me.BuffDuration[Aria].Raw']='0'
++    eq(Bard.scheduleCombat(rotation),true,'core buff still takes priority on hard encounter')
++    eq(selected,'Aria','preserve Aria deadline')
++    rotation.songAttempts={};rotation:set({},'bmsong','NULL');rotation:set({},'bmsongtimer',0)
++    rotation:set({},'UseSlow',oldSlow);rotation:set({},'darksword',oldItem)
++    mock.values=saved
++end
++print('PASS bard Psalm melee endurance gates, hard encounter override and cooldown')
+
+ -- A bard who finished resting must stand and resume core support
+ -- even without a new encounter; do not stand before recovery is sufficient.
