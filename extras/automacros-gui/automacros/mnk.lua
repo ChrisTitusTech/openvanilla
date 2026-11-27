@@ -154,6 +154,7 @@ local function reset(r,s,message)
     s.phase='idle';s.pullId=nil;s.pullName=nil;s.nextPull=now()+1000;s.nextCrowdCheck=nil;s.reacquireAttempts=nil;s.reacquireDeadline=nil
     s.action=nil;s.engageDeadline=nil;s.approachLimit=nil;s.navApproachRange=nil;s.waitMobId=nil;s.pausedAt=nil;s.feign=nil;s.restOwned=nil;s.nextRestCommand=nil
     s.pullTagAt=nil;s.pullFadeCast=nil;s.pullFadeAt=nil;s.pullFadeEnded=nil;s.abortPullUntil=nil;s.abilityPending=nil
+    s.campPickupUntil=nil
     if message then status(r,s,message) end
 end
 local function invalidateCamp(r,s,message)
@@ -206,6 +207,7 @@ local function returnHome(r,s,reason,waitMobId)
     s.phase='returning';s.nextNav=0;s.waitMobId=waitMobId;s.returnDeadline=now()+120000
     s.returnPos=position('Me');s.returnProgressAt=now()
     s.action=nil;s.engageDeadline=nil;s.approachLimit=nil;s.navApproachRange=nil
+    s.campPickupUntil=nil
     status(r,s,'Returning to camp: '..reason)
 end
 
@@ -642,7 +644,7 @@ local discFamilies={
     balance={"Eagle's Symmetry","Tiger's Symmetry","Dragon's Poise","Eagle's Poise","Tiger's Poise","Dragon's Balance"},
 }
 local aaNames={"Imitate Death","Purify Body","Zan Fi's Whistle","Two-Finger Wasp Touch","Five Point Palm",
-    "Ton Po's Stance","Spire of the Sensei","Infusion of Thunder","Focused Destructive Force","Silent Strikes","Swift Tails' Chant"}
+    "Ton Po's Stance","Spire of the Sensei","Infusion of Thunder","Focused Destructive Force","Silent Strikes","Swift Tails' Chant","Moving Mountains"}
 local skillNames={"Feign Death","Mend","Flying Kick","Round Kick","Kick","Tiger Claw","Eagle Strike","Dragon Punch","Tail Rake","Intimidation"}
 local function present(value) return value and value~='' and value~='NULL' end
 local function baseName(name) return (name:gsub(' Rk%. I+$','')) end
@@ -746,6 +748,45 @@ local function useAbility(r,s,a,options)
     s.abilityRetry[a.name]=t+500
     r:log('Monk ability request: '..a.name..' ('..a.kind..')')
     return true
+end
+-- Pull the confirmed incoming mob to the monk, not an unengaged roamer
+-- or a different NPC the tank is already fighting.
+local function campPickup(r,s,hostile,assist,t)
+    local id=s.waitMobId
+    if s.phase~='waitingMob' or not s.camp or t>=(s.waitMobDeadline or 0) or
+        campDistance(s)>cfg(r,'AutoCampRadius') or cfg(r,'MonkUseAbilities')~=1 or
+        not npc(id) or trap(id) or #hostile>=3 or (assist and assist~=id) or s.combatId or
+        yes('Me.Combat') or yes('Stick.Active') or not yes('Me.Standing') or stunned() or
+        num('Me.Casting.ID')>0 then return false end
+    local listed=false
+    for _,other in ipairs(hostile) do
+        if other==id then listed=true
+        elseif combatTargetInCamp(r,s,other) then return false end
+    end
+    if not listed then return false end
+    if t<(s.campPickupUntil or 0) then return true end
+    local a=s.abilities and s.abilities.aa['Moving Mountains']
+    if not a or s.abilityPending or not yes(a.ready) or t<(s.abilityRetry[a.name] or 0) then return false end
+    local e=spawn(id)
+    local dist=tonumber(read(e..'.Distance3D'))
+    local melee=num(e..'.MaxRangeTo')
+    local range=num('Me.AltAbility[Moving Mountains].Spell.MyRange')
+    if range<=0 then range=num('Me.AltAbility[Moving Mountains].Spell.Range') end
+    if not dist or melee<=0 or dist<=melee or range<=0 or dist>range or
+        not yes(e..'.LineOfSight') or read(e..'.CanEngage')=='FALSE' or crowdedTarget(id) then return false end
+    -- Keep the pickup opportunity while the return movement settles.
+    if yes('Navigation.Active') or yes('Me.Moving') or yes('MoveTo.Moving') then return true end
+    if num('Target.ID')~=id then
+        command(r,'/squelch /target id '..id)
+        return true
+    end
+    if num('Target.Mezzed.SpellID')>0 then return false end
+    if useAbility(r,s,a) then
+        s.campPickupUntil=now()+1500
+        r:log(string.format('Monk camp pickup: Moving Mountains target=%d distance=%.1f range=%.1f',id,dist,range))
+        return true
+    end
+    return false
 end
 -- Recovery and defensives can fire during an emergency return, but
 -- only instant abilities are allowed while navigating.
@@ -1366,6 +1407,7 @@ function M.classmainloop(r)
     elseif hate.top and not s.combatId and not assist then
         local tank=groupTank()
         if tank and not tank.fighting then
+            if campPickup(r,s,hostile,assist,t) then return end
             -- Only the initial handoff waits; once the tank is engaged,
             -- keep assisting even with top hate. Silent Strikes and
             -- self-protection reduce risk without removing group DPS.
@@ -1406,7 +1448,7 @@ function M.classmainloop(r)
         if campDistance(s)<=math.min(12,cfg(r,'AutoCampRadius')) then
             stopNav(r,s);s.nextPull=t+1500
             local waitId=s.waitMobId
-            if npc(waitId) and (distance(position(spawn(waitId)),s.camp)>cfg(r,'AutoCampRadius') or (not engaged and not assist)) then
+            if npc(waitId) then
                 s.phase='waitingMob';s.waitMobDeadline=t+120000
                 -- Hate may temporarily disappear while an NPC paths around
                 -- geometry. Budget travel time before declaring it lost.
@@ -1447,6 +1489,7 @@ function M.classmainloop(r)
             if p then s.lostPulls[id]={pos=p,expires=t+30000} end
             r:log('Monk incoming mob lost aggro: ID '..id..'; retry after 15 seconds')
         end
+        if not lost and campPickup(r,s,hostile,assist,t) then return end
         if engageCombat(r,s,hostile,assist) or not living or (not remote and (engaged or assist)) or t>=s.waitMobDeadline or lost then
             s.phase='idle';s.pullId=nil;s.pullName=nil;s.waitMobId=nil;s.nextPull=t+1500
             status(r,s,lost and 'Mob lost aggro before arriving; temporarily skipping' or 'Mob arrival wait complete')

@@ -493,6 +493,12 @@ down, the monk prefers learned Imitate Death and falls back to the Feign
 Death skill. Attack and stick stop before the request; AutoLua confirms
 the actual feigned state and waits for the tank and monk to recover
 before standing, removing the AA's temporary invisibility if needed.
+At camp, learned **Moving Mountains** brings the confirmed incoming
+XTarget closer when it is outside melee reach but within the AA's actual
+range and line of sight. The monk waits for target confirmation and
+ability activation, does not use it on mezzed or crowded targets, and
+does not interrupt an existing separate camp fight. Ordinary movement
+and arrival waiting remain the fallback when the AA is unavailable.
 The monk holds attack only for the initial handoff before the tank
 engages. An accidental pack aborted outside camp can be rejoined when
 the tank takes it over in camp, using the shared focus or local victim
