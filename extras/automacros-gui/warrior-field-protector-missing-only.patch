@@ -1,0 +1,189 @@
+--- a/war.lua
++++ b/war.lua
+@@ -59,6 +59,7 @@
+     War.tick(r)
+ end
+ function M.onstop(r)
++    War.restoreFieldPlugin(r)
+     Coord.publish(r,0)
+     if r.killTLORegistered and type(require('mq').RemoveTopLevelObject)=='function' then
+         require('mq').RemoveTopLevelObject('AutoLuaKillTarget')
+--- a/warrior.lua
++++ b/warrior.lua
+@@ -135,8 +135,31 @@
+     request(r,spell,now)
+     return 'PENDING'
+ end
+--- Field Protector lasts 36 seconds. Refresh 30 seconds after casting,
+--- or when an observed buff disappears. Check both rank and base names.
++-- MQ2Melee has a separate Field discipline scheduler. Leave its other
++-- abilities alone; AutoLua owns this one while the warrior is running.
++function M.suspendFieldPlugin(r)
++    local spell=r:get({},'groupac')
++    if not spell or spell=='' or spell=='NULL' or not yes(r,'Plugin[MQ2Melee].IsLoaded') then return end
++    local value=num(r,'meleemvi[fieldarm]')
++    if value<=0 then return end
++    local w=state(r);local now=mq.gettime()
++    if now<(w.fieldPluginNext or 0) then return end
++    w.fieldPluginOriginal=w.fieldPluginOriginal or value
++    w.fieldPluginNext=now+2000
++    cmd(r,'/squelch /melee fieldarm=0')
++    r:log('Field Protector: disabled competing MQ2Melee fieldarm scheduler previous='..value)
++end
++function M.restoreFieldPlugin(r)
++    local w=r.warrior
++    if w and w.fieldPluginOriginal and yes(r,'Plugin[MQ2Melee].IsLoaded') and
++       tonumber(read(r,'meleemvi[fieldarm]'))==0 then
++        cmd(r,'/squelch /melee fieldarm='..w.fieldPluginOriginal)
++        r:log('Field Protector: restored previous MQ2Melee fieldarm setting')
++    end
++    if w then w.fieldPluginOriginal=nil;w.fieldPluginNext=nil end
++end
++-- Never refresh Field Protector while its buff is present, even at
++-- zero reported duration. Check both rank and base names.
+ function M.refreshField(r,spell)
+     if not M.ready(r,spell) then return false end
+     local w=state(r);local now=mq.gettime()
+@@ -161,25 +184,17 @@
+     end
+     if present then
+         f.seen=true
+-        f.firstSeen=f.firstSeen or now
+-    end
+-    local elapsed=f.lastCast and now-f.lastCast
+-    if elapsed then
+-        -- If the previous cast never produced an observable buff, retry
+-        -- at 30 seconds instead of repeatedly spending endurance.
+-        local lost=not present and f.seen and elapsed>=2000
+-        if elapsed<30000 and not lost then return false end
+-    elseif present then
+-        -- On restart, infer the age of the existing 36-second buff.
+-        -- If its timer is unavailable, start a conservative local clock.
+-        if remaining>6000 or (remaining<=0 and now-f.firstSeen<30000) then return false end
++        return false
++    end
++    if f.lastCast and now-f.lastCast<(f.seen and 2000 or 30000) then
++        -- Allow time to observe a requested buff, without spending
++        -- endurance repeatedly if the client never reports it.
++        return false
+     end
+     if M.discipline(r,spell,false)~='PENDING' then return false end
+     f.lastCast=now
+-    f.firstSeen=nil
+     f.seen=false
+-    r:log('Field refresh request spell='..spell..' remaining_ms='..remaining..
+-        ' reason='..(present and '30-second-refresh' or 'missing-buff'))
++    r:log('Field refresh request spell='..spell..' reason=missing-buff')
+     return true
+ end
+ -- Proactive mitigation: the last fight confirmed Pain Doesn't Hurt but
+@@ -381,6 +396,7 @@
+ end
+ function M.tick(r)
+     local w=state(r);local now=mq.gettime()
++    M.suspendFieldPlugin(r)
+     M.updateDisc(r)
+     local list=hostiles(r)
+     local assistId=num(r,'Me.GroupAssistTarget.ID')
+--- a/tests/test.lua
++++ b/tests/test.lua
+@@ -199,36 +199,43 @@
+ warrior:call('downtimediscs')
+ eq(#mock.commands,beforeField+1,'pending refresh not duplicated')
+ confirmField(warrior)
+-mock.values[baseField]='36000'
++mock.values[baseField]='601011'
+ mock.values[baseSong]='1'
+ warrior:call('downtimediscs')
+-eq(#mock.commands,beforeField+1,'fresh Field buff not recast')
+-mock.time=startField+29999
+-mock.values[baseField]='6001'
+-warrior:call('downtimediscs')
+-eq(#mock.commands,beforeField+1,'no refresh before 30 seconds')
++eq(#mock.commands,beforeField+1,'live long-duration Field buff not recast')
+ mock.time=startField+30000
+ mock.values[baseField]='6000'
+ warrior:call('downtimediscs')
+-eq(#mock.commands,beforeField+2,'refresh at exactly 30 seconds')
+-confirmField(warrior)
+-mock.values[baseField]='36000'
++eq(#mock.commands,beforeField+1,'never refresh at 30 seconds while present')
++mock.time=startField+60000
++mock.values[baseField]='1'
+ warrior:call('downtimediscs')
+-mock.time=mock.time+3000
++eq(#mock.commands,beforeField+1,'never refresh with one millisecond left')
++mock.values[baseField]='0'
++warrior:call('downtimediscs')
++eq(#mock.commands,beforeField+1,'visible buff with unreadable or zero timer remains protected')
+ mock.values[baseField]=nil
+ mock.values[baseSong]=nil
++mock.values[fieldReady]='FALSE'
+ warrior:call('downtimediscs')
+-eq(#mock.commands,beforeField+3,'observed buff disappeared early; refresh immediately')
+--- A restart should honor the existing buff's remaining duration.
++eq(#mock.commands,beforeField+1,'missing buff still requires ability readiness')
++mock.values[fieldReady]='TRUE'
++warrior:call('downtimediscs')
++eq(#mock.commands,beforeField+2,'missing and ready buff is recast')
++-- A restart protects even an almost-expired buff or a rank-only match.
+ local restartedField=fieldSetup()
+-mock.values[baseField]='6001'
+-mock.values[baseSong]='1'
++mock.values[fieldDuration]='1'
+ local restartBefore=#mock.commands
+ restartedField:call('downtimediscs')
+-eq(#mock.commands,restartBefore,'restart holds existing buff above six seconds')
+-mock.values[baseField]='6000'
++eq(#mock.commands,restartBefore,'restart holds rank-specific existing buff')
++mock.values[fieldDuration]=nil
++mock.values[baseSong]='1'
++mock.time=mock.time+60000
+ restartedField:call('downtimediscs')
+-eq(#mock.commands,restartBefore+1,'restart refreshes existing buff at six seconds')
++eq(#mock.commands,restartBefore,'visible untimed buff is never recast')
++mock.values[baseSong]=nil
++restartedField:call('downtimediscs')
++eq(#mock.commands,restartBefore+1,'restart recasts only after buff disappears')
+ -- Missing telemetry after a cast must not recreate the original spam.
+ local unseenField=fieldSetup()
+ local unseenBefore=#mock.commands
+@@ -240,21 +247,27 @@
+ eq(#mock.commands,unseenBefore+1,'unseen cast is paced rather than spammed')
+ mock.time=unseenStart+30000
+ unseenField:call('downtimediscs')
+-eq(#mock.commands,unseenBefore+2,'unseen cast retried after 30 seconds')
+--- A visible buff with an unreadable timer uses a conservative clock.
+-local untimedField=fieldSetup()
+-mock.values[baseSong]='1'
+-local untimedBefore=#mock.commands
+-untimedField:call('downtimediscs')
+-eq(#mock.commands,untimedBefore,'visible untimed buff is not immediately recast')
+-mock.time=mock.time+30000
+-untimedField:call('downtimediscs')
+-eq(#mock.commands,untimedBefore+1,'visible untimed buff refreshes after 30 seconds')
++eq(#mock.commands,unseenBefore+2,'unseen and still missing buff retried after backoff')
++-- MQ2Melee also has a separate Field discipline scheduler.
++local exclusive=fieldSetup()
++mock.values['meleemvi[fieldarm]']='20'
++local pluginBefore=#mock.commands
++WarField.suspendFieldPlugin(exclusive)
++eq(#mock.commands,pluginBefore+1,'disable only competing Field ability')
++eq(mock.commands[#mock.commands],'/squelch /melee fieldarm=0','targeted MQ2Melee suppression')
++WarField.suspendFieldPlugin(exclusive)
++eq(#mock.commands,pluginBefore+1,'do not spam plugin setting while awaiting change')
++mock.values['meleemvi[fieldarm]']='0'
++WarField.suspendFieldPlugin(exclusive)
++eq(#mock.commands,pluginBefore+1,'disabled setting left alone')
++WarField.restoreFieldPlugin(exclusive)
++eq(mock.commands[#mock.commands],'/squelch /melee fieldarm=20','restore prior setting at shutdown')
++mock.values['meleemvi[fieldarm]']=nil
+ mock.values[fieldDuration]=nil
+ mock.values[baseField]=nil
+ mock.values[baseSong]=nil
+ mock.values[fieldReady]=nil
+-print('PASS bard song timer and warrior Field Protector 30-second refresh and early disappearance')
++print('PASS bard song timer and warrior Field Protector missing-only refresh and plugin exclusivity')
+ local r=setup('clr')
+ local s={}
+ r:declare(s,'testTimer timer local 25s')

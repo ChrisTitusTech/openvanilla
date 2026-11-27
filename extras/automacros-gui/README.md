@@ -331,16 +331,20 @@ encounter is guaranteed survivable.
 
 ## Warrior Field Protector refresh
 
-Apply the following patches in order. Field Protector has a 36-second
-duration, so the warrior refreshes it after 30 seconds from its last cast,
-or immediately when an observed buff disappears early (subject to the
-normal readiness check and a two-second client update guard). A missing
-buff on startup is cast immediately; an existing buff with six seconds
-or less remaining is refreshed. If the buff is visible but its timer is
-unavailable on startup, refresh after 30 seconds of observation. If a cast
-never produces an observable buff, retry after 30 seconds rather than
-spamming the ability. Both the learned rank and its base name are checked
-in normal buffs and songs.
+Apply the following patches in order. Field Protector is recast only
+when missing from both normal buffs and songs and the selected discipline
+is ready. Both the learned rank and its base name are checked; a visible
+buff is protected even if its timer reads zero or cannot be read.
+If a cast never produces an observable buff, retry after 30 seconds
+rather than spamming the ability. If it was observed and disappears, a
+new cast may occur as soon as the discipline is ready (with a two-second
+client update guard).
+
+MQ2Melee also has an independent `fieldarm` scheduler. While AutoLua
+owns a learned Field discipline, it disables only that MQ2Melee option
+at runtime and restores its previous value on normal script shutdown.
+It does not save changes to the plugin INI or disable unrelated abilities.
+AutoLua logs both the plugin change and each missing-buff cast.
 
 ```bash
 patch --dry-run -p1 < "$overlay/warrior-field-protector-refresh.patch"
@@ -349,10 +353,13 @@ patch --dry-run -p1 < "$overlay/warrior-field-protector-pacing.patch"
 patch -p1 < "$overlay/warrior-field-protector-pacing.patch"
 patch --dry-run -p1 < "$overlay/warrior-field-protector-30s.patch"
 patch -p1 < "$overlay/warrior-field-protector-30s.patch"
+patch --dry-run -p1 < "$overlay/warrior-field-protector-missing-only.patch"
+patch -p1 < "$overlay/warrior-field-protector-missing-only.patch"
 ```
 
-If the previous two patches are already installed, apply only the 30-second
-patch. Run the offline suite and restart AutoLua on the warrior while idle.
+If the previous three Field patches are already installed, apply only the
+missing-only patch. Run the offline suite and restart AutoLua on the
+warrior while idle.
 
 ## Bard spellbook-driven multi-target control
 
