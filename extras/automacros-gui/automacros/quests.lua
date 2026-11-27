@@ -7,6 +7,18 @@ local function read(e) return mq.parse('${'..e..'}') end
 local function num(e) return tonumber(read(e)) end
 local function yes(e) return read(e)=='TRUE' end
 local function present(v) return v and v~='' and v~='NULL' end
+-- MQ's Window.Child returns an integer 0, not a null window, when the
+-- child is missing. Never chain window members onto that result. A real
+-- window stringifies to TRUE/FALSE (visible/hidden), including hidden UI.
+local function windowExists(e)
+    local v=read(e)
+    return v=='TRUE' or v=='FALSE'
+end
+local function windowChild(parent,child,kind)
+    if not windowExists(parent) then return end
+    local e=parent..'.Child['..child..']'
+    if windowExists(e) and (read(e..'.Type') or ''):lower()==kind then return e end
+end
 local function state(r)
     if not r.quests then r.quests={mode=false,mimic=false,tasks={},rows={},encoded='-',nextScan=0,keys={}} end
     return r.quests
@@ -30,7 +42,8 @@ local function objectives(base)
 end
 local function scan(r,q)
     local tasks,ids,parts={},{},{}
-    local selectedRow=num('Window[TaskWnd].Child[TASK_TaskList].GetCurSel') or 0
+    local taskList=windowChild('Window[TaskWnd]','TASK_TaskList','listbox')
+    local selectedRow=taskList and num(taskList..'.GetCurSel') or 0
     local gameSelected
     -- Slot 30 exists only when a shared task occupies slot 1.
     local slots=(num('Task[1].ID') or 0)>0 and read('Task[1].Type')=='Shared' and 30 or 29
@@ -41,7 +54,10 @@ local function scan(r,q)
             local title=read(base..'.Title')
             if present(title) then
                 local step=num(base..'.Step.Index')
-                local current,required=num(base..'.Step.CurrentCount'),num(base..'.Step.RequiredCount')
+                local current,required
+                if step and step>0 then
+                    current,required=num(base..'.Step.CurrentCount'),num(base..'.Step.RequiredCount')
+                end
                 local task={id=id,title=title,base=base,step=-1,current=-1,required=-1}
                 if step and step>0 and current and current>=0 and required and required>=0 then
                     task.step,task.current,task.required=step,current,required
@@ -167,7 +183,12 @@ function M.tick(r)
     if not yes('Plugin[MQ2GroupInfo].IsLoaded') then
         q.mimic=false;q.mimicOwned=false;q.acquireId=nil;q.acquireKind=nil;q.baseline=nil
     elseif t>=(q.mimicCheckAt or 0) then
-        local checked=read('Window[GroupWindow].Child[GW_MimicMeButton].Checked')
+        -- GroupInfo creates this button dynamically; some UI skins omit it.
+        -- Its control name and screen ID differ. If neither is available,
+        -- retain the state of the native command we last issued.
+        local button=windowChild('Window[GroupWindow]','MimicMeButton','button') or
+            windowChild('Window[GroupWindow]','GW_MimicMeButton','button')
+        local checked=button and read(button..'.Checked')
         if checked=='TRUE' or checked=='FALSE' then
             q.mimic=checked=='TRUE'
             if not q.mimic then q.mimicOwned=false;q.acquireId=nil;q.acquireKind=nil;q.baseline=nil end

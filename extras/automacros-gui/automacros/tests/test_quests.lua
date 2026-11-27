@@ -23,7 +23,30 @@ return function(setup,mock,eq)
     task(2,501,'The expedition',2,2,3)
     task(7,911,'Another quest',1,0,1)
     value('Task[2].WindowIndex',1);value('Task[7].WindowIndex',2)
-    value('Window[TaskWnd].Child[TASK_TaskList].GetCurSel',1)
+    local journal='Window[TaskWnd]'
+    local taskList=journal..'.Child[TASK_TaskList]'
+    local groupWindow='Window[GroupWindow]'
+    local mimicButton=groupWindow..'.Child[MimicMeButton]'
+    local alternateButton=groupWindow..'.Child[GW_MimicMeButton]'
+    value(journal,'FALSE');value(taskList,'FALSE');value(taskList..'.Type','Listbox')
+    value(taskList..'.GetCurSel',1)
+    value(groupWindow,'TRUE');value(mimicButton,0);value(alternateButton,0)
+    -- Model the actual MQ Window.Child contract: a missing child is int 0.
+    -- Unlike the generic mock, fail if any member is queried on that int.
+    local oldParse=mq.parse
+    mq.parse=function(expr)
+        local parent,child,suffix=expr:match('^%$%{(Window%[[^%]]+%])%.Child(%[[^%]]+%])(.*)%}$')
+        if parent then
+            local e=parent..'.Child'..child
+            assert(mock.values[parent]=='TRUE' or mock.values[parent]=='FALSE','queried child of missing window: '..expr)
+            if suffix~='' then
+                assert(mock.values[e]=='TRUE' or mock.values[e]=='FALSE','queried member of missing child (int 0): '..expr)
+                if suffix=='.Checked' then eq(mock.values[e..'.Type'],'Button','Checked requires a button') end
+                if suffix=='.GetCurSel' then eq(mock.values[e..'.Type'],'Listbox','GetCurSel requires a list') end
+            end
+        end
+        return oldParse(expr)
+    end
     local oldEnsure,oldRead,oldDrop=Obs.ensure,Obs.read,Obs.drop
     local oldAdd,oldRemove=mq.AddTopLevelObject,mq.RemoveTopLevelObject
     local subscribed,remote,registered={},{},{}
@@ -49,6 +72,18 @@ return function(setup,mock,eq)
     local kind,payload=registered.AutoLuaQuestState()
     eq(kind,'string','publish compact read-only snapshot')
     eq(payload,'501:2:2:3;911:1:0:1','include sparse quest slots by task ID')
+    value(journal,'NULL');value(groupWindow,'NULL');tick()
+    eq(r.quests.current.id,501,'missing windows do not prevent quest scanning')
+    value(journal,'TRUE');value(taskList,0);value(groupWindow,'TRUE');tick()
+    value(taskList,'TRUE');value(taskList..'.Type','Label')
+    value(mimicButton,'TRUE');value(mimicButton..'.Type','Label');tick()
+    eq(r.quests.mimic,false,'wrong control type must not be queried as a button')
+    value(taskList..'.Type','Listbox');value(mimicButton,0)
+    value(alternateButton,'FALSE');value(alternateButton..'.Type','Button');value(alternateButton..'.Checked','TRUE');tick()
+    eq(r.quests.mimic,true,'hidden native button can report checked state by control name')
+    value(alternateButton..'.Checked','FALSE');tick()
+    eq(r.quests.mimic,false,'native button off state reflected')
+    value(alternateButton,0)
     snapshot('Zeakus','501:2:2:3');snapshot('Tums','501:1:0:1');snapshot('Mildgyth','501:2:1:3')
     r.gui:queue('questMode',true);r:pump()
     eq(#r.quests.rows,4,'host plus all player group members, no mercenary')
@@ -106,6 +141,7 @@ return function(setup,mock,eq)
     Q.shutdown(r);eq(registered.AutoLuaQuestState,nil,'remove quest TLO on shutdown')
     Obs.ensure,Obs.read,Obs.drop=oldEnsure,oldRead,oldDrop
     mq.AddTopLevelObject,mq.RemoveTopLevelObject=oldAdd,oldRemove
+    mq.parse=oldParse
     mock.values=saved
     print('PASS quests current task, exact party progress, hidden tracker and native mimic auto-off')
 end
