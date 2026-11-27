@@ -52,7 +52,7 @@ return function(setup,mock,eq)
         eq(gui.phase,'Ready','startup phase complete')
         -- Simulate an actual checkbox click; no game actions occur while drawing.
         r:set({},'UseMelee',1)
-        local ended,labels=0,{}
+        local ended,labels,buttons=0,{},{}
         local noop=function() end
         _G.ImGuiCond={FirstUseEver=1}
         gui:draw({
@@ -60,7 +60,7 @@ return function(setup,mock,eq)
             End=function() ended=ended+1 end, Text=noop, TextWrapped=noop,
             Separator=noop, SameLine=noop, PushID=noop, PopID=noop,
             SetNextItemWidth=noop, SliderInt=function(_,v) return v,false end,
-            InputText=function(_,v) return v,false end, Button=function() return false end,
+            InputText=function(_,v) return v,false end, Button=function(label) buttons[label]=true;return false end,
             Checkbox=function(label,v)
                 labels[label]=true
                 if label=='Auto melee' then return false,true end
@@ -68,6 +68,7 @@ return function(setup,mock,eq)
             end,
         })
         eq(ended,1,'visible window End')
+        assert(buttons['Set group camp here'] and not buttons['Back off'],'movement shows group camp without Back off')
         eq(r:get({},'UseMelee'),1,'checkbox only enqueues')
         eq(labels['Slow'],class=='brd' and true or nil,'bard visibility')
         eq(labels['Auto resurrection'],class=='clr' and true or nil,'cleric visibility')

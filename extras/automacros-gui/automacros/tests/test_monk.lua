@@ -119,18 +119,19 @@ return function(setup,mock,eq)
     eq(r:get({},'PullRadius'),250,'invalid GUI pull radius rejected')
     assert(not r.gui.fields.PullName and not r.gui.fields.PullMaxPath and not r.gui.fields.PullExcludeName,
         'old pull fields removed from GUI')
-    local labels={};local noop=function() end
+    local labels,buttons={},{};local noop=function() end
     _G.ImGuiCond={FirstUseEver=1}
     r.gui:draw({
         SetNextWindowSize=noop, Begin=function() return true,true end, End=noop,
         Text=noop, TextWrapped=noop, Separator=noop, SameLine=noop,
         PushID=noop, PopID=noop, SetNextItemWidth=noop,
         SliderInt=function(_,v) return v,false end, InputText=function(_,v) return v,false end,
-        Button=function() return false end,
+        Button=function(label) buttons[label]=true;return false end,
         Checkbox=function(label,v) labels[label]=true;return v,false end,
     })
     assert(labels['Auto pull'] and labels['Return to camp'] and labels['Auto melee']
         and labels['Monk combat and recovery abilities'] and labels['Emergency feign death'],'monk config controls rendered')
+    assert(buttons['Set group camp here'] and not buttons['Back off'],'monk movement shows group camp without Back off')
     r.gui:queue('MonkUseAbilities',false);r:pump()
     eq(mock.ini['General/MonkUseAbilities'],'0','ability toggle saved')
     r.gui:queue('MonkUseAbilities',true);r:pump()

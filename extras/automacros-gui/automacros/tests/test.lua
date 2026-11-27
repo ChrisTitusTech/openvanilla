@@ -1872,11 +1872,12 @@ for _,class in ipairs({'clr','brd','war','mnk'}) do
     elseif class=='war' then campWar=r end
 end
 campWar:dispatch('groupcamphere')
-eq(mock.commands[#mock.commands],'/dggaexecute /autolua campcoords -1734.125 -1764.875 5.250 101','group broadcast exact coordinates')
+eq(mock.commands[#mock.commands],'/dggexecute /autolua campcoords -1734.125 -1764.875 5.250 101','group broadcast exact coordinates to peers')
 eq(Camp.request(campWar,0,0,0,102),false,'do not apply coordinates from another zone')
 mock.values['Me.XTarget[1].ID']='99'
 Camp.request(campWar,-1735,-1765,6,101)
-eq(campWar:get({},'AutoCampY'),-1734.125,'defer camp changes while fighting')
+eq(campWar:get({},'AutoCampY'),-1735,'publish new camp coordinates while fighting')
+assert(campWar.pendingCamp,'defer camp movement until combat clears')
 mock.values['Me.XTarget[1].ID']='0'
 Camp.beforePulse(campWar)
 eq(campWar:get({},'AutoCampY'),-1735,'apply queued anchor after combat')
@@ -1933,6 +1934,51 @@ local ok,err=pcall(function() off:stop(true) end)
 assert(not ok and tostring(err):find('Mock exit',1,true),'camp-off reload stops normally')
 eq(mock.commands[#mock.commands],'/timed 10 /lua run automacros','disabled camp does not carry an anchor')
 print('PASS four-class reload preserves camp coordinates and rejects stale-zone anchors')
+
+-- Model the DanNet peer-only broadcast from every supported GUI. Start
+-- with ReturnToCamp off on every client and distinct receiver positions.
+mock.values['Zone.ID']='101';mock.values['Me.XTarget']='0';mock.values['Me.XTarget[1].ID']='0'
+local G=require('automacros.gui')
+local group={}
+for _,class in ipairs({'mnk','war','clr','brd'}) do group[#group+1]=setup(class) end
+for i,origin in ipairs(group) do
+    for _,client in ipairs(group) do client:dispatch('campoff') end
+    local y,x,z=-1700-i,-1750-i,5+i/8
+    mock.values['Me.Y']=tostring(y);mock.values['Me.X']=tostring(x);mock.values['Me.Z']=tostring(z)
+    origin.gui=G.new(origin,({'mnk','war','clr','brd'})[i]);origin.gui.ready=true
+    local before=#mock.commands
+    origin.gui:queue('groupCampHere');origin:pump()
+    local broadcast
+    for j=before+1,#mock.commands do
+        if mock.commands[j]:match('^/dggexecute /autolua campcoords ') then broadcast=mock.commands[j] end
+    end
+    assert(broadcast,'each class GUI broadcasts group camp')
+    local by,bx,bz,bzone=broadcast:match('campcoords (%S+) (%S+) (%S+) (%S+)$')
+    mock.values['Me.Y']='-1600';mock.values['Me.X']='-1650';mock.values['Me.Z']='20'
+    for _,client in ipairs(group) do
+        if client~=origin then client:dispatch('campcoords',by,bx,bz,bzone) end
+        eq(client:get({},'ReturnToCamp'),1,'group camphere enables camp on every client')
+        eq(client:get({},'AutoCampY'),y,'group camphere uses sender Y')
+        eq(client:get({},'AutoCampX'),x,'group camphere uses sender X')
+        eq(client:get({},'AutoCampZ'),z,'group camphere uses sender Z')
+        if client.monk then eq(client.monk.camp.x,x,'monk actual pull anchor synchronized') end
+        client:call('inichanges')
+        eq(mock.ini['General/ReturnToCamp'],'1','group camphere persists camp on')
+    end
+end
+local puller=group[1]
+puller:dispatch('campoff')
+mock.values['Me.XTarget']='1' -- sparse XTarget slots, not slot 1
+Camp.request(puller,-1739,-1731,19,101)
+eq(puller:get({},'ReturnToCamp'),1,'fighting receiver immediately enables camp')
+eq(puller:get({},'AutoCampY'),-1739,'GUI immediately reflects queued group camp')
+Camp.beforePulse(puller)
+eq(puller.monk.camp,nil,'do not interrupt encounter to change monk pull anchor')
+Camp.request(puller,-1740,-1732,20,101)
+mock.values['Me.XTarget']='0';Camp.beforePulse(puller)
+eq(puller.monk.camp.y,-1740,'latest group anchor applies when combat clears')
+eq(puller.pendingCamp,nil,'queued group anchor consumed')
+print('PASS all four group-camp GUI senders synchronize and enable every receiver, including combat deferral')
 mock.values=savedCampValues
 print('PASS four-class group XYZ camp, broadcast, safe deferred changes and owned movement')
 

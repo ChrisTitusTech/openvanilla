@@ -13,7 +13,7 @@ they are loaded and unlock once the runtime can process changes.
 
 - All classes: auto melee, return to camp, camp
   radius, assist HP, follow, fellowship, instant release, verbose
-  notifications and backoff.
+  notifications.
 - Bard: slow, mez and bring your own spells.
 - Monk: auto pull, pull radius, vertical radius, NPC exclusion list,
   readiness thresholds, combat abilities and burn policy. See the monk section below.
@@ -127,10 +127,13 @@ broadcast one set of coordinates from any game client:
 ```
 
 Wait for all clients to finish initialization before setting the coordinates.
-The **Set group camp here** GUI button broadcasts the current character's
-coordinates and zone ID; **Group camp off** disables all members' camps.
-Local **Set camp here** remains independent. If a coordinate update arrives
-during combat it is deferred until safe. A combat stick no longer disables
+The **Set group camp here** GUI button sets the current character's camp
+and sends the same coordinates and zone ID to other AutoLua group members.
+It enables Return to camp on every receiving character, even if it was off.
+**Group camp off** disables all members' camps. Local **Set camp here**
+remains independent. An update during combat is reflected in the GUI
+immediately; any movement and monk pull-anchor reset wait until safe.
+A combat stick no longer disables
 the camp, and the warrior, cleric and bard return with XYZ-aware navigation
 when outside their camp radii. Camp anchors are session-scoped except for a
 same-zone Reload AutoLua restart.

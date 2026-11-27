@@ -9,7 +9,7 @@ local function finite(v) return v and v==v and math.abs(v)<1000000 end
 local function position()
     return tonumber(read('Me.Y')),tonumber(read('Me.X')),tonumber(read('Me.Z'))
 end
-local function combat() return num('Me.XTarget[1].ID')>0 or yes('Me.Combat') end
+local function combat() return num('Me.XTarget')>0 or num('Me.XTarget[1].ID')>0 or yes('Me.Combat') end
 function M.stop(r)
     if r.campMovement=='nav' then r:command({},'/nav stop')
     elseif r.campMovement=='moveto' then r:command({},'/moveto off') end
@@ -23,18 +23,21 @@ function M.capture(r)
     local y,x,z=position()
     local zone=num('Zone.ID')
     if finite(y) and finite(x) and finite(z) and zone>0 then
-        M.stop(r); coordinates(r,y,x,z,zone)
+        M.stop(r);r.pendingCamp=nil;coordinates(r,y,x,z,zone)
         Campfire.queue(r,{y=y,x=x,z=z,zone=zone})
         return true
     end
     return false
 end
-local function apply(r,p)
-    M.stop(r)
+local function publish(r,p)
     coordinates(r,p.y,p.x,p.z,p.zone)
     r:set({},'ReturnToCamp',1)
     r:set({},'FollowToonName','NULL');r:set({},'ChaseAssist',0)
     r:set({},'changetoini',1)
+end
+local function apply(r,p)
+    M.stop(r)
+    publish(r,p)
     if yes('AdvPath.Following') then r:command({},'/afollow off') end
     if r.funcs.applycampanchor then r:call('applycampanchor',p.y,p.x,p.z,p.zone) end
     local msg=string.format('Camp anchor Y=%.3f X=%.3f Z=%.3f zone=%d',p.y,p.x,p.z,p.zone)
@@ -50,8 +53,12 @@ function M.request(r,y,x,z,zone)
     end
     local p={y=y,x=x,z=z,zone=zone}
     if combat() or yes('Me.Hovering') or yes('Me.Zoning') then
+        -- Show the new group anchor and enable camp immediately, while
+        -- leaving the active encounter/monk pull state alone until safe.
+        if not yes('Me.Hovering') and not yes('Me.Zoning') then publish(r,p) end
         r.pendingCamp=p;r:log('Camp anchor queued until combat/zoning clears');return true
     end
+    r.pendingCamp=nil
     apply(r,p);return true
 end
 -- Copy only an enabled, valid anchor into the one-shot reload arguments.
@@ -59,7 +66,8 @@ end
 function M.reloadAnchor(r)
     if r:get({},'ReturnToCamp')~=1 or yes('Me.Hovering') or yes('Me.Zoning') or yes('Me.Dead') then return end
     local p
-    if r.monk then p=r.monk.camp
+    if r.pendingCamp then p=r.pendingCamp
+    elseif r.monk then p=r.monk.camp
     else p={y=r:get({},'AutoCampY'),x=r:get({},'AutoCampX'),z=r:get({},'AutoCampZ'),zone=r:get({},'AutoCampZone')} end
     if p and finite(p.y) and finite(p.x) and finite(p.z) and p.zone and p.zone>0 and p.zone==num('Zone.ID') then
         return {y=p.y,x=p.x,z=p.z,zone=p.zone}
@@ -86,7 +94,10 @@ function M.beforePulse(r)
     if r.campMovement and (combat() or yes('Me.Zoning') or (r:get({},'ReturnToCamp') or 0)==0) then M.stop(r) end
     if r.pendingCamp and not combat() and not yes('Me.Zoning') and not yes('Me.Hovering') then
         local p=r.pendingCamp;r.pendingCamp=nil
-        if p.zone==num('Zone.ID') then apply(r,p) end
+        if p.zone==num('Zone.ID') then apply(r,p)
+        elseif r:get({},'AutoCampZone')==p.zone then
+            r:set({},'ReturnToCamp',0);r:set({},'changetoini',1)
+        end
     end
     Campfire.tick(r)
 end
@@ -102,7 +113,13 @@ end
 function M.groupHere(r)
     local y,x,z=position();local zone=num('Zone.ID')
     if not (finite(y) and finite(x) and finite(z) and zone>0) then return end
-    r:command({},string.format('/dggaexecute /autolua campcoords %.3f %.3f %.3f %d',y,x,z,zone))
+    -- Apply locally even if DanNet is unavailable. Use the same rounded
+    -- coordinates on sender and peers; the peer-only command avoids a
+    -- second local apply that could reset an active monk pull.
+    y,x,z=tonumber(string.format('%.3f',y)),tonumber(string.format('%.3f',x)),tonumber(string.format('%.3f',z))
+    if M.request(r,y,x,z,zone) then
+        r:command({},string.format('/dggexecute /autolua campcoords %.3f %.3f %.3f %d',y,x,z,zone))
+    end
 end
 function M.returnTick(r)
     -- The monk owns its pull/return navigation state separately.

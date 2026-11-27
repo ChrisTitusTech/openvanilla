@@ -141,8 +141,6 @@ function G:apply(key, value)
     elseif key=='stopFollow' then
         r:dispatch('chaseoff')
         r:set({},'ChaseAssist',0)
-    elseif key=='backoff' then
-        r:dispatch('backoff')
     elseif key=='newTank' and self.class=='clr' then
         r:dispatch('newtank')
     elseif key=='quietTarget' and self.class=='clr' then
@@ -252,12 +250,12 @@ function G:draw(imgui)
                 imgui.Text(string.format('Camp Y %.1f X %.1f Z %.1f', self.r:get({},'AutoCampY') or 0,
                     self.r:get({},'AutoCampX') or 0, self.r:get({},'AutoCampZ') or 0))
             end
+            if self.r.pendingCamp then imgui.TextWrapped('Camp change accepted; return movement waits until safe.') end
             if imgui.Button('Set camp here') then self:queue('campHere') end
             imgui.SameLine()
             if imgui.Button('Follow target') then self:queue('followTarget') end
             imgui.SameLine()
             if imgui.Button('Stop following') then self:queue('stopFollow') end
-            if imgui.Button('Back off') then self:queue('backoff') end
             if imgui.Button('Set group camp here') then self:queue('groupCampHere') end
             imgui.SameLine()
             if imgui.Button('Group camp off') then self:queue('groupCampOff') end
