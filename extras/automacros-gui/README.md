@@ -138,6 +138,27 @@ the camp, and the warrior, cleric and bard return with XYZ-aware navigation
 when outside their camp radii. Camp anchors are session-scoped except for a
 same-zone Reload AutoLua restart.
 
+### Group travel
+
+The Movement controls have two rows: **Set camp here** (local), **Set Group
+Camp Here** and **Camp off** (group-wide), then **Travel Mode On** and
+**Travel Mode Off**. Click Travel Mode On on whichever character you want
+to drive. The group disables new pulls immediately, finishes any ongoing
+encounter, clears camp and old movement, and follows the driving character
+with persistent MQ2AdvPath `/afollow` rather than brief combat chase.
+The leader never follows itself. On zoning, followers wait for the leader
+to appear in their zone and resume follow using the new spawn ID.
+
+The bard stops ordinary songs and requests learned **Selo's Sonata** first,
+then **Shauri's Sonorous Clouding** when ready for group invisibility.
+Normal rotations are paused during travel to avoid breaking invisibility.
+Travel Mode Off stops follow and uses `/makemevisible` on every client,
+then restores the prior monk auto-pull preference; no new pulls occur until
+camp is set. Set Group Camp Here establishes the destination camp (and also
+ends an active travel mode). Travel is session-scoped; stopping/reloading
+the script releases its follow. The command equivalents are
+`/autolua grouptravelon` and `/autolua grouptraveloff`.
+
 ## Hard-encounter survival and recovery
 
 The warrior starts major mitigation on named or three-plus hostile encounters

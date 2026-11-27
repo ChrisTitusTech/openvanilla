@@ -1985,6 +1985,7 @@ print('PASS four-class group XYZ camp, broadcast, safe deferred changes and owne
 require('automacros.tests.test_campfire')(setup,mock,eq)
 
 require('automacros.tests.test_gui')(setup,mock,eq)
+require('automacros.tests.test_travel')(setup,mock,eq)
 
 require('automacros.tests.test_monk')(setup,mock,eq)
 

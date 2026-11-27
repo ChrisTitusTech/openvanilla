@@ -4,6 +4,7 @@
 local mq = require('mq')
 local Obs = require('automacros.observer')
 local Camp = require('automacros.camp')
+local Travel = require('automacros.travel')
 local calculate = require('automacros.expression')
 local R = {}
 R.__index = R
@@ -245,7 +246,10 @@ local startupPhases={
 function R:call(name,...)
     local key=name:lower()
     local f=assert(self.funcs[key],'Missing routine '..name)
-    if key=='classmainloop' then Camp.beforePulse(self) end
+    if key=='classmainloop' then
+        if Travel.tick(self) then return end
+        Camp.beforePulse(self)
+    end
     local startup=self.gui and not self.gui.ready and startupPhases[key]
     if startup then self.gui:setPhase(startup) end
     local cast=name:lower()=='autocastmemorized'
@@ -316,6 +320,7 @@ end
 function R:stop(reload)
     local anchor=reload and Camp.reloadAnchor(self)
     self.running=false
+    if Travel.shutdown(self) and self:get({},'changetoini')==1 and self.funcs.inichanges then self:call('inichanges') end
     Camp.shutdown(self)
     if self.funcs.onstop then self:call('onstop') end
     Obs.dropAll(self)

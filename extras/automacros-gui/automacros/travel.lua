@@ -1,0 +1,139 @@
+-- Session-scoped group travel. The character starting travel is the leader;
+-- every receiving group member follows that character, never itself.
+local mq=require('mq')
+local Camp=require('automacros.camp')
+local Coord=require('automacros.coordination')
+local M={}
+local function read(e) return mq.parse('${'..e..'}') end
+local function num(e) return tonumber(read(e)) or 0 end
+local function yes(e) return read(e)=='TRUE' end
+local function cmd(r,line) r:command({},line) end
+local function combat() return num('Me.XTarget')>0 or num('Me.XTarget[1].ID')>0 or yes('Me.Combat') end
+local function same(a,b) return a and b and a:lower()==b:lower() end
+local function validName(name) return type(name)=='string' and name:match('^[%w_%-]+$') and name:lower()~='null' end
+local function leaderId(name)
+    for i=1,math.min(5,num('Group.Members')) do
+        local e='Group.Member['..i..']'
+        if same(read(e..'.Name'),name) and not yes(e..'.Mercenary') and not yes(e..'.Offline') and
+            not yes(e..'.OtherZone') and not yes(e..'.Hovering') and num(e..'.PctHPs')>0 then
+            return num(e..'.ID')
+        end
+    end
+    return 0
+end
+local function stopFollow(r)
+    if yes('Plugin[MQ2AdvPath].IsLoaded') then cmd(r,'/afollow off') end
+end
+local function clearFollow(r)
+    r:set({},'FollowToonName','NULL');r:set({},'ChaseAssist',0);r:set({},'changetoini',1)
+end
+local function start(r,t)
+    r:dispatch('campoff');Camp.shutdown(r);clearFollow(r)
+    if yes('Navigation.Active') then cmd(r,'/nav stop') end
+    if yes('MoveTo.Moving') then cmd(r,'/moveto off') end
+    if yes('Stick.Active') or read('Stick.Status')=='ON' then cmd(r,'/stick off') end
+    if yes('Me.Combat') then cmd(r,'/squelch /attack off') end
+    stopFollow(r)
+    if read('Me.Class.ShortName')=='BRD' then
+        cmd(r,'/stopsong')
+        if r:get({},'castready')~=nil then r:set({},'castready',0) end
+    elseif num('Me.Casting.ID')>0 then cmd(r,'/stopcast') end
+    if read('Me.Class.ShortName')=='WAR' then Coord.publish(r,0) end
+    t.phase='active';t.zone=num('Zone.ID');t.buffStage='selo';t.buffAt=mq.gettime()+1500;t.nextFollow=0
+    r:log('Travel mode active: leader='..t.leader)
+end
+function M.on(r,leader)
+    if not validName(leader) then return false end
+    if not same(leader,r.character) then
+        -- The group broadcast must name a real party member, including
+        -- members currently in another zone. Never follow an arbitrary PC.
+        local member=false
+        for i=1,math.min(5,num('Group.Members')) do
+            if same(read('Group.Member['..i..'].Name'),leader) and not yes('Group.Member['..i..'].Mercenary') then member=true;break end
+        end
+        if not member then r:log('Travel mode ignored: leader not in group');return false end
+    end
+    local old=r.travel
+    if old and same(old.leader,leader) then return true end
+    local autoPull=old and old.autoPull or r:get({},'AutoPull')
+    r.travel={leader=leader,phase='pending',autoPull=autoPull}
+    if autoPull~=nil then r:set({},'AutoPull',0);r:set({},'changetoini',1) end
+    if old and old.phase=='active' then stopFollow(r) end
+    r:log('Travel mode requested: leader='..leader)
+    M.tick(r)
+    return true
+end
+function M.groupOn(r)
+    if M.on(r,r.character) then cmd(r,'/dggexecute /autolua travelon '..r.character) end
+end
+local function finish(r,visible)
+    local t=r.travel;r.travel=nil
+    stopFollow(r);clearFollow(r)
+    if t and t.autoPull~=nil then r:set({},'AutoPull',t.autoPull);r:set({},'changetoini',1) end
+    if visible then cmd(r,'/makemevisible') end
+    if t then r:log('Travel mode off') end
+end
+function M.off(r) finish(r,true) end
+function M.groupOff(r)
+    M.off(r);cmd(r,'/dggexecute /autolua traveloff')
+end
+function M.shutdown(r) if r.travel then finish(r,false);return true end end
+local function aa(r,name,fallback)
+    local id=num('Me.AltAbility['..name..'].ID')
+    if id<=0 and fallback then id=num('Me.AltAbility['..fallback..'].ID') end
+    if id<=0 or (not yes('Me.AltAbilityReady['..name..']') and not yes('Me.AltAbilityReady['..id..']')) then return false end
+    cmd(r,'/squelch /alt act '..id)
+    r:log('Travel buff requested: '..name..' id='..id)
+    return true
+end
+local function buffs(r,t,now)
+    if read('Me.Class.ShortName')~='BRD' or now<t.buffAt or num('Me.Casting.ID')>0 then return end
+    if t.buffStage=='selo' then
+        -- Speed first, then group invisibility; do not break fresh invis
+        -- by scheduling ordinary combat/downtime songs during travel.
+        aa(r,"Selo's Sonata",3704)
+        t.buffStage='cloud';t.buffAt=now+750
+    elseif t.buffStage=='cloud' or not yes('Me.Invis') then
+        if aa(r,"Shauri's Sonorous Clouding") then
+            t.buffStage='done';t.buffAt=now+5000
+        else t.buffAt=now+1000 end
+    end
+end
+function M.tick(r)
+    local t=r.travel
+    if not t then return false end
+    if t.phase=='pending' then
+        if combat() or yes('Me.Zoning') or yes('Me.Hovering') or yes('Me.Dead') or num('Me.PctHPs')<=0 then return false end
+        start(r,t)
+    elseif r:get({},'ReturnToCamp')==1 then
+        -- A new explicit camp replaces travel, rather than fighting the
+        -- follow controller or remaining invisible at the destination.
+        M.off(r);return false
+    end
+    if yes('Me.Zoning') or yes('Me.Hovering') or yes('Me.Dead') or read('Me.State')=='FEIGN' or yes('Me.Feigning') then return true end
+    local zone=num('Zone.ID');local now=mq.gettime()
+    if zone~=t.zone then
+        stopFollow(r);t.zone=zone;t.followId=nil;t.nextFollow=0;t.buffStage='selo';t.buffAt=now+1500
+    end
+    if combat() then return true end
+    if not yes('Me.Standing') then
+        if now>=(t.nextStand or 0) then cmd(r,'/stand');t.nextStand=now+1000 end
+        return true
+    end
+    buffs(r,t,now)
+    if same(t.leader,r.character) then return true end
+    local id=leaderId(t.leader)
+    if id<=0 then
+        if yes('AdvPath.Following') then stopFollow(r) end
+        t.followId=nil;return true
+    end
+    if yes('Navigation.Active') or yes('MoveTo.Moving') or yes('Stick.Active') or read('Stick.Status')=='ON' then return true end
+    local monitored=num('AdvPath.Monitor.ID')
+    if yes('AdvPath.Following') and (monitored==id or (monitored==0 and t.followId==id)) then return true end
+    if now>=(t.nextFollow or 0) and num('Me.Casting.ID')==0 and yes('Plugin[MQ2AdvPath].IsLoaded') then
+        cmd(r,'/afollow spawn '..id);t.followId=id;t.nextFollow=now+2000
+        r:log('Travel following '..t.leader..' id='..id)
+    end
+    return true
+end
+return M

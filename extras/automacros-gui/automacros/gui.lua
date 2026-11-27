@@ -126,21 +126,10 @@ function G:apply(key, value)
         r:dispatch('groupcamphere')
     elseif key=='groupCampOff' then
         r:dispatch('groupcampoff')
-    elseif key=='followTarget' then
-        if not r:condition({},'${Target.Type.Equal[PC]} && ${Target.ID} != ${Me.ID}') then
-            self.message='Select another player before following.'
-            return
-        end
-        local name=r:expand({},'${Target.Name}')
-        if name=='' or name=='NULL' then
-            self.message='Selected player is unavailable.'
-            return
-        end
-        r:set({},'FollowToonName',name)
-        r:set({},'changetoini',1)
-    elseif key=='stopFollow' then
-        r:dispatch('chaseoff')
-        r:set({},'ChaseAssist',0)
+    elseif key=='travelOn' then
+        r:dispatch('grouptravelon')
+    elseif key=='travelOff' then
+        r:dispatch('grouptraveloff')
     elseif key=='newTank' and self.class=='clr' then
         r:dispatch('newtank')
     elseif key=='quietTarget' and self.class=='clr' then
@@ -244,8 +233,15 @@ function G:draw(imgui)
             for _,field in ipairs(common) do self:drawField(imgui,field) end
             local follow=self.r:get({},'FollowToonName') or 'NULL'
             if follow=='NULLNULLNULLNULLNULL' or follow=='NULL' then follow='None' end
+            if self.r.travel then
+                follow=self.r.travel.leader:lower()==self.r.character:lower() and 'Leading group' or self.r.travel.leader
+            end
             imgui.Separator()
             imgui.Text('Movement | Following: '..follow)
+            if self.r.travel then
+                local t=self.r.travel
+                imgui.TextWrapped((t.phase=='pending' and 'Travel waiting for combat to clear | ' or 'Travel mode | ')..'Leader: '..t.leader)
+            end
             if self.r:get({},'ReturnToCamp')==1 then
                 imgui.Text(string.format('Camp Y %.1f X %.1f Z %.1f', self.r:get({},'AutoCampY') or 0,
                     self.r:get({},'AutoCampX') or 0, self.r:get({},'AutoCampZ') or 0))
@@ -253,12 +249,12 @@ function G:draw(imgui)
             if self.r.pendingCamp then imgui.TextWrapped('Camp change accepted; return movement waits until safe.') end
             if imgui.Button('Set camp here') then self:queue('campHere') end
             imgui.SameLine()
-            if imgui.Button('Follow target') then self:queue('followTarget') end
+            if imgui.Button('Set Group Camp Here') then self:queue('groupCampHere') end
             imgui.SameLine()
-            if imgui.Button('Stop following') then self:queue('stopFollow') end
-            if imgui.Button('Set group camp here') then self:queue('groupCampHere') end
+            if imgui.Button('Camp off') then self:queue('groupCampOff') end
+            if imgui.Button('Travel Mode On') then self:queue('travelOn') end
             imgui.SameLine()
-            if imgui.Button('Group camp off') then self:queue('groupCampOff') end
+            if imgui.Button('Travel Mode Off') then self:queue('travelOff') end
             if self.class~='war' then
                 imgui.Separator()
                 imgui.Text(names[self.class]..' settings')

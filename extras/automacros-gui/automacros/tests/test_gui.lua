@@ -68,7 +68,9 @@ return function(setup,mock,eq)
             end,
         })
         eq(ended,1,'visible window End')
-        assert(buttons['Set group camp here'] and not buttons['Back off'],'movement shows group camp without Back off')
+        assert(buttons['Set camp here'] and buttons['Set Group Camp Here'] and buttons['Camp off'] and
+            buttons['Travel Mode On'] and buttons['Travel Mode Off'] and not buttons['Back off'] and
+            not buttons['Follow target'] and not buttons['Stop following'],'movement shows new group camp and travel controls')
         eq(r:get({},'UseMelee'),1,'checkbox only enqueues')
         eq(labels['Slow'],class=='brd' and true or nil,'bard visibility')
         eq(labels['Auto resurrection'],class=='clr' and true or nil,'cleric visibility')
@@ -87,19 +89,14 @@ return function(setup,mock,eq)
         r:pump()
         eq(r:get({},'ReturnToCamp'),1,'camp toggle on')
         eq(mock.ini['General/ReturnToCamp'],'1','camp saved')
-        mock.values['Target.Type']='PC'
-        mock.values['Target.Name']='TestFriend'
-        gui:queue('followTarget')
-        r:pump()
-        eq(r:get({},'FollowToonName'),'TestFriend','follow selected player')
-        eq(mock.ini['General/FollowToonName'],'TestFriend','follow saved')
-        gui:queue('stopFollow')
-        r:pump()
-        eq(r:get({},'FollowToonName'),'NULL','stop follow')
-        mock.values['Target.Type']='NPC'
-        gui:queue('followTarget')
-        r:pump()
-        eq(r:get({},'FollowToonName'),'NULL','reject NPC follow target')
+        gui:queue('groupCampOff');r:pump()
+        eq(r:get({},'ReturnToCamp'),0,'Camp off disables sender locally')
+        gui:queue('travelOn');r:pump()
+        eq(r.travel.leader,r.character,'Travel Mode On selects current character as leader')
+        eq(r:get({},'ReturnToCamp'),0,'travel keeps camp disabled')
+        gui:queue('travelOff');r:pump()
+        eq(r.travel,nil,'Travel Mode Off clears travel state')
+        eq(r:get({},'FollowToonName'),'NULL','travel off stops follow')
         mock.values={}
         gui.open=false
         mock.binds['/autolua']('gui')

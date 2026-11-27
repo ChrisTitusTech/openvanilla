@@ -1,0 +1,122 @@
+-- Exercise the native group travel receivers without starting game clients.
+return function(setup,mock,eq)
+    local Travel=require('automacros.travel')
+    local G=require('automacros.gui')
+    local saved=mock.values
+    local classes={'mnk','war','clr','brd'}
+    local names={'Dantea','Zeakus','Tums','Mildgyth'}
+    local clients={}
+    mock.values={}
+    for i,class in ipairs(classes) do
+        clients[i]=setup(class);clients[i].character=names[i]
+    end
+    local function player(i,zone)
+        mock.class=classes[i]:upper()
+        mock.values={['Zone.ID']=tostring(zone or 815),['Me.PctHPs']='100',
+            ['Me.Standing']='TRUE',['Me.Combat']='FALSE',['Me.XTarget']='0',
+            ['Me.XTarget[1].ID']='0',['Me.Casting.ID']='0',['Stick.Status']='OFF',
+            ['Me.X']='100',['Me.Y']='200',['Me.Z']='5',['Group.Members']='3'}
+        local slot=0
+        for j,name in ipairs(names) do
+            if j~=i then
+                slot=slot+1;local e='Group.Member['..slot..']'
+                mock.values[e..'.ID']=tostring(100+j)
+                mock.values[e..'.Name']=name;mock.values[e..'.PctHPs']='100'
+            end
+        end
+    end
+    local function issued(before,line)
+        for i=before+1,#mock.commands do if mock.commands[i]==line then return true end end
+        return false
+    end
+    local normal={}
+    for i,r in ipairs(clients) do
+        normal[i]=0;r.funcs.classmainloop=function() normal[i]=normal[i]+1 end
+    end
+    -- Every class may lead. The sender applies locally and the peer
+    -- command carries its character name, not the selected NPC or target.
+    for origin,leader in ipairs(clients) do
+        for i,r in ipairs(clients) do
+            player(i);r:dispatch('campcoords','200','100','5','815')
+            if r.monk then r:set({},'AutoPull',1) end
+        end
+        player(origin)
+        leader.gui=G.new(leader,classes[origin]);leader.gui.ready=true
+        local before=#mock.commands
+        leader.gui:queue('travelOn');leader:pump()
+        assert(issued(before,'/dggexecute /autolua travelon '..names[origin]),'send travel to group peers')
+        assert(not issued(before,'/afollow spawn '..(100+origin)),'leader never follows self')
+        for i,r in ipairs(clients) do
+            player(i)
+            if i~=origin then
+                before=#mock.commands;r:dispatch('travelon',names[origin])
+                assert(issued(before,'/afollow spawn '..(100+origin)),'peer follows chosen leader')
+            end
+            eq(r.travel.phase,'active','travel active on every member')
+            eq(r:get({},'ReturnToCamp'),0,'travel disables camp')
+            eq(r:get({},'FollowToonName'),'NULL','legacy chase cannot fight travel controller')
+            if r.monk then eq(r:get({},'AutoPull'),0,'travel stops monk pulls') end
+            local count=normal[i];r:call('classmainloop')
+            eq(normal[i],count,'normal rotation suspended while travelling')
+        end
+        player(origin);before=#mock.commands
+        leader.gui:queue('travelOff');leader:pump()
+        assert(issued(before,'/dggexecute /autolua traveloff'),'broadcast travel off to peers')
+        assert(issued(before,'/makemevisible'),'leader removes invisibility')
+        for i,r in ipairs(clients) do
+            player(i);before=#mock.commands
+            if i~=origin then
+                r:dispatch('traveloff')
+                assert(issued(before,'/afollow off') and issued(before,'/makemevisible'),'peer stops follow and becomes visible')
+            end
+            eq(r.travel,nil,'travel mode cleared')
+            eq(r:get({},'ReturnToCamp'),0,'camp stays off until explicitly set')
+            if r.monk then eq(r:get({},'AutoPull'),1,'restore prior monk pull preference') end
+            local count=normal[i];r:call('classmainloop');eq(normal[i],count+1,'combat rotation resumes')
+        end
+    end
+    -- Bard travel spells are the learned AAs, ordered speed then invis.
+    local bard=clients[4];player(4)
+    mock.values["Me.AltAbility[Selo's Sonata].ID"]='3704'
+    mock.values["Me.AltAbilityReady[Selo's Sonata]"]='TRUE'
+    mock.values["Me.AltAbility[Shauri's Sonorous Clouding].ID"]='9876'
+    mock.values["Me.AltAbilityReady[Shauri's Sonorous Clouding]"]='TRUE'
+    local before=#mock.commands;bard:dispatch('travelon','Dantea')
+    assert(issued(before,'/stopsong'),'stop ordinary bard songs before travel buffs')
+    mock.time=mock.time+1500;before=#mock.commands;Travel.tick(bard)
+    assert(issued(before,'/squelch /alt act 3704'),'cast learned Selo AA first')
+    assert(not issued(before,'/squelch /alt act 9876'),'do not cast Clouding in same pulse')
+    mock.time=mock.time+750;before=#mock.commands;Travel.tick(bard)
+    assert(issued(before,'/squelch /alt act 9876'),'cast learned Clouding after speed')
+    mock.values['Me.Invis']='TRUE';mock.time=mock.time+6000;before=#mock.commands;Travel.tick(bard)
+    assert(not issued(before,'/squelch /alt act 9876'),'do not recast while already invisible')
+    bard:dispatch('traveloff')
+
+    -- Preserve combat while a travel request waits, and resume follow
+    -- across zone transitions once the leader actually reappears.
+    local monk=clients[1];player(1)
+    monk:dispatch('campcoords','200','100','5','815');monk:set({},'AutoPull',0)
+    mock.values['Me.XTarget']='1'
+    before=#mock.commands;monk:dispatch('travelon','Zeakus')
+    eq(monk.travel.phase,'pending','combat defers travel movement')
+    eq(monk:get({},'ReturnToCamp'),1,'do not unset combat camp mid-fight')
+    assert(not issued(before,'/afollow spawn 102'),'do not follow while engaged')
+    local count=normal[1];monk:call('classmainloop');eq(normal[1],count+1,'continue current fight while travel pending')
+    mock.values['Me.XTarget']='0';before=#mock.commands;monk:call('classmainloop')
+    assert(issued(before,'/afollow spawn 102'),'start travel once safe')
+    eq(monk:get({},'ReturnToCamp'),0,'camp off after safe transition')
+    mock.values['AdvPath.Following']='TRUE';mock.values['AdvPath.Monitor.ID']='102'
+    mock.time=mock.time+3000;before=#mock.commands;Travel.tick(monk)
+    assert(not issued(before,'/afollow spawn 102'),'do not restart an existing correct follow')
+    player(1,816);mock.values['Group.Member[1].OtherZone']='TRUE'
+    before=#mock.commands;Travel.tick(monk)
+    assert(not issued(before,'/afollow spawn 102'),'wait when leader is in another zone')
+    mock.values['Group.Member[1].OtherZone']='FALSE';mock.values['Group.Member[1].ID']='202'
+    before=#mock.commands;Travel.tick(monk)
+    assert(issued(before,'/afollow spawn 202'),'reacquire leader after zoning')
+    monk:dispatch('traveloff')
+    eq(monk:get({},'AutoPull'),0,'do not enable a previously disabled puller')
+    eq(Travel.on(monk,'Stranger'),false,'reject a non-group leader')
+    mock.values=saved
+    print('PASS group travel from every class, persistent follow, bard AA sequencing, combat deferral and travel off')
+end

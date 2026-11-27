@@ -1,6 +1,7 @@
 -- Generated from auto_subs.inc; original class selections retained.
 -- Native Lua functions, branches and loops with a shared MQ TLO adapter.
 local Camp=require('automacros.camp')
+local Travel=require('automacros.travel')
 local M = {}
 M.events = {}
 M.binds = {}
@@ -19,10 +20,20 @@ M.binds.campcoords='bind_campcoords'
 M.binds.campstatus='bind_campstatus'
 M.binds.groupcamphere='bind_groupcamphere'
 M.binds.groupcampoff='bind_groupcampoff'
+M.binds.travelon='bind_travelon'
+M.binds.traveloff='bind_traveloff'
+M.binds.grouptravelon='bind_grouptravelon'
+M.binds.grouptraveloff='bind_grouptraveloff'
 function M.bind_campcoords(r,...) return Camp.request(r,...) end
 function M.bind_campstatus(r) Camp.status(r) end
 function M.bind_groupcamphere(r) Camp.groupHere(r) end
-function M.bind_groupcampoff(r) r:command({},'/dggaexecute /autolua campoff') end
+function M.bind_groupcampoff(r)
+    r:dispatch('campoff');r:command({},'/dggexecute /autolua campoff')
+end
+function M.bind_travelon(r,leader) return Travel.on(r,leader) end
+function M.bind_traveloff(r) Travel.off(r) end
+function M.bind_grouptravelon(r) Travel.groupOn(r) end
+function M.bind_grouptraveloff(r) Travel.groupOff(r) end
 function M.aliassetup(r, ...)
     local s = r:frame({}, ...)
     r:command(s, [=[/squelch /alias /camphere       /togglevariable ReturnToCamp]=])

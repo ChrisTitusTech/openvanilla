@@ -131,7 +131,8 @@ return function(setup,mock,eq)
     })
     assert(labels['Auto pull'] and labels['Return to camp'] and labels['Auto melee']
         and labels['Monk combat and recovery abilities'] and labels['Emergency feign death'],'monk config controls rendered')
-    assert(buttons['Set group camp here'] and not buttons['Back off'],'monk movement shows group camp without Back off')
+    assert(buttons['Set Group Camp Here'] and buttons['Camp off'] and buttons['Travel Mode On'] and buttons['Travel Mode Off']
+        and not buttons['Back off'] and not buttons['Follow target'],'monk movement shows new travel controls')
     r.gui:queue('MonkUseAbilities',false);r:pump()
     eq(mock.ini['General/MonkUseAbilities'],'0','ability toggle saved')
     r.gui:queue('MonkUseAbilities',true);r:pump()
