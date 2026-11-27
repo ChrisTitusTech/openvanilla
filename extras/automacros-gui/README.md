@@ -352,6 +352,12 @@ confirmed ability. Automatic FD is limited to aggro dumps and emergency
 survival. No forced target movement, area damage, veteran AA or
 equipment clicky rotation is enabled.
 
+Auto-pulls also hold whenever a non-party PC is within 1,000 units of
+the monk. The native spawn filter excludes the monk and current party
+members. If another player enters range during an outbound pull, the monk
+returns to camp without starting another tag. Ongoing camp combat and
+recovery continue; pulling resumes when the area is clear.
+
 The next pull waits for combat to finish and for monk/group health
 (default 80%), monk endurance (50%), healer mana (50%) and tank endurance
 (30%, when available for warrior, paladin or shadow knight). During safe

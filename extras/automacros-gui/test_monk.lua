@@ -42,6 +42,7 @@ return function(setup,mock,eq)
         return spawns
     end
     mock.values={}
+    value('SpawnCount[pc nogroup notid 1 radius 1000]',0)
     move(100,200,5)
     value('Zone.ID',101);value('Me.Invis','FALSE');value('Me.State','STAND')
     value('Me.Combat','FALSE');value('Me.CombatState','ACTIVE');value('Me.Casting.ID',0)
@@ -169,7 +170,20 @@ return function(setup,mock,eq)
     assert(r.monk.status:find('excluded name=1',1,true),'excluded name diagnosis')
     value('Navigation.PathExists[id 103]','TRUE');value('Navigation.PathLength[id 103]',90)
     value('Navigation.PathExists[id 104]','TRUE');value('Navigation.PathLength[id 104]',200)
-    tick(r,2000)
+    local pcCount='SpawnCount[pc nogroup notid 1 radius 1000]'
+    value(pcCount,1);before=#mock.commands;tick(r,2000)
+    eq(r.monk.phase,'idle','hold new pulls while another player is nearby')
+    eq(r.monk.status,'Waiting: non-party player within 1000 units','display player proximity hold')
+    eq(#mock.commands,before,'no pull commands while someone is nearby')
+    value(pcCount,'NULL');tick(r,2000)
+    eq(r.monk.status,'Waiting for nearby player check','unavailable proximity check holds pull')
+    value(pcCount,0);tick(r,2000)
+    eq(r.monk.phase,'outbound','resume when the nearby player leaves')
+    value(pcCount,1);before=#mock.commands;tick(r)
+    eq(r.monk.phase,'returning','cancel outbound pull when a player arrives')
+    assert(not commandsSince(before,'/alt act 12345'),'no new tag after player arrives')
+    tick(r,2000);eq(r.monk.phase,'idle','return safely to camp')
+    value(pcCount,0);tick(r,2000)
     eq(r.monk.pullId,103,'shortest path wins even if another NPC is closer geographically')
     table.remove(candidates) -- subsequent scenarios do not include the lacerator
     eq(r.monk.phase,'outbound','begin pull')
@@ -240,6 +254,7 @@ return function(setup,mock,eq)
     value('Navigation.Active','FALSE')
     before=#mock.commands;tick(r,1000)
     eq(#mock.commands,before,'wait for mob instead of pulling or fighting remotely')
+    value(pcCount,1) -- a nearby PC must not interrupt an existing encounter
     -- Another NPC is in a sparse non-Auto-Hater slot with no personal
     -- aggro: don't wait for the distant pulled mob before fighting it.
     mob(108,'a goblin add',155,200,5,true);value('Spawn[id 108].PctHPs',70)
@@ -273,7 +288,8 @@ return function(setup,mock,eq)
     value('Me.AbilityReady[Flying Kick]','TRUE')
     before=#mock.commands;tick(r,2000)
     eq(r.monk.status,'Fighting extended target','fight subsequent camp target')
-    assert(commandsSince(before,'/squelch /attack on'),'attack next target')
+    assert(commandsSince(before,'/squelch /attack on'),'attack next target even with a nearby PC')
+    value(pcCount,0)
     eq(#mock.commands,before+1,'no custom combat abilities')
     tick(r)
     move(150,200,5)
@@ -431,6 +447,7 @@ return function(setup,mock,eq)
     -- Learned rank discovery and combat/recovery rotation. These examples
     -- include the exact ranks observed in Dantea's client combat log.
     mock.values={}
+    value('SpawnCount[pc nogroup notid 1 radius 1000]',0)
     move(100,200,5)
     value('Zone.ID',102);value('Me.State','STAND');value('Me.Invis','FALSE')
     value('Me.Standing','TRUE');value('Me.Combat','FALSE');value('Me.CombatState','ACTIVE')

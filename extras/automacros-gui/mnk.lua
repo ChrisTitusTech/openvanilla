@@ -286,6 +286,13 @@ local function groupReady(r)
             return false,'Waiting for healer mana'
         end
     end
+    -- Keep new pulls clear of other players. The native spawn filter
+    -- checks living PCs within 1000 units of the puller, excludes party
+    -- members, and excludes self even if the monk is solo.
+    local me=num('Me.ID')
+    local players=me>0 and tonumber(read('SpawnCount[pc nogroup notid '..me..' radius 1000]'))
+    if not players then return false,'Waiting for nearby player check' end
+    if players>0 then return false,'Waiting: non-party player within 1000 units' end
     return true
 end
 local function pullMethod()
