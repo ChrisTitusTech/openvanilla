@@ -3,6 +3,7 @@ local mq = require('mq')
 local shared = require('automacros.shared')
 local Obs = require('automacros.observer')
 local Coord = require('automacros.coordination')
+local Catalog = require('automacros.ability_catalog')
 local M = {events={{'pullfadecast','#1# begins casting Chokidai Fade.'},
     {'pullfadeescape','You escape from combat and evade your opponents.'},
     {'pullfadeend','The mystical power fades.'}}, binds={pullon='bind_pullon', pulloff='bind_pulloff',
@@ -572,9 +573,13 @@ local discFamilies={
     curse={"Curse of Eighteen Desires","Curse of Seventeen Facets","Curse of Sixteen Shadows","Curse of Fifteen Strikes","Curse of Fourteen Fists","Curse of the Thirteen Fingers"},
     fang={"Uncia's Fang","Zlexak's Fang","Hoshkar's Fang","Zalikor's Fang","Dragon Fang"},
     fists={"Wheel of Fists XII","Flurry of Fists","Buffeting of Fists","Barrage of Fists","Firestorm of Fists","Torrent of Fists","Eight-Step Pattern","Seven-Step Pattern","Six-Step Pattern","Whorl of Fists","Wheel of Fists","Clawstriker Flurry","Leopard Claw"},
-    phantom={"Phantom Fisticuffs","Phantom Pummeling","Phantom Partisan","Cloud of Fists"},
+    phantom={"Phantom Afterimage","Phantom Fisticuffs","Phantom Pummeling","Phantom Partisan","Cloud of Fists"},
     precision={"Lifewalker's Precision Strike","Fatewalker's Precision Strike","Bloodwalker's Precision Strike","Icewalker's Precision Strike","Firewalker's Precision Strike","Doomwalker's Precision Strike"},
     shuriken={"Vigorous Shuriken"},
+    sting=Catalog.names("mnk","ref_Sting"),
+    reflexes=Catalog.names("mnk","ref_Reflexes"),
+    counterforce=Catalog.names("mnk","ref_Counterforce"),
+    technique=Catalog.names("mnk","ref_Technique"),
     synergy={"Lifewalker's Synergy","Fatewalker's Synergy","Bloodwalker's Synergy","Icewalker's Synergy","Firewalker's Synergy","Doomwalker's Synergy","Shadewalker's Synergy","Veilwalker's Synergy","Dreamwalker's Synergy","Calanin's Synergy"},
     storm={"Eye of the Storm"},
     wu={"Fists of Wu"},
@@ -720,7 +725,7 @@ local function selfProtection(r,s,mode)
     if mode=='pull' or mode=='combat' or mode=='recovery' then
         if hp>0 and hp<=35 and use(kit.disc.death,{slot=true,defensive=true}) then return true end
         if hp>0 and hp<=65 then
-            for _,key in ipairs({'earth','shade','dodge'}) do
+            for _,key in ipairs({'counterforce','earth','shade','dodge','reflexes'}) do
                 if use(kit.disc[key],{slot=true,defensive=true}) then return true end
             end
         end
@@ -898,7 +903,7 @@ local function abilityTick(r,s,mode,hostile)
         if d('form') or (endu>=70 and aa("Ton Po's Stance",buff)) or
            d('heel',slot) or d('speed',slot) or d('iron',slot) or d('palm',slot) or
            aa('Spire of the Sensei',buff) or aa('Infusion of Thunder',buff) or
-           d('stance') or d('balance') or (endu<85 and aa("Swift Tails' Chant",buff)) then return true end
+           d('stance') or d('balance') or d('technique') or (endu<85 and aa("Swift Tails' Chant",buff)) then return true end
         -- Single-target version only, and only with Speed Focus. Do not
         -- break mez or pull extra nearby mobs with Destructive Force.
         if kit.disc.speed and read('Me.ActiveDisc.Name')==kit.disc.speed.name and aa('Focused Destructive Force',buff) then return true end
@@ -907,7 +912,7 @@ local function abilityTick(r,s,mode,hostile)
     -- Synergy and curse are valuable once per normal target; repeated
     -- expensive damage disciplines are reserved for hard engagements.
     if normalDisc('synergy',nil,true) or (targetHP>25 and (normalDisc('curse',nil,true) or aa('Two-Finger Wasp Touch'))) or
-       (hard and (d('fists') or d('phantom') or d('fang'))) or normalDisc('precision') or normalDisc('shuriken') or
+       (hard and (d('fists') or d('phantom') or d('fang') or d('sting'))) or normalDisc('precision') or normalDisc('shuriken') or
        (hp>=80 and targetHP>20 and aa('Five Point Palm')) then return true end
     if num('Me.AltAbility[Intimidation].Rank')>1 and skill('Intimidation') then return true end
     return skill('Flying Kick') or skill('Round Kick') or skill('Kick') or
@@ -1105,6 +1110,7 @@ end
 function M.classmainloop(r)
     local s=state(r);local t=now()
     suspendMelee(r,s)
+    Catalog.inventoryTick(r,'mnk')
     observeAbility(r,s,t)
     if yes('Me.Zoning') or (s.camp and s.camp.zone~=num('Zone.ID')) or yes('Me.Hovering') then
         invalidateCamp(r,s,'Zone or respawn changed; set a new camp')

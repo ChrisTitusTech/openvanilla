@@ -56,6 +56,7 @@ patch -p1 < "$overlay/selo-refresh.patch"
 patch --dry-run -p1 < "$overlay/monk-integration.patch"
 patch -p1 < "$overlay/monk-integration.patch"
 cp "$overlay/gui.lua" gui.lua
+cp "$overlay/ability_catalog.lua" "$overlay/ability_catalog_data.lua" "$overlay/aa_name_candidates.lua" .
 cp "$overlay/mnk.lua" mnk.lua
 cp "$overlay/coordination.lua" coordination.lua
 cp "$overlay/test_gui.lua" tests/test_gui.lua
@@ -444,6 +445,69 @@ patch -p1 < "$overlay/bard-psalm-endurance.patch"
 ```
 
 Run the offline Lua tests and restart the bard's AutoLua while idle.
+
+## Level 130 learned ability progression
+
+The four class macros use verified spell names and required levels from
+the installed client spell database. The reference [spell inventory](spell_inventory.tsv)
+contains 4,677 class spell records through level 130, including ranks and
+trigger/mercenary records. Those records are an inventory, not an instruction
+to cast every spell. The curated [role families](ability_catalog_data.lua)
+are cross-checked against the client and the RG Mercs Live class configs.
+Unused role families remain catalog-only; situational, pet, charm,
+area damage and indiscriminate mez spells are not automatically enabled.
+
+- Warrior: upgraded mitigation, AC/Field buff, hate, shield, aura and
+  endurance lines. The exact selected sustained-defense rank is published
+  for the monk's named-pull readiness gate.
+- Cleric: remedy, clutch, emergency, group, renewal, ward, HP, symbol, Vie,
+  Shining, aura and other existing heal/buff lines. Complementary heal
+  slots use distinct spells rather than different ranks of the same spell.
+  The temporary buff gem and enabled Promised/Divine slots are protected.
+- Bard: core songs, aura, crescendo, Psalm, mez and slow progressions.
+  The newer Psalm retains the endurance/hard-encounter gate.
+- Monk: learned disciplines, including max-era fists, synergy, phantom
+  pet, sting, defensive reflexes and Counterforce. New offensive cooldowns
+  remain restricted to the existing hard-fight/burn policies.
+
+The caster/bard selections query exact `Me.Book[spell]` entries, and
+warrior/monk use learned `Me.CombatAbility` disciplines. At a level change
+or every 60 seconds of safe downtime, warrior, cleric and bard reconsider
+their selected ranks; monk retains its idle rediscovery interval. A spell
+upgrade replaces its own memorized gem only after successful memorization.
+Bring Your Own Spells is respected, and an unlearned slot never causes a
+cast attempt. The asynchronous incremental inventory scan avoids delaying
+startup and pauses during combat. It catalogs learned book entries,
+disciplines, class skill unlocks and caps, and owned AA ranks/maximum
+ranks. The complete learned snapshot is written alongside the character's
+AutoLua log as `auto_LUA_<character>_abilities.tsv`.
+
+Apply after `bard-psalm-endurance.patch`, then copy the updated modules:
+
+```bash
+patch --dry-run -p1 < "$overlay/ability-catalog-level130.patch"
+patch -p1 < "$overlay/ability-catalog-level130.patch"
+cp "$overlay/ability_catalog.lua" "$overlay/ability_catalog_data.lua" "$overlay/aa_name_candidates.lua" .
+cp "$overlay/mnk.lua" mnk.lua
+cp "$overlay/test_catalog.lua" tests/test_catalog.lua
+cd ..
+luajit automacros/tests/test.lua
+```
+
+Reload all four AutoLua scripts when safe; the new warrior and monk
+named-readiness query must use the same version. No game-client rebuild is
+needed.
+
+To verify the generated inventory and curated entries against the local
+client files, run from the repository root:
+
+```bash
+python extras/automacros-gui/generate_inventory.py /path/to/spells_us.txt /path/to/dbstr_us.txt --check
+```
+
+Omit `--check` to regenerate the reference inventory and AA candidate
+dictionary. Expansion changes to active role families still require
+review of the client spell effects and the class rotation.
 
 ## Monk AutoLua
 

@@ -1,0 +1,1174 @@
+--- a/clr.lua
++++ b/clr.lua
+@@ -1,6 +1,7 @@
+ -- Generated from auto_CLR.mac; original class selections retained.
+ -- Native Lua functions, branches and loops with a shared MQ TLO adapter.
+ local Tank = require('automacros.tank')
++local Catalog = require('automacros.ability_catalog')
+ local M = {}
+ M.events = {}
+ M.binds = {}
+@@ -55,6 +56,7 @@
+     r:invoke(s, [=[tankchangecheck]=], [=[]=])
+     r:invoke(s, [=[configheal]=], [=[]=])
+     if Tank.priorityHeal(r, s) then return end
++    if Catalog.refresh(r,'clr') then return end
+     r:invoke(s, [=[extraheal]=], [=[]=])
+     if r:condition(s, [=[${Me.Song["Touch of the Divine"].ID}]=]) then
+         r:invoke(s, [=[dalogic]=], [=[]=])
+@@ -273,267 +275,75 @@
+ function M.setupspells(r, ...)
+     local s = r:frame({}, ...)
+     -- ---Ward Spell Slot 1 or Heal over time for low level
+-    if r:condition(s, [=[${Me.Level}>=107 && ${Me.Book[${Spell[Ward of Assurance].RankName}]}]=]) then
+-        r:assign(s, [=[wardspell ${Spell[Ward of Assurance].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=102 && ${Me.Book[${Spell[Ward of Surety].RankName}]}]=]) then
+-        r:assign(s, [=[wardspell ${Spell[Ward of Surety].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=97 && ${Me.Book[${Spell[Ward of Certitude].RankName}]}]=]) then
+-        r:assign(s, [=[wardspell ${Spell[Ward of Certitude].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=92 && ${Me.Book[${Spell[Zealous Elixir].RankName}]}]=]) then
+-        r:assign(s, [=[wardspell ${Spell[Zealous Elixir].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=87 && ${Me.Book[${Spell[Earnest Elixir].RankName}]}]=]) then
+-        r:assign(s, [=[wardspell ${Spell[Earnest Elixir].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=82 && ${Me.Book[${Spell[Devout Elixir].RankName}]}]=]) then
+-        r:assign(s, [=[wardspell ${Spell[Devout Elixir].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=77 && ${Me.Book[${Spell[Solemn Elixir].RankName}]}]=]) then
+-        r:assign(s, [=[wardspell ${Spell[Solemn Elixir].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=72 && ${Me.Book[${Spell[Sacred Elixir].RankName}]}]=]) then
+-        r:assign(s, [=[wardspell ${Spell[Sacred Elixir].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=67 && ${Me.Book[${Spell[Pious Elixir].RankName}]}]=]) then
+-        r:assign(s, [=[wardspell ${Spell[Pious Elixir].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=65 && ${Me.Book[${Spell[Holy Elixir].RankName}]}]=]) then
+-        r:assign(s, [=[wardspell ${Spell[Holy Elixir].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=62 && ${Me.Book[${Spell[Supernal Elixir].RankName}]}]=]) then
+-        r:assign(s, [=[wardspell ${Spell[Supernal Elixir].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=59 && ${Me.Book[${Spell[Celestial Elixir].RankName}]}]=]) then
+-        r:assign(s, [=[wardspell ${Spell[Celestial Elixir].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=44 && ${Me.Book[${Spell[Celestial Healing].RankName}]}]=]) then
+-        r:assign(s, [=[wardspell ${Spell[Celestial Healing].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=29 && ${Me.Book[${Spell[Celestial Health].RankName}]}]=]) then
+-        r:assign(s, [=[wardspell ${Spell[Celestial Health].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=19 && ${Me.Book[${Spell[Celestial Remedy].RankName}]}]=]) then
+-        r:assign(s, [=[wardspell ${Spell[Celestial Remedy].RankName}]=], false)
+-    end
++    Catalog.select(r,'clr','wardspell')
+     if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${wardspell}]}&&${Me.Book[${wardspell}]}&&${BringYourOwnSpells}!=1]=]) then
+-        r:invoke(s, [=[memspells]=], [=["${wardspell}" ${spellgem}]=])
++        Catalog.mem(r,'wardspell',r:get({},'spellgem'),'clr')
+     end
+     if r:condition(s, [=[${Me.Book[${wardspell}]}]=]) then
+         r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+     end
+     -- ---Remedy Slot 2 and 3
+-    if r:condition(s, [=[${Me.Level}>=106 && ${Me.Book[${Spell[Merciful Remedy].RankName}]}]=]) then
+-        r:assign(s, [=[remedyheal1 ${Spell[Merciful Remedy].RankName}]=], false)
+-        r:assign(s, [=[remedyheal2 ${Spell[Spiritual Remedy].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=101 && ${Me.Book[${Spell[Spiritual Remedy].RankName}]}]=]) then
+-        r:assign(s, [=[remedyheal1 ${Spell[Spiritual Remedy].RankName}]=], false)
+-        r:assign(s, [=[remedyheal2 ${Spell[Graceful Remedy].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=96 && ${Me.Book[${Spell[Graceful Remedy].RankName}]}]=]) then
+-        r:assign(s, [=[remedyheal1 ${Spell[Graceful Remedy].RankName}]=], false)
+-        r:assign(s, [=[remedyheal2 ${Spell[Faithful Remedy].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=91 && ${Me.Book[${Spell[Faithful Remedy].RankName}]}]=]) then
+-        r:assign(s, [=[remedyheal1 ${Spell[Faithful Remedy].RankName}]=], false)
+-        r:assign(s, [=[remedyheal2 ${Spell[Earnest Remedy].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=86 && ${Me.Book[${Spell[Earnest Remedy].RankName}]}]=]) then
+-        r:assign(s, [=[remedyheal1 ${Spell[Earnest Remedy].RankName}]=], false)
+-        r:assign(s, [=[remedyheal2 ${Spell[Devout Remedy].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=81 && ${Me.Book[${Spell[Devout Remedy].RankName}]}]=]) then
+-        r:assign(s, [=[remedyheal1 ${Spell[Devout Remedy].RankName}]=], false)
+-        r:assign(s, [=[remedyheal2 ${Spell[Solemn Remedy].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=76 && ${Me.Book[${Spell[Solemn Remedy].RankName}]}]=]) then
+-        r:assign(s, [=[remedyheal1 ${Spell[Complete Heal].RankName}]=], false)
+-        r:assign(s, [=[remedyheal2 ${Spell[Solemn Remedy].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=71 && ${Me.Book[${Spell[Sacred Remedy].RankName}]}]=]) then
+-        r:assign(s, [=[remedyheal1 ${Spell[Complete Heal].RankName}]=], false)
+-        r:assign(s, [=[remedyheal2 ${Spell[Sacred Remedy].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=66 && ${Me.Book[${Spell[Pious Remedy].RankName}]}]=]) then
+-        r:assign(s, [=[remedyheal1 ${Spell[Complete Heal].RankName}]=], false)
+-        r:assign(s, [=[remedyheal2 ${Spell[Pious Remedy].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=61 && ${Me.Book[${Spell[Supernal Remedy].RankName}]}]=]) then
+-        r:assign(s, [=[remedyheal1 ${Spell[Complete Heal].RankName}]=], false)
+-        r:assign(s, [=[remedyheal2 ${Spell[Supernal Remedy].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=59 && ${Me.Book[${Spell[Ethereal Remedy].RankName}]}]=]) then
+-        r:assign(s, [=[remedyheal1 ${Spell[Complete Heal].RankName}]=], false)
+-        r:assign(s, [=[remedyheal2 ${Spell[Solemn Remedy].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=51 && ${Me.Book[${Spell[Remedy].RankName}]}]=]) then
+-        r:assign(s, [=[remedyheal1 ${Spell[Complete Heal].RankName}]=], false)
+-        r:assign(s, [=[remedyheal2 ${Spell[Remedy].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=39 && ${Me.Book[${Spell[Complete Heal].RankName}]}]=]) then
+-        r:assign(s, [=[remedyheal1 ${Spell[Complete Heal].RankName}]=], false)
+-        r:assign(s, [=[remedyheal2 ${Spell[Superior Healing].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=30 && ${Me.Book[${Spell[Superior Healing].RankName}]}]=]) then
+-        r:assign(s, [=[remedyheal1 ${Spell[Superior Healing].RankName}]=], false)
+-        r:assign(s, [=[remedyheal2 ${Spell[Celestial Health].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=29 && ${Me.Book[${Spell[Celestial Health].RankName}]}]=]) then
+-        r:assign(s, [=[remedyheal1 ${Spell[Celestial Health].RankName}]=], false)
+-        r:assign(s, [=[remedyheal2 ${Spell[Greater Healing].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=20 && ${Me.Book[${Spell[Greater Healing].RankName}]}]=]) then
+-        r:assign(s, [=[remedyheal1 ${Spell[Greater Healing].RankName}]=], false)
+-        r:assign(s, [=[remedyheal2 ${Spell[Healing].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=10 && ${Me.Book[${Spell[Healing].RankName}]}]=]) then
+-        r:assign(s, [=[remedyheal1 ${Spell[Healing].RankName}]=], false)
+-        r:assign(s, [=[remedyheal2 ${Spell[Light Healing].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=4 && ${Me.Book[${Spell[Light Healing].RankName}]}]=]) then
+-        r:assign(s, [=[remedyheal1 ${Spell[Light Healing].RankName}]=], false)
+-        r:assign(s, [=[remedyheal2 ${Spell[Minor Healing].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=1 && ${Me.Book[${Spell[Minor Healing].RankName}]}]=]) then
+-        r:assign(s, [=[remedyheal1 ${Spell[Minor Healing].RankName}]=], false)
+-    end
++    Catalog.select(r,'clr','remedyheal1')
++    Catalog.select(r,'clr','remedyheal2')
+     if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${remedyheal1}]}&&${Me.Book[${remedyheal1}]}&&${BringYourOwnSpells}!=1]=]) then
+-        r:invoke(s, [=[memspells]=], [=["${remedyheal1}" ${spellgem}]=])
++        Catalog.mem(r,'remedyheal1',r:get({},'spellgem'),'clr')
+     end
+     if r:condition(s, [=[${Me.Book[${remedyheal1}]}]=]) then
+         r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+     end
+     if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${remedyheal2}]}&&${Me.Book[${remedyheal2}]}&&${BringYourOwnSpells}!=1]=]) then
+-        r:invoke(s, [=[memspells]=], [=["${remedyheal2}" ${spellgem}]=])
++        Catalog.mem(r,'remedyheal2',r:get({},'spellgem'),'clr')
+     end
+     if r:condition(s, [=[${Me.Book[${remedyheal2}]}]=]) then
+         r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+     end
+     -- ---Patch Heals Slot 4
+-    if r:condition(s, [=[${Me.Level}>=107 && ${Me.Book[${Spell[Sixteenth Serenity].RankName}]}]=]) then
+-        r:assign(s, [=[patchheal ${Spell[Undying Life].RankName}]=], false)
+-        r:assign(s, [=[patchheal2 ${Spell[Sixteenth Serenity].RankName}]=], false)
+-        r:assign(s, [=[patchhealpoint 44]=], false)
+-        r:assign(s, [=[patchheal2point 34]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=101 && ${Me.Book[${Spell[Undying Life].RankName}]}]=]) then
+-        r:assign(s, [=[patchheal ${Spell[Undying Life].RankName}]=], false)
+-        r:assign(s, [=[patchheal2 ${Spell[Fifteenth Emblem].RankName}]=], false)
+-        r:assign(s, [=[patchhealpoint 44]=], false)
+-        r:assign(s, [=[patchheal2point 34]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=97 && ${Me.Book[${Spell[Fifteenth Emblem].RankName}]}]=]) then
+-        r:assign(s, [=[patchheal ${Spell[Fifteenth Emblem].RankName}]=], false)
+-        r:assign(s, [=[patchhealpoint 34]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=92 && ${Me.Book[${Spell[Fourteenth Catalyst].RankName}]}]=]) then
+-        r:assign(s, [=[patchheal ${Spell[Fourteenth Catalyst].RankName}]=], false)
+-        r:assign(s, [=[patchhealpoint 34]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=87 && ${Me.Book[${Spell[Thirteenth Salve].RankName}]}]=]) then
+-        r:assign(s, [=[patchheal ${Spell[Thirteenth Salve].RankName}]=], false)
+-        r:assign(s, [=[patchhealpoint 34]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=82 && ${Me.Book[${Spell[Twelfth Night].RankName}]}]=]) then
+-        r:assign(s, [=[patchheal ${Spell[Twelfth Night].RankName}]=], false)
+-        r:assign(s, [=[patchhealpoint 34]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=77 && ${Me.Book[${Spell[Eleventh-Hour].RankName}]}]=]) then
+-        r:assign(s, [=[patchheal ${Spell[Eleventh-Hour].RankName}]=], false)
+-        r:assign(s, [=[patchhealpoint 34]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=73 && ${Me.Book[${Spell[Sacred Light].RankName}]}]=]) then
+-        r:assign(s, [=[patchheal ${Spell[Sacred Light].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=70 && ${Me.Book[${Spell[Ancient Hallowed Light].RankName}]}]=]) then
+-        r:assign(s, [=[patchheal ${Spell[Ancient Hallowed Light].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=68 && ${Me.Book[${Spell[Pious Light].RankName}]}]=]) then
+-        r:assign(s, [=[patchheal ${Spell[Pious Light].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=65 && ${Me.Book[${Spell[Holy Light].RankName}]}]=]) then
+-        r:assign(s, [=[patchheal ${Spell[Holy Light].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=63 && ${Me.Book[${Spell[Supernal Light].RankName}]}]=]) then
+-        r:assign(s, [=[patchheal ${Spell[Supernal Light].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=58 && ${Me.Book[${Spell[Ethereal Light].RankName}]}]=]) then
+-        r:assign(s, [=[patchheal ${Spell[Ethereal Light].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=53 && ${Me.Book[${Spell[Divine Light].RankName}]}]=]) then
+-        r:assign(s, [=[patchheal ${Spell[Divine Light].RankName}]=], false)
++    Catalog.select(r,'clr','patchheal')
++    Catalog.select(r,'clr','patchheal2')
++    if r:get({},'patchheal2')~='NULL' then
++        r:set({},'patchhealpoint',44);r:set({},'patchheal2point',34)
+     end
+     if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${patchheal}]}&&${Me.Book[${patchheal}]}&&${BringYourOwnSpells}!=1]=]) then
+-        r:invoke(s, [=[memspells]=], [=["${patchheal}" ${spellgem}]=])
++        Catalog.mem(r,'patchheal',r:get({},'spellgem'),'clr')
+     end
+     if r:condition(s, [=[${Me.Book[${patchheal}]}]=]) then
+         r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+     end
+     if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${patchheal2}]}&&${Me.Book[${patchheal2}]}&&${BringYourOwnSpells}!=1]=]) then
+-        r:invoke(s, [=[memspells]=], [=["${patchheal2}" ${spellgem}]=])
++        Catalog.mem(r,'patchheal2',r:get({},'spellgem'),'clr')
+     end
+     if r:condition(s, [=[${Me.Book[${patchheal2}]}]=]) then
+         r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+     end
+     -- ---Group Heals Slot 5
+-    if r:condition(s, [=[${Me.Level}>=110 && ${Me.Book[${Spell[Word of Greater Restoration].RankName}]}]=]) then
+-        r:assign(s, [=[groupheal ${Spell[Word of Greater Restoration].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=105 && ${Me.Book[${Spell[Word of Greater Reformation].RankName}]}]=]) then
+-        r:assign(s, [=[groupheal ${Spell[Word of Greater Reformation].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=100 && ${Me.Book[${Spell[Word of Reformation].RankName}]}]=]) then
+-        r:assign(s, [=[groupheal ${Spell[Word of Reformation].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=95 && ${Me.Book[${Spell[Word of Rehabilitation].RankName}]}]=]) then
+-        r:assign(s, [=[groupheal ${Spell[Word of Rehabilitation].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=90 && ${Me.Book[${Spell[Word of Resurgence].RankName}]}]=]) then
+-        r:assign(s, [=[groupheal ${Spell[Word of Resurgence].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=85 && ${Me.Book[${Spell[Word of Recovery].RankName}]}]=]) then
+-        r:assign(s, [=[groupheal ${Spell[Word of Recovery].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=80 && ${Me.Book[${Spell[Word of Vivacity].RankName}]}]=]) then
+-        r:assign(s, [=[groupheal ${Spell[Word of Vivacity].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=69 && ${Me.Book[${Spell[Word of Vivification].RankName}]}]=]) then
+-        r:assign(s, [=[groupheal ${Spell[Word of Vivification].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=64 && ${Me.Book[${Spell[Word of Replenishment].RankName}]}]=]) then
+-        r:assign(s, [=[groupheal ${Spell[Word of Replenishment].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=60 && ${Me.Book[${Spell[Word of Redemption].RankName}]}]=]) then
+-        r:assign(s, [=[groupheal ${Spell[Word of Redemption].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=57 && ${Me.Book[${Spell[Word of Restoration].RankName}]}]=]) then
+-        r:assign(s, [=[groupheal ${Spell[Word of Restoration].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=52 && ${Me.Book[${Spell[Word of Vigor].RankName}]}]=]) then
+-        r:assign(s, [=[groupheal ${Spell[Word of Vigor].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=45 && ${Me.Book[${Spell[Word of Healing].RankName}]}]=]) then
+-        r:assign(s, [=[groupheal ${Spell[Word of Healing].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=30 && ${Me.Book[${Spell[Word of Health].RankName}]}]=]) then
+-        r:assign(s, [=[groupheal ${Spell[Word of Health].RankName}]=], false)
+-    end
++    Catalog.select(r,'clr','groupheal')
+     if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${groupheal}]}&&${Me.Book[${groupheal}]}&&${BringYourOwnSpells}!=1]=]) then
+-        r:invoke(s, [=[memspells]=], [=["${groupheal}" ${spellgem}]=])
++        Catalog.mem(r,'groupheal',r:get({},'spellgem'),'clr')
+     end
+     if r:condition(s, [=[${Me.Book[${groupheal}]}]=]) then
+         r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+     end
+     -- ---Group Fast Heal 103+ Only
+-    if r:condition(s, [=[${Me.Level}>=108 && ${Me.Book[${Spell[Syllable of Mending].RankName}]}]=]) then
+-        r:assign(s, [=[groupfastheal ${Spell[Syllable of Mending].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=103 && ${Me.Book[${Spell[Syllable of Convalescence].RankName}]}]=]) then
+-        r:assign(s, [=[groupfastheal ${Spell[Syllable of Convalescence].RankName}]=], false)
+-    end
++    Catalog.select(r,'clr','groupfastheal')
+     if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${groupfastheal}]}&&${Me.Book[${groupfastheal}]}&&${BringYourOwnSpells}!=1]=]) then
+-        r:invoke(s, [=[memspells]=], [=["${groupfastheal}" ${spellgem}]=])
++        Catalog.mem(r,'groupfastheal',r:get({},'spellgem'),'clr')
+     end
+     if r:condition(s, [=[${Me.Book[${groupfastheal}]}]=]) then
+         r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+     end
+     -- ---Yaulp Setup Pre-91 AA
+-    if r:condition(s, [=[${Me.Level}>=91]=]) then
+-        if r:condition(s, [=[!${Me.AltAbility[489]}]=]) then
+-            r:command(s, [=[/echo BUY YAULP AA YOU CHEAP BASTARD!]=])
+-        end
+-    elseif r:condition(s, [=[${Me.Level}>=86 && ${Me.Book[${Spell[Yaulp XI].RankName}]}]=]) then
+-        r:assign(s, [=[yaulpspell ${Spell[Yaulp XI].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=81 && ${Me.Book[${Spell[Yaulp X].RankName}]}]=]) then
+-        r:assign(s, [=[yaulpspell ${Spell[Yaulp X].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=76 && ${Me.Book[${Spell[Yaulp IX].RankName}]}]=]) then
+-        r:assign(s, [=[yaulpspell ${Spell[Yaulp IX].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=71 && ${Me.Book[${Spell[Yaulp VIII].RankName}]}]=]) then
+-        r:assign(s, [=[yaulpspell ${Spell[Yaulp VIII].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=69 && ${Me.Book[${Spell[Yaulp VII].RankName}]}]=]) then
+-        r:assign(s, [=[yaulpspell ${Spell[Yaulp VII].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=65 && ${Me.Book[${Spell[Yaulp VI].RankName}]}]=]) then
+-        r:assign(s, [=[yaulpspell ${Spell[Yaulp VI].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=56 && ${Me.Book[${Spell[Yaulp V].RankName}]}]=]) then
+-        r:assign(s, [=[yaulpspell ${Spell[Yaulp V].RankName}]=], false)
+-    end
++    Catalog.select(r,'clr','yaulpspell')
+     if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${yaulpspell}]}&&${Me.Book[${yaulpspell}]}&&${BringYourOwnSpells}!=1]=]) then
+-        r:invoke(s, [=[memspells]=], [=["${yaulpspell}" ${spellgem}]=])
++        Catalog.mem(r,'yaulpspell',r:get({},'spellgem'),'clr')
+     end
+     if r:condition(s, [=[${Me.Book[${yaulpspell}]}]=]) then
+         r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+     end
+     -- ---Renewal Big Heal Lines
+-    if r:condition(s, [=[${Me.Level}>=110 && ${Me.Book[${Spell[Furial Renewal].RankName}]}]=]) then
+-        r:assign(s, [=[bigheal1 ${Spell[Furial Renewal].RankName}]=], false)
+-        r:assign(s, [=[bigheal2 ${Spell[Fervid Renewal].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=105 && ${Me.Book[${Spell[Fervid Renewal].RankName}]}]=]) then
+-        r:assign(s, [=[bigheal1 ${Spell[Fervid Renewal].RankName}]=], false)
+-        r:assign(s, [=[bigheal2 ${Spell[Fraught Renewal].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=100 && ${Me.Book[${Spell[Fraught Renewal].RankName}]}]=]) then
+-        r:assign(s, [=[bigheal1 ${Spell[Fraught Renewal].RankName}]=], false)
+-        r:assign(s, [=[bigheal2 ${Spell[Fervent Renewal].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=95 && ${Me.Book[${Spell[Fervent Renewal].RankName}]}]=]) then
+-        r:assign(s, [=[bigheal1 ${Spell[Fervent Renewal].RankName}]=], false)
+-        r:assign(s, [=[bigheal2 ${Spell[Frenzied Renewal].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=90 && ${Me.Book[${Spell[Frenzied Renewal].RankName}]}]=]) then
+-        r:assign(s, [=[bigheal1 ${Spell[Frenzied Renewal].RankName}]=], false)
+-        r:assign(s, [=[bigheal2 ${Spell[Frenetic Renewal].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=85 && ${Me.Book[${Spell[Frenetic Renewal].RankName}]}]=]) then
+-        r:assign(s, [=[bigheal1 ${Spell[Frenetic Renewal].RankName}]=], false)
+-        r:assign(s, [=[bigheal2 ${Spell[Frantic Renewal].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=80 && ${Me.Book[${Spell[Frantic Renewal].RankName}]}]=]) then
+-        r:assign(s, [=[bigheal1 ${Spell[Frantic Renewal].RankName}]=], false)
+-        r:assign(s, [=[bigheal2 ${Spell[Desperate Renewal].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=70 && ${Me.Book[${Spell[Desperate Renewal].RankName}]}]=]) then
+-        r:assign(s, [=[bigheal1 ${Spell[Desperate Renewal].RankName}]=], false)
+-    end
++    Catalog.select(r,'clr','bigheal1')
++    Catalog.select(r,'clr','bigheal2')
+     if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${bigheal1}]}&&${Me.Book[${bigheal1}]}&&${BringYourOwnSpells}!=1]=]) then
+-        r:invoke(s, [=[memspells]=], [=["${bigheal1}" ${spellgem}]=])
++        Catalog.mem(r,'bigheal1',r:get({},'spellgem'),'clr')
+     end
+     if r:condition(s, [=[${Me.Book[${bigheal1}]}]=]) then
+         r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+@@ -541,26 +351,10 @@
+     -- /if (!${Me.Gem[${spellgem}].Name.Equal[${bigheal2}]}&&${Me.Book[${bigheal2}]}&&${BringYourOwnSpells}!=1) /call MemSpells "${bigheal2}" ${spellgem}
+     -- /if (${Me.Book[${bigheal2}]}) /varcalc spellgem ${spellgem}+1
+     -- ---Heal Tank and Nuke Tanks Target
+-    if r:condition(s, [=[${Me.Level}>=108 && ${Me.Book[${Spell[Merciful Intervention].RankName}]}]=]) then
+-        r:assign(s, [=[healnuke1 ${Spell[Merciful Intervention].RankName}]=], false)
+-        r:assign(s, [=[healnuke2 ${Spell[Mystical Intervention].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=103 && ${Me.Book[${Spell[Mystical Intervention].RankName}]}]=]) then
+-        r:assign(s, [=[healnuke1 ${Spell[Mystical Intervention].RankName}]=], false)
+-        r:assign(s, [=[healnuke2 ${Spell[Virtuous Intervention].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=98 && ${Me.Book[${Spell[Virtuous Intervention].RankName}]}]=]) then
+-        r:assign(s, [=[healnuke1 ${Spell[Virtuous Intervention].RankName}]=], false)
+-        r:assign(s, [=[healnuke2 ${Spell[Elysian Intervention].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=93 && ${Me.Book[${Spell[Elysian Intervention].RankName}]}]=]) then
+-        r:assign(s, [=[healnuke1 ${Spell[Elysian Intervention].RankName}]=], false)
+-        r:assign(s, [=[healnuke2 ${Spell[Celestial Intervention].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=88 && ${Me.Book[${Spell[Celestial Intervention].RankName}]}]=]) then
+-        r:assign(s, [=[healnuke1 ${Spell[Celestial Intervention].RankName}]=], false)
+-        r:assign(s, [=[healnuke2 ${Spell[Holy Intervention].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=83 && ${Me.Book[${Spell[Holy Intervention].RankName}]}]=]) then
+-        r:assign(s, [=[healnuke1 ${Spell[Holy Intervention].RankName}]=], false)
+-    end
++    Catalog.select(r,'clr','healnuke1')
++    Catalog.select(r,'clr','healnuke2')
+     if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${healnuke1}]}&&${Me.Book[${healnuke1}]}&&${BringYourOwnSpells}!=1]=]) then
+-        r:invoke(s, [=[memspells]=], [=["${healnuke1}" ${spellgem}]=])
++        Catalog.mem(r,'healnuke1',r:get({},'spellgem'),'clr')
+     end
+     if r:condition(s, [=[${Me.Book[${healnuke1}]}]=]) then
+         r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+@@ -568,315 +362,45 @@
+     -- /if (!${Me.Gem[${spellgem}].Name.Equal[${healnuke2}]}&&${Me.Book[${healnuke2}]}&&${BringYourOwnSpells}!=1) /call MemSpells "${healnuke2}" ${spellgem}
+     -- /if (${Me.Book[${healnuke2}]}) /varcalc spellgem ${spellgem}+1
+     -- ---Nuke Target and Heal Tank - DISABLED Auto mem
+-    if r:condition(s, [=[${Me.Level}>=110 && ${Me.Book[${Spell[Merciful Contravention].RankName}]}]=]) then
+-        r:assign(s, [=[nukeheal1 ${Spell[Merciful Contravention].RankName}]=], false)
+-        r:assign(s, [=[nukeheal2 ${Spell[Ardent Contravention].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=105 && ${Me.Book[${Spell[Ardent Contravention].RankName}]}]=]) then
+-        r:assign(s, [=[nukeheal1 ${Spell[Ardent Contravention].RankName}]=], false)
+-        r:assign(s, [=[nukeheal2 ${Spell[Virtuous Contravention].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=100 && ${Me.Book[${Spell[Virtuous Contravention].RankName}]}]=]) then
+-        r:assign(s, [=[nukeheal1 ${Spell[Virtuous Contravention].RankName}]=], false)
+-        r:assign(s, [=[nukeheal2 ${Spell[Elysian Contravention].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=95 && ${Me.Book[${Spell[Elysian Contravention].RankName}]}]=]) then
+-        r:assign(s, [=[nukeheal1 ${Spell[Elysian Contravention].RankName}]=], false)
+-        r:assign(s, [=[nukeheal2 ${Spell[Celestial Contravention].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=90 && ${Me.Book[${Spell[Celestial Contravention].RankName}]}]=]) then
+-        r:assign(s, [=[nukeheal1 ${Spell[Celestial Contravention].RankName}]=], false)
+-        r:assign(s, [=[nukeheal2 ${Spell[Holy Contravention].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=85 && ${Me.Book[${Spell[Holy Contravention].RankName}]}]=]) then
+-        r:assign(s, [=[nukeheal1 ${Spell[Holy Contravention].RankName}]=], false)
+-    end
++    Catalog.select(r,'clr','nukeheal1')
++    Catalog.select(r,'clr','nukeheal2')
+     -- /if (!${Me.Gem[${spellgem}].Name.Equal[${nukeheal1}]}&&${Me.Book[${nukeheal1}]}&&${BringYourOwnSpells}!=1) /call MemSpells "${nukeheal1}" ${spellgem}
+     -- /if (${Me.Book[${nukeheal1}]}) /varcalc spellgem ${spellgem}+1
+     -- /if (!${Me.Gem[${spellgem}].Name.Equal[${nukeheal2}]}&&${Me.Book[${nukeheal2}]}&&${BringYourOwnSpells}!=1) /call MemSpells "${nukeheal2}" ${spellgem}
+     -- /if (${Me.Book[${nukeheal2}]}) /varcalc spellgem ${spellgem}+1
+     -- ---Stun Nukes - DISABLED Auto mem
+-    if r:condition(s, [=[${Me.Level}>=106 && ${Me.Book[${Spell[Awestrike].RankName}]}]=]) then
+-        r:assign(s, [=[stunnuke ${Spell[Awestrike].RankName}]=], false)
+-        r:assign(s, [=[StunLevel 110]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=101 && ${Me.Book[${Spell[Awecrush].RankName}]}]=]) then
+-        r:assign(s, [=[stunnuke ${Spell[Awecrush].RankName}]=], false)
+-        r:assign(s, [=[StunLevel 105]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=96 && ${Me.Book[${Spell[Aweclash].RankName}]}]=]) then
+-        r:assign(s, [=[stunnuke ${Spell[Aweclash].RankName}]=], false)
+-        r:assign(s, [=[StunLevel 100]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=91 && ${Me.Book[${Spell[Aweburst].RankName}]}]=]) then
+-        r:assign(s, [=[stunnuke ${Spell[Aweburst].RankName}]=], false)
+-        r:assign(s, [=[StunLevel 95]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=86 && ${Me.Book[${Spell[Awecrash].RankName}]}]=]) then
+-        r:assign(s, [=[stunnuke ${Spell[Awecrash].RankName}]=], false)
+-        r:assign(s, [=[StunLevel 90]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=81 && ${Me.Book[${Spell[Aweshake].RankName}]}]=]) then
+-        r:assign(s, [=[stunnuke ${Spell[Aweshake].RankName}]=], false)
+-        r:assign(s, [=[StunLevel 85]=], false)
+-    end
++    Catalog.select(r,'clr','stunnuke')
+     -- /if (!${Me.Gem[${spellgem}].Name.Equal[${stunnuke}]}&&${Me.Book[${stunnuke}]}&&${BringYourOwnSpells}!=1) /call MemSpells "${stunnuke}" ${spellgem}
+     -- /if (${Me.Book[${stunnuke}]}) /varcalc spellgem ${spellgem}+1
+     -- ---Promised Heals
+-    if r:condition(s, [=[${Me.Level}>=108 && ${Me.Book[${Spell[Promised Remedy].RankName}]}]=]) then
+-        r:assign(s, [=[promheal ${Spell[Promised Remedy].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=103 && ${Me.Book[${Spell[Promised Rehabilitation].RankName}]}]=]) then
+-        r:assign(s, [=[promheal ${Spell[Promised Rehabilitation].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=98 && ${Me.Book[${Spell[Promised Reformation].RankName}]}]=]) then
+-        r:assign(s, [=[promheal ${Spell[Promised Reformation].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=93 && ${Me.Book[${Spell[Promised Restitution].RankName}]}]=]) then
+-        r:assign(s, [=[promheal ${Spell[Promised Restitution].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=88 && ${Me.Book[${Spell[Promised Resurgence].RankName}]}]=]) then
+-        r:assign(s, [=[promheal ${Spell[Promised Resurgence].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=83 && ${Me.Book[${Spell[Promised Recuperation].RankName}]}]=]) then
+-        r:assign(s, [=[promheal ${Spell[Promised Recuperation].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=78 && ${Me.Book[${Spell[Promised Restoration].RankName}]}]=]) then
+-        r:assign(s, [=[promheal ${Spell[Promised Restoration].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=73 && ${Me.Book[${Spell[Promised Renewal].RankName}]}]=]) then
+-        r:assign(s, [=[promheal ${Spell[Promised Renewal].RankName}]=], false)
+-    end
++    Catalog.select(r,'clr','promheal')
+     if r:condition(s, [=[${DivineBuffOn}==1]=]) then
+         r:assign(s, [=[promgem ${spellslots}-1]=], true)
+     else
+         r:assign(s, [=[promgem ${spellslots}]=], false)
+     end
+     -- --Group Buff All Levels starts at 45
+-    if r:condition(s, [=[${Me.Level}>=110 && ${Me.Book[${Spell[Unified Hand of Assurance].RankName}]}]=]) then
+-        r:assign(s, [=[GroupHPBuff ${Spell[Unified Hand of Assurance].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=105 && ${Me.Book[${Spell[Unified Hand of Surety].RankName}]}]=]) then
+-        r:assign(s, [=[GroupHPBuff ${Spell[Unified Hand of Surety].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=100 && ${Me.Book[${Spell[Unified Hand of Certitude].RankName}]}]=]) then
+-        r:assign(s, [=[GroupHPBuff ${Spell[Unified Hand of Certitude].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=95 && ${Me.Book[${Spell[Unified Hand of Credence].RankName}]}]=]) then
+-        r:assign(s, [=[GroupHPBuff ${Spell[Unified Hand of Credence].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=90 && ${Me.Book[${Spell[Hand of Reliance].RankName}]}]=]) then
+-        r:assign(s, [=[GroupHPBuff ${Spell[Hand of Reliance].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=85 && ${Me.Book[${Spell[Hand of Gallantry].RankName}]}]=]) then
+-        r:assign(s, [=[GroupHPBuff ${Spell[Hand of Gallantry].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=80 && ${Me.Book[${Spell[Hand of Temerity].RankName}]}]=]) then
+-        r:assign(s, [=[GroupHPBuff ${Spell[Hand of Temerity].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=75 && ${Me.Book[${Spell[Hand of Tenacity].RankName}]}]=]) then
+-        r:assign(s, [=[GroupHPBuff ${Spell[Hand of Tenacity].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=70 && ${Me.Book[${Spell[Hand of Conviction].RankName}]}]=]) then
+-        r:assign(s, [=[GroupHPBuff ${Spell[Hand of Conviction].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=65 && ${Me.Book[${Spell[Hand of Virtue].RankName}]}]=]) then
+-        r:assign(s, [=[GroupHPBuff ${Spell[Hand of Virtue].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=60 && ${Me.Book[${Spell[Blessing of Aegolism].RankName}]}]=]) then
+-        r:assign(s, [=[GroupHPBuff ${Spell[Blessing of Aegolism].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=52 && ${Me.Book[${Spell[Heroic Bond].RankName}]} && !${Me.Book[${Spell[Blessing of Temperance].RankName}]}]=]) then
+-        r:assign(s, [=[GroupHPBuff ${Spell[Heroic Bond].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=45 && ${Me.Book[${Spell[Blessing of Temperance].RankName}]}]=]) then
+-        r:assign(s, [=[GroupHPBuff ${Spell[Blessing of Temperance].RankName}]=], false)
+-    end
++    Catalog.select(r,'clr','GroupHPBuff')
+     -- --Self Buff for Mana Regen and armor
+-    if r:condition(s, [=[${Me.Level}>=110 && ${Me.Book[${Spell[Armor of the Merciful].RankName}]}]=]) then
+-        r:assign(s, [=[SelfBuff ${Spell[Armor of the Merciful].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=105 && ${Me.Book[${Spell[Armor of the Ardent].RankName}]}]=]) then
+-        r:assign(s, [=[SelfBuff ${Spell[Armor of the Ardent].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=100 && ${Me.Book[${Spell[Armor of the Reverent].RankName}]}]=]) then
+-        r:assign(s, [=[SelfBuff ${Spell[Armor of the Reverent].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=95 && ${Me.Book[${Spell[Armor of the Zealous].RankName}]}]=]) then
+-        r:assign(s, [=[SelfBuff ${Spell[Armor of the Zealous].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=90 && ${Me.Book[${Spell[Armor of the Earnest].RankName}]}]=]) then
+-        r:assign(s, [=[SelfBuff ${Spell[Armor of the Earnest].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=85 && ${Me.Book[${Spell[Armor of the Devout].RankName}]}]=]) then
+-        r:assign(s, [=[SelfBuff ${Spell[Armor of the Devout].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=80 && ${Me.Book[${Spell[Armor of the Solemn].RankName}]}]=]) then
+-        r:assign(s, [=[SelfBuff ${Spell[Armor of the Solemn].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=75 && ${Me.Book[${Spell[Armor of the Sacred].RankName}]}]=]) then
+-        r:assign(s, [=[SelfBuff ${Spell[Armor of the Sacred].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=70 && ${Me.Book[${Spell[Armor of the Pious].RankName}]}]=]) then
+-        r:assign(s, [=[SelfBuff ${Spell[Armor of the Pious].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=65 && ${Me.Book[${Spell[Armor of the Zealot].RankName}]}]=]) then
+-        r:assign(s, [=[SelfBuff ${Spell[Armor of the Zealot].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=60 && ${Me.Book[${Spell[Ancient High Priest's Bulwark].RankName}]}]=]) then
+-        r:assign(s, [=[SelfBuff ${Spell[Ancient High Priest's Bulwark].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=58 && ${Me.Book[${Spell[Blessed Armor of the Risen].RankName}]}]=]) then
+-        r:assign(s, [=[SelfBuff ${Spell[Blessed Armor of the Risen].RankName}]=], false)
+-    end
++    Catalog.select(r,'clr','SelfBuff')
+     -- --Tank Buff Traditionally Shining Series of Buffs
+-    if r:condition(s, [=[${Me.Level}>=109 && ${Me.Book[${Spell[Shining Fortress].RankName}]}]=]) then
+-        r:assign(s, [=[TankBuff ${Spell[Shining Fortress].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=104 && ${Me.Book[${Spell[Shining Bulwark].RankName}]}]=]) then
+-        r:assign(s, [=[TankBuff ${Spell[Shining Bulwark].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=99 && ${Me.Book[${Spell[Shining Bastion].RankName}]}]=]) then
+-        r:assign(s, [=[TankBuff ${Spell[Shining Bastion].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=94 && ${Me.Book[${Spell[Shining Armor].RankName}]}]=]) then
+-        r:assign(s, [=[TankBuff ${Spell[Shining Armor].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=89 && ${Me.Book[${Spell[Shining Rampart].RankName}]}]=]) then
+-        r:assign(s, [=[TankBuff ${Spell[Shining Rampart].RankName}]=], false)
+-    end
++    Catalog.select(r,'clr','TankBuff')
+     r:assign(s, [=[TankBuffMatch Shining Defense]=], false)
+     -- --Group Vie Buff
+-    if r:condition(s, [=[${Me.Book[${Spell[Rallied Greater Guard of Vie].RankName}]}]=]) then
+-        r:assign(s, [=[GroupVieBuff ${Spell[Rallied Greater Guard of Vie].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Book[${Spell[Rallied Greater Ward of Vie].RankName}]}]=]) then
+-        r:assign(s, [=[GroupVieBuff ${Spell[Rallied Greater Ward of Vie].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Book[${Spell[Rallied Bastion of Vie].RankName}]}]=]) then
+-        r:assign(s, [=[GroupVieBuff ${Spell[Rallied Bastion of Vie].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Book[${Spell[Rallied Armor of Vie].RankName}]}]=]) then
+-        r:assign(s, [=[GroupVieBuff ${Spell[Rallied Armor of Vie].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Book[${Spell[Rallied Rampart of Vie].RankName}]}]=]) then
+-        r:assign(s, [=[GroupVieBuff ${Spell[Rallied Rampart of Vie].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Book[${Spell[Rallied Palladium of Vie].RankName}]}]=]) then
+-        r:assign(s, [=[GroupVieBuff ${Spell[Rallied Palladium of Vie].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Book[${Spell[Rallied Shield of Vie].RankName}]}]=]) then
+-        r:assign(s, [=[GroupVieBuff ${Spell[Rallied Shield of Vie].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Book[${Spell[Rallied Aegis of Vie].RankName}]}]=]) then
+-        r:assign(s, [=[GroupVieBuff ${Spell[Rallied Aegis of Vie].RankName}]=], false)
+-    end
++    Catalog.select(r,'clr','GroupVieBuff')
+     -- --Aura Buffs
+-    if r:condition(s, [=[${Me.Level}>=100 && ${Me.Book[${Spell[Aura of the Reverent].RankName}]}]=]) then
+-        r:assign(s, [=[aurabuff1 ${Spell[Aura of the Reverent].RankName}]=], false)
+-        r:assign(s, [=[cleanaura1 Reverent Aura]=], false)
+-        if r:condition(s, [=[${Me.Book[${Spell[Aura of Divinity].RankName}]}&&${Me.AltAbility[Spirit Mastery].ID}]=]) then
+-            r:assign(s, [=[aurabuff2 ${Spell[Aura of Divinity].RankName}]=], false)
+-            r:assign(s, [=[cleanaura2 Aura of Divinity]=], false)
+-        elseif r:condition(s, [=[${Me.Book[${Spell[Circle of Divinity].RankName}]}&&${Me.AltAbility[Spirit Mastery].ID}]=]) then
+-            r:assign(s, [=[aurabuff2 ${Spell[Circle of Divinity].RankName}]=], false)
+-            r:assign(s, [=[cleanaura2 Circle of Divinity]=], false)
+-        end
+-    elseif r:condition(s, [=[${Me.Level}>=80 && ${Me.Book[${Spell[Circle of Divinity].RankName}]}]=]) then
+-        r:assign(s, [=[aurabuff1 ${Spell[Circle of Divinity].RankName}]=], false)
+-        r:assign(s, [=[cleanaura1 Circle of Divinity]=], false)
+-        if r:condition(s, [=[${Me.Book[${Spell[Aura of the Pious].RankName}]}&&${Me.AltAbility[Spirit Mastery].ID}]=]) then
+-            r:assign(s, [=[aurabuff2 ${Spell[Aura of the Pious].RankName}]=], false)
+-            r:assign(s, [=[cleanaura2 Aura of the Pious]=], false)
+-        end
+-    elseif r:condition(s, [=[${Me.Level}>=70 && ${Me.Book[${Spell[Aura of the Pious].RankName}]}]=]) then
+-        r:assign(s, [=[aurabuff1 ${Spell[Aura of the Pious].RankName}]=], false)
+-        r:assign(s, [=[cleanaura1 Aura of the Pious]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=55 && ${Me.Book[${Spell[Aura of the Zealot].RankName}]}]=]) then
+-        r:assign(s, [=[aurabuff1 ${Spell[Aura of the Zealot].RankName}]=], false)
+-        r:assign(s, [=[cleanaura1 Aura of the Zealot]=], false)
+-    end
++    Catalog.select(r,'clr','aurabuff1')
++    Catalog.select(r,'clr','aurabuff2')
+     -- --Divine Buffs REQUIRES extra spell slot because of the 90s recast
+-    if r:condition(s, [=[${Me.Level}>=107 && ${Me.Book[${Spell[Divine Imposition].RankName}]}]=]) then
+-        r:assign(s, [=[DivineBuff ${Spell[Divine Imposition].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=102 && ${Me.Book[${Spell[Divine Indemnification].RankName}]}]=]) then
+-        r:assign(s, [=[DivineBuff ${Spell[Divine Indemnification].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=97 && ${Me.Book[${Spell[Divine Interposition].RankName}]}]=]) then
+-        r:assign(s, [=[DivineBuff ${Spell[Divine Interposition].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=92 && ${Me.Book[${Spell[Divine Invocation].RankName}]}]=]) then
+-        r:assign(s, [=[DivineBuff ${Spell[Divine Invocation].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=87 && ${Me.Book[${Spell[Divine Intercession].RankName}]}]=]) then
+-        r:assign(s, [=[DivineBuff ${Spell[Divine Intercession].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=60 && ${Me.Book[${Spell[Divine Intervention].RankName}]}]=]) then
+-        r:assign(s, [=[DivineBuff ${Spell[Divine Intervention].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=51 && ${Me.Book[${Spell[Death Pact].RankName}]}]=]) then
+-        r:assign(s, [=[DivineBuff ${Spell[Death Pact].RankName}]=], false)
+-    end
++    Catalog.select(r,'clr','DivineBuff')
+     -- --Reverse Damage Shield
+-    if r:condition(s, [=[${Me.Level}>=109 && ${Me.Book[${Spell[Mark of Shandral].RankName}]}]=]) then
+-        r:assign(s, [=[ReverseDS ${Spell[Mark of Shandral].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=104 && ${Me.Book[${Spell[Mark of the Vicarum].RankName}]}]=]) then
+-        r:assign(s, [=[ReverseDS ${Spell[Mark of the Vicarum].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=99 && ${Me.Book[${Spell[Mark of the Zealot].RankName}]}]=]) then
+-        r:assign(s, [=[ReverseDS ${Spell[Mark of the Zealot].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=94 && ${Me.Book[${Spell[Mark of the Adherent].RankName}]}]=]) then
+-        r:assign(s, [=[ReverseDS ${Spell[Mark of the Adherent].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=89 && ${Me.Book[${Spell[Mark of the Devout].RankName}]}]=]) then
+-        r:assign(s, [=[ReverseDS ${Spell[Mark of the Devout].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=84 && ${Me.Book[${Spell[Mark of the Unsullied].RankName}]}]=]) then
+-        r:assign(s, [=[ReverseDS ${Spell[Mark of the Unsullied].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=79 && ${Me.Book[${Spell[Mark of the Devoted].RankName}]}]=]) then
+-        r:assign(s, [=[ReverseDS ${Spell[Mark of the Devoted].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=74 && ${Me.Book[${Spell[Mark of the Martyr].RankName}]}]=]) then
+-        r:assign(s, [=[ReverseDS ${Spell[Mark of the Martyr].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=69 && ${Me.Book[${Spell[Mark of the Blameless].RankName}]}]=]) then
+-        r:assign(s, [=[ReverseDS ${Spell[Mark of the Blameless].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=65 && ${Me.Book[${Spell[Mark of the Righteous].RankName}]}]=]) then
+-        r:assign(s, [=[ReverseDS ${Spell[Mark of the Righteous].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=54 && ${Me.Book[${Spell[Mark of Retribution].RankName}]}]=]) then
+-        r:assign(s, [=[ReverseDS ${Spell[Mark of Retribution].RankName}]=], false)
+-    end
++    Catalog.select(r,'clr','ReverseDS')
+     -- --Symbols
+-    if r:condition(s, [=[${Me.Level}>=106 && ${Me.Book[${Spell[Unity of Emra].RankName}]}]=]) then
+-        r:assign(s, [=[SymbolBuff ${Spell[Unity of Emra].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=101 && ${Me.Book[${Spell[Unity of Nonia].RankName}]}]=]) then
+-        r:assign(s, [=[SymbolBuff ${Spell[Unity of Nonia].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=96 && ${Me.Book[${Spell[Unity of Gezat].RankName}]}]=]) then
+-        r:assign(s, [=[SymbolBuff ${Spell[Unity of Gezat].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=91 && ${Me.Book[${Spell[Unity of the Triumvirate].RankName}]}]=]) then
+-        r:assign(s, [=[SymbolBuff ${Spell[Unity of the Triumvirate].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=86 && ${Me.Book[${Spell[Symbol of Ealdun].RankName}]}]=]) then
+-        r:assign(s, [=[SymbolBuff ${Spell[Symbol of Ealdun].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=81 && ${Me.Book[${Spell[Symbol of Darianna].RankName}]}]=]) then
+-        r:assign(s, [=[SymbolBuff ${Spell[Symbol of Darianna].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=76 && ${Me.Book[${Spell[Symbol of Kaerra].RankName}]}]=]) then
+-        r:assign(s, [=[SymbolBuff ${Spell[Symbol of Kaerra].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=71 && ${Me.Book[${Spell[Symbol of Elushar].RankName}]}]=]) then
+-        r:assign(s, [=[SymbolBuff ${Spell[Symbol of Elushar].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=66 && ${Me.Book[${Spell[Symbol of Balikor].RankName}]}]=]) then
+-        r:assign(s, [=[SymbolBuff ${Spell[Symbol of Balikor].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=61 && ${Me.Book[${Spell[Symbol of Kazad].RankName}]}]=]) then
+-        r:assign(s, [=[SymbolBuff ${Spell[Symbol of Kazad].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=54 && ${Me.Book[${Spell[Symbol of Marzin].RankName}]}]=]) then
+-        r:assign(s, [=[SymbolBuff ${Spell[Symbol of Marzin].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=41 && ${Me.Book[${Spell[Symbol of Naltron].RankName}]}]=]) then
+-        r:assign(s, [=[SymbolBuff ${Spell[Symbol of Naltron].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=31 && ${Me.Book[${Spell[Symbol of Pinzarn].RankName}]}]=]) then
+-        r:assign(s, [=[SymbolBuff ${Spell[Symbol of Pinzarn].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=21 && ${Me.Book[${Spell[Symbol of Ryltan].RankName}]}]=]) then
+-        r:assign(s, [=[SymbolBuff ${Spell[Symbol of Ryltan].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=11 && ${Me.Book[${Spell[Symbol of Transal].RankName}]}]=]) then
+-        r:assign(s, [=[SymbolBuff ${Spell[Symbol of Transal].RankName}]=], false)
+-    end
++    Catalog.select(r,'clr','SymbolBuff')
+     -- --Group Symbols
+-    if r:condition(s, [=[${Me.Level}>=110 && ${Me.Book[${Spell[Unified Hand of Emra].RankName}]}]=]) then
+-        r:assign(s, [=[GroupSymbolBuff ${Spell[Unified Hand of Emra].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=105 && ${Me.Book[${Spell[Unified Hand of Nonia].RankName}]}]=]) then
+-        r:assign(s, [=[GroupSymbolBuff ${Spell[Unified Hand of Nonia].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=100 && ${Me.Book[${Spell[Unified Hand of Gezat].RankName}]}]=]) then
+-        r:assign(s, [=[GroupSymbolBuff ${Spell[Unified Hand of Gezat].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=95 && ${Me.Book[${Spell[Unified Hand of the Triumvirate].RankName}]}]=]) then
+-        r:assign(s, [=[GroupSymbolBuff ${Spell[Unified Hand of the Triumvirate].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=90 && ${Me.Book[${Spell[Ealdun's Mark].RankName}]}]=]) then
+-        r:assign(s, [=[GroupSymbolBuff ${Spell[Ealdun's Mark].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=85 && ${Me.Book[${Spell[Darianna's Mark].RankName}]}]=]) then
+-        r:assign(s, [=[GroupSymbolBuff ${Spell[Darianna's Mark].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=80 && ${Me.Book[${Spell[Kaerra's Mark].RankName}]}]=]) then
+-        r:assign(s, [=[GroupSymbolBuff ${Spell[Kaerra's Mark].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=75 && ${Me.Book[${Spell[Elushar's Mark].RankName}]}]=]) then
+-        r:assign(s, [=[GroupSymbolBuff ${Spell[Elushar's Mark].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=70 && ${Me.Book[${Spell[Balikor's Mark].RankName}]}]=]) then
+-        r:assign(s, [=[GroupSymbolBuff ${Spell[Balikor's Mark].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=63 && ${Me.Book[${Spell[Kazad's Mark].RankName}]}]=]) then
+-        r:assign(s, [=[GroupSymbolBuff ${Spell[Kazad's Mark].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=58 && ${Me.Book[${Spell[Naltron's Mark].RankName}]}]=]) then
+-        r:assign(s, [=[GroupSymbolBuff ${Spell[Naltron's Mark].RankName}]=], false)
+-    end
++    Catalog.select(r,'clr','GroupSymbolBuff')
+     -- --Single Target HP Buffs
+-    if r:condition(s, [=[${Me.Level}>=102 && ${Me.Book[${Spell[Unified Surety].RankName}]}]=]) then
+-        r:assign(s, [=[HPBuff ${Spell[Unified Surety].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=97 && ${Me.Book[${Spell[Unified Certitude].RankName}]}]=]) then
+-        r:assign(s, [=[HPBuff ${Spell[Unified Certitude].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=92 && ${Me.Book[${Spell[Unified Credence].RankName}]}]=]) then
+-        r:assign(s, [=[HPBuff ${Spell[Unified Credence].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=87 && ${Me.Book[${Spell[Reliance].RankName}]}]=]) then
+-        r:assign(s, [=[HPBuff ${Spell[Reliance].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=82 && ${Me.Book[${Spell[Gallantry].RankName}]}]=]) then
+-        r:assign(s, [=[HPBuff ${Spell[Gallantry].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=77 && ${Me.Book[${Spell[Temerity].RankName}]}]=]) then
+-        r:assign(s, [=[HPBuff ${Spell[Temerity].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=72 && ${Me.Book[${Spell[Tenacity].RankName}]}]=]) then
+-        r:assign(s, [=[HPBuff ${Spell[Tenacity].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=67 && ${Me.Book[${Spell[Conviction].RankName}]}]=]) then
+-        r:assign(s, [=[HPBuff ${Spell[Conviction].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=62 && ${Me.Book[${Spell[Virtue].RankName}]}]=]) then
+-        r:assign(s, [=[HPBuff ${Spell[Virtue].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=60 && ${Me.Book[${Spell[Aegolism].RankName}]}]=]) then
+-        r:assign(s, [=[HPBuff ${Spell[Aegolism].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=40 && ${Me.Book[${Spell[Temperance].RankName}]}]=]) then
+-        r:assign(s, [=[HPBuff ${Spell[Temperance].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=52 && ${Me.Book[${Spell[Heroism].RankName}]}]=]) then
+-        r:assign(s, [=[HPBuff ${Spell[Heroism].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=32 && ${Me.Book[${Spell[Valor].RankName}]}]=]) then
+-        r:assign(s, [=[HPBuff ${Spell[Valor].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=22 && ${Me.Book[${Spell[Bravery].RankName}]}]=]) then
+-        r:assign(s, [=[HPBuff ${Spell[Bravery].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=17 && ${Me.Book[${Spell[Daring].RankName}]}]=]) then
+-        r:assign(s, [=[HPBuff ${Spell[Daring].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=7 && ${Me.Book[${Spell[Center].RankName}]}]=]) then
+-        r:assign(s, [=[HPBuff ${Spell[Center].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=1 && ${Me.Book[${Spell[Courage].RankName}]}]=]) then
+-        r:assign(s, [=[HPBuff ${Spell[Courage].RankName}]=], false)
+-    end
++    Catalog.select(r,'clr','HPBuff')
+     -- -Divine/Promised Gem Setup
+     if r:condition(s, [=[${Me.Gem[${DivineBuff}]}]=]) then
+         r:assign(s, [=[divinegem ${Me.Gem[${DivineBuff}]}]=], false)
+@@ -887,11 +411,11 @@
+     if r:condition(s, [=[${DivineBuffOn}==1&&!${Me.Gem[${DivineBuff}]}]=]) then
+         r:assign(s, [=[divinegem ${spellslots}-1]=], true)
+         r:assign(s, [=[promgem ${spellslots}]=], false)
+-        r:invoke(s, [=[memspells]=], [=["${DivineBuff}" ${divinegem}]=])
+-        r:invoke(s, [=[memspells]=], [=["${promheal}" ${promgem}]=])
++        Catalog.mem(r,'DivineBuff',r:get({},'divinegem'),'clr')
++        Catalog.mem(r,'promheal',r:get({},'promgem'),'clr')
+     elseif r:condition(s, [=[${usepromheals}==1&&!${Me.Gem[${promheal}]}]=]) then
+         r:assign(s, [=[promgem ${spellslots}]=], false)
+-        r:invoke(s, [=[memspells]=], [=["${promheal}" ${promgem}]=])
++        Catalog.mem(r,'promheal',r:get({},'promgem'),'clr')
+     end
+     -- -Setup Group Buff
+     if r:condition(s, [=[${usedruid}==1]=]) then
+@@ -899,6 +423,7 @@
+     else
+         r:assign(s, [=[GroupBuff ${GroupHPBuff}]=], false)
+     end
++    Catalog.complete(r,'clr')
+     do return nil end
+     -- ----------------------------------------------------------------------------
+     -- SUB: ExtraHeal - Extra Actions to Perform
+--- a/brd.lua
++++ b/brd.lua
+@@ -1,6 +1,7 @@
+ -- Generated from auto_BRD.mac; original class selections retained.
+ -- Native Lua functions, branches and loops with a shared MQ TLO adapter.
+ local Bard = require('automacros.bard')
++local Catalog = require('automacros.ability_catalog')
+ local M = {}
+ M.events = {{'mezfailure','Your target cannot be mesmerized#*#'}, {'mezfailure','#1# is immune to mesmerization#*#'},
+     {'mezbroken','#1# has been awakened by #2#.'}, {'slowfailure','Your target is immune to changes in its attack speed#*#'}}
+@@ -55,6 +56,7 @@
+         if Bard.selo(r) then return end
+         if (r:get({},'castready') or 0)==0 then r:call('combatsongs') end
+     elseif Bard.refreshControl(r) then return
++    elseif Catalog.refresh(r,'brd') then return
+     elseif Bard.selo(r) then return
+     elseif not r:condition({}, [=[${Me.Invis}]=]) then r:call('downtimesongs') end
+     r:call('sitcheck')
+@@ -174,111 +176,49 @@
+ function M.setupspells(r, ...)
+     local s = r:frame({}, ...)
+     -- ---SONG 1
+-    if r:condition(s, [=[${Me.Level}>=108 && ${Me.Book[${Spell[Kluzen's Spry Sonata].RankName}]} && !${FindItem[Darkened Breath of Harmony].ID}]=]) then
+-        r:assign(s, [=[song1 ${Spell[Kluzen's Spry Sonata].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=98 && ${Me.Book[${Spell[Doben's Spry Sonata].RankName}]} && !${FindItem[Darkened Breath of Harmony].ID}]=]) then
+-        r:assign(s, [=[song1 ${Spell[Doben's Spry Sonata].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=110 && ${Me.Book[${Spell[Arcane Ballad].RankName}]}]=]) then
+-        r:assign(s, [=[song1 ${Spell[Arcane Ballad].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=105 && ${Me.Book[${Spell[Arcane Melody].RankName}]}]=]) then
+-        r:assign(s, [=[song1 ${Spell[Arcane Melody].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=93 && ${Me.Book[${Spell[Terasal's Spry Sonata].RankName}]}]=]) then
+-        r:assign(s, [=[song1 ${Spell[Terasal's Spry Sonata].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=88 && ${Me.Book[${Spell[Sionachie's Spry Sonata].RankName}]}]=]) then
+-        r:assign(s, [=[song1 ${Spell[Sionachie's Spry Sonata].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=83 && ${Me.Book[${Spell[Dance of the Dragorn].RankName}]}]=]) then
+-        r:assign(s, [=[song1 ${Spell[Dance of the Dragorn].RankName}]=], false)
+-    end
++    Catalog.select(r,'brd','song1')
+     if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${song1}]}&&${Me.Book[${song1}]}&&${BringYourOwnSpells}!=1]=]) then
+-        r:invoke(s, [=[memspells]=], [=["${song1}" ${spellgem}]=])
++        Catalog.mem(r,'song1',r:get({},'spellgem'),'brd')
+     end
+     if r:condition(s, [=[${Me.Book[${song1}]}]=]) then
+         r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+     end
+     -- ---SONG 2
+-    if r:condition(s, [=[${Me.Level}>=109 && ${Me.Book[${Spell[War March of Dekloaz].RankName}]}]=]) then
+-        r:assign(s, [=[song2 ${Spell[War March of Dekloaz].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=104 && ${Me.Book[${Spell[War March of Jocelyn].RankName}]}]=]) then
+-        r:assign(s, [=[song2 ${Spell[War March of Jocelyn].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=99 && ${Me.Book[${Spell[War March of Protan].RankName}]}]=]) then
+-        r:assign(s, [=[song2 ${Spell[War March of Protan].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=94 && ${Me.Book[${Spell[War March of Illdaera].RankName}]}]=]) then
+-        r:assign(s, [=[song2 ${Spell[War March of Illdaera].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=89 && ${Me.Book[${Spell[War March of Dagda].RankName}]}]=]) then
+-        r:assign(s, [=[song2 ${Spell[War March of Dagda].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=84 && ${Me.Book[${Spell[War March of Brekt].RankName}]}]=]) then
+-        r:assign(s, [=[song2 ${Spell[War March of Brekt].RankName}]=], false)
+-    end
++    Catalog.select(r,'brd','song2')
+     if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${song2}]}&&${BringYourOwnSpells}!=1]=]) then
+-        r:invoke(s, [=[memspells]=], [=["${song2}" ${spellgem}]=])
++        Catalog.mem(r,'song2',r:get({},'spellgem'),'brd')
+     end
+     if r:condition(s, [=[${Me.Book[${song2}]}]=]) then
+         r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+     end
+     -- ---SONG 3
+-    if r:condition(s, [=[${Me.Level}>=106 && ${Me.Book[${Spell[Aria of Begalru].RankName}]}]=]) then
+-        r:assign(s, [=[song3 ${Spell[Aria of Begalru].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=101 && ${Me.Book[${Spell[Aria of Maetanrus].RankName}]}]=]) then
+-        r:assign(s, [=[song3 ${Spell[Aria of Maetanrus].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=96 && ${Me.Book[${Spell[Aria of Va'Ker].RankName}]}]=]) then
+-        r:assign(s, [=[song3 ${Spell[Aria of Va'Ker].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=91 && ${Me.Book[${Spell[Aria of the Orator].RankName}]}]=]) then
+-        r:assign(s, [=[song3 ${Spell[Aria of the Orator].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=86 && ${Me.Book[${Spell[Aria of the Composer].RankName}]}]=]) then
+-        r:assign(s, [=[song3 ${Spell[Aria of the Composer].RankName}]=], false)
+-    end
++    Catalog.select(r,'brd','song3')
+     if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${song3}]}&&${BringYourOwnSpells}!=1]=]) then
+-        r:invoke(s, [=[memspells]=], [=["${song3}" ${spellgem}]=])
++        Catalog.mem(r,'song3',r:get({},'spellgem'),'brd')
+     end
+     if r:condition(s, [=[${Me.Book[${song3}]}]=]) then
+         r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+     end
+     -- ---SONG 4
+-    if r:condition(s, [=[${Me.Level}>=109 && ${Me.Book[${Spell[Travenro's Song of Suffering].RankName}]}]=]) then
+-        r:assign(s, [=[song4 ${Spell[Travenro's Song of Suffering].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=104 && ${Me.Book[${Spell[Fjilnauk's Song of Suffering].RankName}]}]=]) then
+-        r:assign(s, [=[song4 ${Spell[Fjilnauk's Song of Suffering].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=99 && ${Me.Book[${Spell[Kaficus' Song of Suffering].RankName}]}]=]) then
+-        r:assign(s, [=[song4 ${Spell[Kaficus' Song of Suffering].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=94 && ${Me.Book[${Spell[Hykast's Song of Suffering].RankName}]}]=]) then
+-        r:assign(s, [=[song4 ${Spell[Hykast's Song of Suffering].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=89 && ${Me.Book[${Spell[Noira's Song of Suffering].RankName}]}]=]) then
+-        r:assign(s, [=[song4 ${Spell[Noira's Song of Suffering].RankName}]=], false)
+-    end
++    Catalog.select(r,'brd','song4')
+     if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${song4}]}&&${BringYourOwnSpells}!=1]=]) then
+-        r:invoke(s, [=[memspells]=], [=["${song4}" ${spellgem}]=])
++        Catalog.mem(r,'song4',r:get({},'spellgem'),'brd')
+     end
+     if r:condition(s, [=[${Me.Book[${song4}]}]=]) then
+         r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+     end
+     -- ---SONG 5
+-    if r:condition(s, [=[${Me.Level}>=106 && ${Me.Book[${Spell[Pulse of Xigam].RankName}]}]=]) then
+-        r:assign(s, [=[song5 ${Spell[Pulse of Xigam].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=101 && ${Me.Book[${Spell[Pulse of Sionachie].RankName}]}]=]) then
+-        r:assign(s, [=[song5 ${Spell[Pulse of Sionachie].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=96 && ${Me.Book[${Spell[Pulse of Salarra].RankName}]}]=]) then
+-        r:assign(s, [=[song5 ${Spell[Pulse of Salarra].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=91 && ${Me.Book[${Spell[Pulse of Lunanyn].RankName}]}]=]) then
+-        r:assign(s, [=[song5 ${Spell[Pulse of Lunanyn].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=86 && ${Me.Book[${Spell[Pulse of Renewal].RankName}]}]=]) then
+-        r:assign(s, [=[song5 ${Spell[Pulse of Renewal].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=82 && ${Me.Book[${Spell[Pulse of Rodcet].RankName}]}]=]) then
+-        r:assign(s, [=[song5 ${Spell[Pulse of Rodcet].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=77 && ${Me.Book[${Spell[Rhythm of Restoration].RankName}]}]=]) then
+-        r:assign(s, [=[song5 ${Spell[Rhythm of Restoration].RankName}]=], false)
+-    end
++    Catalog.select(r,'brd','song5')
+     if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${song5}]}&&${BringYourOwnSpells}!=1]=]) then
+-        r:invoke(s, [=[memspells]=], [=["${song5}" ${spellgem}]=])
++        Catalog.mem(r,'song5',r:get({},'spellgem'),'brd')
+     end
+     if r:condition(s, [=[${Me.Book[${song5}]}]=]) then
+         r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+     end
+     -- --Broken Mirror Song
+-    if r:condition(s, [=[${Me.Level}>=101 && ${Me.Book[${Spell[Dichotomic Psalm].RankName}]}]=]) then
+-        r:assign(s, [=[bmsong ${Spell[Dichotomic Psalm].RankName}]=], false)
+-    end
++    Catalog.select(r,'brd','bmsong')
+     if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${bmsong}]}&&${BringYourOwnSpells}!=1]=]) then
+-        r:invoke(s, [=[memspells]=], [=["${bmsong}" ${spellgem}]=])
++        Catalog.mem(r,'bmsong',r:get({},'spellgem'),'brd')
+     end
+     if r:condition(s, [=[${Me.Book[${bmsong}]}]=]) then
+         r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+@@ -286,21 +226,9 @@
+     -- Single-target mez replaces the indiscriminate area mez gem.
+     Bard.configureMez(r)
+     -- ---Aura Song
+-    if r:condition(s, [=[${Me.Level}>=110 && ${Me.Book[${Spell[Aura of Begalru].RankName}]}]=]) then
+-        r:assign(s, [=[aurasong ${Spell[Aura of Begalru].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=105 && ${Me.Book[${Spell[Aura of Maetanrus].RankName}]}]=]) then
+-        r:assign(s, [=[aurasong ${Spell[Aura of Maetanrus].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=100 && ${Me.Book[${Spell[Aura of Va'Ker].RankName}]}]=]) then
+-        r:assign(s, [=[aurasong ${Spell[Aura of Va'Ker].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=95 && ${Me.Book[${Spell[Aura of the Orator].RankName}]}]=]) then
+-        r:assign(s, [=[aurasong ${Spell[Aura of the Orator].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=90 && ${Me.Book[${Spell[Aura of the Composer].RankName}]}]=]) then
+-        r:assign(s, [=[aurasong ${Spell[Aura of the Composer].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=85 && ${Me.Book[${Spell[Aura of the Poet].RankName}]}]=]) then
+-        r:assign(s, [=[aurasong ${Spell[Aura of the Poet].RankName}]=], false)
+-    end
++    Catalog.select(r,'brd','aurasong')
+     if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${aurasong}]}&&${Me.Book[${aurasong}]}&&${BringYourOwnSpells}!=1]=]) then
+-        r:invoke(s, [=[memspells]=], [=["${aurasong}" ${spellgem}]=])
++        Catalog.mem(r,'aurasong',r:get({},'spellgem'),'brd')
+     end
+     if r:condition(s, [=[${Me.Book[${aurasong}]}]=]) then
+         r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+@@ -309,26 +237,15 @@
+     Bard.configureControl(r,'slow',false)
+     Bard.configureControl(r,'areaSlow',false)
+     -- ---Regen Song
+-    if r:condition(s, [=[${Me.Level}>=109 && ${Me.Book[${Spell[Jembel's Lively Crescendo].RankName}]}]=]) then
+-        r:assign(s, [=[regensong ${Spell[Jembel's Lively Crescendo].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=104 && ${Me.Book[${Spell[Silisia's Lively Crescendo].RankName}]}]=]) then
+-        r:assign(s, [=[regensong ${Spell[Silisia's Lively Crescendo].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=100 && ${Me.Book[${Spell[Motlak's Lively Crescendo].RankName}]}]=]) then
+-        r:assign(s, [=[regensong ${Spell[Motlak's Lively Crescendo].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=95 && ${Me.Book[${Spell[Kolain's Lively Crescendo].RankName}]}]=]) then
+-        r:assign(s, [=[regensong ${Spell[Kolain's Lively Crescendo].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=90 && ${Me.Book[${Spell[Lyssa's Lively Crescendo].RankName}]}]=]) then
+-        r:assign(s, [=[regensong ${Spell[Lyssa's Lively Crescendo].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=85 && ${Me.Book[${Spell[Gruber's Lively Crescendo].RankName}]}]=]) then
+-        r:assign(s, [=[regensong ${Spell[Gruber's Lively Crescendo].RankName}]=], false)
+-    end
++    Catalog.select(r,'brd','regensong')
+     if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${regensong}]}&&${Me.Book[${regensong}]}&&${BringYourOwnSpells}!=1]=]) then
+-        r:invoke(s, [=[memspells]=], [=["${regensong}" ${spellgem}]=])
++        Catalog.mem(r,'regensong',r:get({},'spellgem'),'brd')
+     end
+     if r:condition(s, [=[${Me.Book[${regensong}]}]=]) then
+         r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+     end
+     Bard.controlSetupComplete(r)
++    Catalog.complete(r,'brd')
+     do return nil end
+     -- ----------------------------------------------------------------------------
+     -- SUB: INIChanges
+--- a/war.lua
++++ b/war.lua
+@@ -2,6 +2,7 @@
+ -- Native Lua functions, branches and loops with a shared MQ TLO adapter.
+ local War = require('automacros.warrior')
+ local Coord = require('automacros.coordination')
++local Catalog = require('automacros.ability_catalog')
+ local M = {}
+ M.events = {}
+ M.binds = {}
+@@ -58,7 +59,9 @@
+ function M.classmainloop(r, ...)
++    if Catalog.refresh(r,'war') then return end
+     War.tick(r)
+ end
+ function M.onstop(r)
++    Catalog.stopWarDefense(r)
+     War.restoreFieldPlugin(r)
+     Coord.publish(r,0)
+     if r.killTLORegistered and type(require('mq').RemoveTopLevelObject)=='function' then
+@@ -160,145 +163,34 @@
+ function M.setupspells(r, ...)
+     local s = r:frame({}, ...)
+     -- --One off discs
+-    if r:condition(s, [=[${Me.Level}>=101 && ${Me.CombatAbility[${Spell[Dichotomic Shield].RankName}]}]=]) then
+-        r:assign(s, [=[bmdisc Dichotomic Shield]=], false)
+-    end
+-    if r:condition(s, [=[${Me.Level}>=59 && ${Me.CombatAbility[${Spell[Fortitude Discipline].RankName}]}]=]) then
+-        r:assign(s, [=[missall ${Spell[Fortitude Discipline].RankName}]=], false)
+-    end
+-    if r:condition(s, [=[${Me.Level}>=102 && ${Me.CombatAbility[${Spell[Pain Doesn't Hurt].RankName}]}]=]) then
+-        r:assign(s, [=[absorball ${Spell[Pain Doesn't Hurt].RankName}]=], false)
+-    end
+-    if r:condition(s, [=[${Me.Level}>=87 && ${Me.CombatAbility[${Spell[Flash of Anger].RankName}]}]=]) then
+-        r:assign(s, [=[parryall ${Spell[Flash of Anger].RankName}]=], false)
+-    end
+-    if r:condition(s, [=[${Me.Level}>=99 && ${Me.CombatAbility[${Spell[Wade in to Battle].RankName}]}]=]) then
+-        r:assign(s, [=[aeselfbuff ${Spell[Wade in to Battle].RankName}]=], false)
+-    end
+-    if r:condition(s, [=[${Me.Level}>=102 && ${Me.CombatAbility[${Spell[Harmonious Expanse].RankName}]}]=]) then
+-        r:assign(s, [=[aehealhate ${Spell[Harmonious Expanse].RankName}]=], false)
+-    end
+-    if r:condition(s, [=[${Me.Level}>=68 && ${Me.CombatAbility[${Spell[Commanding Voice].RankName}]}]=]) then
+-        r:assign(s, [=[groupdodge ${Spell[Commanding Voice].RankName}]=], false)
+-    end
++    Catalog.select(r,'war','bmdisc')
++    Catalog.select(r,'war','missall')
++    Catalog.select(r,'war','absorball')
++    Catalog.select(r,'war','parryall')
++    Catalog.select(r,'war','aeselfbuff')
++    Catalog.select(r,'war','aehealhate')
++    Catalog.select(r,'war','groupdodge')
+     -- ---Melee Mitigation Disc
+-    if r:condition(s, [=[${Me.Level}>=98 && ${Me.CombatAbility[${Spell[Last Stand Discipline].RankName}]}]=]) then
+-        r:assign(s, [=[meleemit ${Spell[Last Stand Discipline].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=72 && ${Me.CombatAbility[${Spell[Final Stand Discipline].RankName}]}]=]) then
+-        r:assign(s, [=[meleemit ${Spell[Final Stand Discipline].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=65 && ${Me.CombatAbility[${Spell[Stonewall Discipline].RankName}]}]=]) then
+-        r:assign(s, [=[meleemit ${Spell[Stonewall Discipline].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=55 && ${Me.CombatAbility[${Spell[Defensive Discipline].RankName}]}]=]) then
+-        r:assign(s, [=[meleemit ${Spell[Defensive Discipline].RankName}]=], false)
+-    end
++    Catalog.select(r,'war','meleemit')
+     -- ---Defense AC Disc
+-    if r:condition(s, [=[${Me.Level}>=105 && ${Me.CombatAbility[${Spell[Stout Defense].RankName}]}]=]) then
+-        r:assign(s, [=[defenseac ${Spell[Stout Defense].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=100 && ${Me.CombatAbility[${Spell[Steadfast Defense].RankName}]}]=]) then
+-        r:assign(s, [=[defenseac ${Spell[Steadfast Defense].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=95 && ${Me.CombatAbility[${Spell[Stalwart Defense].RankName}]}]=]) then
+-        r:assign(s, [=[defenseac ${Spell[Stalwart Defense].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=90 && ${Me.CombatAbility[${Spell[Staunch Defense].RankName}]}]=]) then
+-        r:assign(s, [=[defenseac ${Spell[Staunch Defense].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=85 && ${Me.CombatAbility[${Spell[Bracing Defense].RankName}]}]=]) then
+-        r:assign(s, [=[defenseac ${Spell[Bracing Defense].RankName}]=], false)
+-    end
++    Catalog.select(r,'war','defenseac')
+     -- ---Group AC Disc
+-    if r:condition(s, [=[${Me.Level}>=105 && ${Me.CombatAbility[${Spell[Field Protector].RankName}]}]=]) then
+-        r:assign(s, [=[groupac ${Spell[Field Protector].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=100 && ${Me.CombatAbility[${Spell[Field Guardian].RankName}]}]=]) then
+-        r:assign(s, [=[groupac ${Spell[Field Guardian].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=95 && ${Me.CombatAbility[${Spell[Field Defender].RankName}]}]=]) then
+-        r:assign(s, [=[groupac ${Spell[Field Defender].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=90 && ${Me.CombatAbility[${Spell[Field Outfitter].RankName}]}]=]) then
+-        r:assign(s, [=[groupac ${Spell[Field Outfitter].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=85 && ${Me.CombatAbility[${Spell[Field Armorer].RankName}]}]=]) then
+-        r:assign(s, [=[groupac ${Spell[Field Armorer].RankName}]=], false)
+-    end
++    Catalog.select(r,'war','groupac')
+     -- ---Taunt1
+-    if r:condition(s, [=[${Me.Level}>=101 && ${Me.CombatAbility[${Spell[Cyclone Roar].RankName}]}]=]) then
+-        r:assign(s, [=[taunt1 ${Spell[Cyclone Roar].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=96 && ${Me.CombatAbility[${Spell[Krondal's Roar].RankName}]}]=]) then
+-        r:assign(s, [=[taunt1 ${Spell[Krondal's Roar].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=91 && ${Me.CombatAbility[${Spell[Grendlaen Roar].RankName}]}]=]) then
+-        r:assign(s, [=[taunt1 ${Spell[Grendlaen Roar].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=86 && ${Me.CombatAbility[${Spell[Bazu Roar].RankName}]}]=]) then
+-        r:assign(s, [=[taunt1 ${Spell[Bazu Roar].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=81 && ${Me.CombatAbility[${Spell[Bazu Bluster].RankName}]}]=]) then
+-        r:assign(s, [=[taunt1 ${Spell[Bazu Bluster].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=65 && ${Me.CombatAbility[${Spell[Ancient Chaos Cry].RankName}]}]=]) then
+-        r:assign(s, [=[taunt1 ${Spell[Ancient Chaos Cry].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=65 && ${Me.CombatAbility[${Spell[Bellow of the Mastruq].RankName}]}]=]) then
+-        r:assign(s, [=[taunt1 ${Spell[Bellow of the Mastruq].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=63 && ${Me.CombatAbility[${Spell[Incite].RankName}]}]=]) then
+-        r:assign(s, [=[taunt1 ${Spell[Incite].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=56 && ${Me.CombatAbility[${Spell[Berate].RankName}]}]=]) then
+-        r:assign(s, [=[taunt1 ${Spell[Berate].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=52 && ${Me.CombatAbility[${Spell[Bellow].RankName}]}]=]) then
+-        r:assign(s, [=[taunt1 ${Spell[Bellow].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=20 && ${Me.CombatAbility[${Spell[Provoke].RankName}]}]=]) then
+-        r:assign(s, [=[taunt1 ${Spell[Provoke].RankName}]=], false)
+-    end
++    Catalog.select(r,'war','taunt1')
+     -- ---AE Taunt
+-    if r:condition(s, [=[${Me.Level}>=93 && ${Me.CombatAbility[${Spell[Roar of Challenge].RankName}]}]=]) then
+-        r:assign(s, [=[aeroar ${Spell[Roar of Challenge].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=88 && ${Me.CombatAbility[${Spell[Rallying Roar].RankName}]}]=]) then
+-        r:assign(s, [=[aeroar ${Spell[Rallying Roar].RankName}]=], false)
+-    end
++    Catalog.select(r,'war','aeroar')
+     -- ---Taunt2
+-    if r:condition(s, [=[${Me.Level}>=103 && ${Me.CombatAbility[${Spell[Tormenting Shout].RankName}]}]=]) then
+-        r:assign(s, [=[taunt2 ${Spell[Tormenting Shout].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=98 && ${Me.CombatAbility[${Spell[Harassing Shout].RankName}]}]=]) then
+-        r:assign(s, [=[taunt2 ${Spell[Harassing Shout].RankName}]=], false)
+-    end
++    Catalog.select(r,'war','taunt2')
+     -- ---AE Hit all
+-    if r:condition(s, [=[${Me.Level}>=104 && ${Me.CombatAbility[${Spell[Stormstrike Blades].RankName}]}]=]) then
+-        r:assign(s, [=[aehitall ${Spell[Stormstrike Blades].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=99 && ${Me.CombatAbility[${Spell[Stormwheel Blades].RankName}]}]=]) then
+-        r:assign(s, [=[aehitall ${Spell[Stormwheel Blades].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=94 && ${Me.CombatAbility[${Spell[Cyclonic Blades].RankName}]}]=]) then
+-        r:assign(s, [=[aehitall ${Spell[Cyclonic Blades].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=89 && ${Me.CombatAbility[${Spell[Wheeling Blades].RankName}]}]=]) then
+-        r:assign(s, [=[aehitall ${Spell[Wheeling Blades].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=84 && ${Me.CombatAbility[${Spell[Maelstrom Blade].RankName}]}]=]) then
+-        r:assign(s, [=[aehitall ${Spell[Maelstrom Blade].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=79 && ${Me.CombatAbility[${Spell[Whorl Blade].RankName}]}]=]) then
+-        r:assign(s, [=[aehitall ${Spell[Whorl Blade].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=74 && ${Me.CombatAbility[${Spell[Vortex Blade].RankName}]}]=]) then
+-        r:assign(s, [=[aehitall ${Spell[Vortex Blade].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=69 && ${Me.CombatAbility[${Spell[Cyclone Blade].RankName}]}]=]) then
+-        r:assign(s, [=[aehitall ${Spell[Cyclone Blade].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=61 && ${Me.CombatAbility[${Spell[Whirlwind Blade].RankName}]}]=]) then
+-        r:assign(s, [=[aehitall ${Spell[Whirlwind Blade].RankName}]=], false)
+-    end
++    Catalog.select(r,'war','aehitall')
+     -- --- Shield Hit and Block
+-    if r:condition(s, [=[${Me.Level}>=104 && ${Me.CombatAbility[${Spell[Shield Break].RankName}]}]=]) then
+-        r:assign(s, [=[shieldhit ${Spell[Shield Break].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=83 && ${Me.CombatAbility[${Spell[Shield Topple].RankName}]}]=]) then
+-        r:assign(s, [=[shieldhit ${Spell[Shield Topple].RankName}]=], false)
+-    end
++    Catalog.select(r,'war','shieldhit')
+     -- ---Fast Endurance regen
+-    if r:condition(s, [=[${Me.Level}>=101 && ${Me.CombatAbility[${Spell[Breather].RankName}]}]=]) then
+-        r:assign(s, [=[endregen ${Spell[Breather].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=96 && ${Me.CombatAbility[${Spell[Rest].RankName}]}]=]) then
+-        r:assign(s, [=[endregen ${Spell[Rest].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=91 && ${Me.CombatAbility[${Spell[Reprieve].RankName}]}]=]) then
+-        r:assign(s, [=[endregen ${Spell[Reprieve].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=86 && ${Me.CombatAbility[${Spell[Respite].RankName}]}]=]) then
+-        r:assign(s, [=[endregen ${Spell[Respite].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=82 && ${Me.CombatAbility[${Spell[Fourth Wind].RankName}]}]=]) then
+-        r:assign(s, [=[endregen ${Spell[Fourth Wind].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=77 && ${Me.CombatAbility[${Spell[Third Wind].RankName}]}]=]) then
+-        r:assign(s, [=[endregen ${Spell[Third Wind].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=72 && ${Me.CombatAbility[${Spell[Second Wind].RankName}]}]=]) then
+-        r:assign(s, [=[endregen ${Spell[Second Wind].RankName}]=], false)
+-    end
++    Catalog.select(r,'war','endregen')
+     -- ---Aura usage
+-    if r:condition(s, [=[${Me.Level}>=70 && ${Me.CombatAbility[${Spell[Champion's Aura].RankName}]}]=]) then
+-        r:assign(s, [=[waraura ${Spell[Champion's Aura].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=55 && ${Me.CombatAbility[${Spell[Myrmidon's Aura].RankName}]}]=]) then
+-        r:assign(s, [=[waraura ${Spell[Myrmidon's Aura].RankName}]=], false)
+-    end
++    Catalog.select(r,'war','waraura')
++    Catalog.complete(r,'war')
+     do return nil end
+     -- ----------------------------------------------------------------------------
+     -- SUB: INIChanges
+--- a/warrior.lua
++++ b/warrior.lua
+@@ -60,7 +60,7 @@
+ -- Two failed attempts to activate a selected AC defense are enough to
+ -- suspect it is unusable in this session. Try the next learned rank, not
+ -- another blind retry of the same command.
+-local defenseNames={'Stout Defense','Steadfast Defense','Stalwart Defense','Staunch Defense','Bracing Defense'}
++local defenseNames=require('automacros.ability_catalog').names('war','defenseac')
+ local function fail(r,spell)
+     local w=state(r)
+     w.failures[spell]=(w.failures[spell] or 0)+1
+--- a/observer.lua
++++ b/observer.lua
+@@ -6,13 +6,8 @@
+ M.hpQuery='String[autolua-hp|${Me.ID}|${Me.PctHPs}|${Time.MillisecondsSinceEpoch}]'
+ M.assistQuery='String[autolua-assist|${Me.ID}|${Target.ID}|${Me.Combat}|${Me.XTarget}|${Time.MillisecondsSinceEpoch}]'
+ M.killQuery='String[autolua-kill|${Me.ID}|${Zone.ID}|${AutoLuaKillTarget}|${Time.MillisecondsSinceEpoch}]'
+-local warDefenseFields={}
+-for _,name in ipairs({'Last Stand Discipline','Final Stand Discipline','Stonewall Discipline','Defensive Discipline'}) do
+-    local rank='${Spell['..name..'].RankName}'
+-    warDefenseFields[#warDefenseFields+1]='${Me.CombatAbility['..rank..']}'
+-    warDefenseFields[#warDefenseFields+1]='${Me.CombatAbilityReady['..rank..']}'
+-end
+-M.warDefenseQuery='String[autolua-war-defense|${Me.ID}|'..table.concat(warDefenseFields,'|')..'|${Time.MillisecondsSinceEpoch}]'
++-- The warrior publishes its exact learned/selected sustained defense.
++M.warDefenseQuery='String[autolua-war-defense|${Me.ID}|${Me.CombatAbility[${AutoLuaWarDefense}]}|${Me.CombatAbilityReady[${AutoLuaWarDefense}]}|${Time.MillisecondsSinceEpoch}]'
+ M.clrDefenseQuery='String[autolua-clr-defense|${Me.ID}|${Me.AltAbilityReady[Burst of Life]}|${Me.AltAbilityReady[Divine Arbitration]}|${Time.MillisecondsSinceEpoch}]'
+ M.brdDefenseQuery='String[autolua-brd-defense|${Me.ID}|${Me.AltAbilityReady[Fierce Eye]}|${Me.AltAbilityReady[Quick Time]}|${Time.MillisecondsSinceEpoch}]'
+ local function get(peer,method,query)
+@@ -101,7 +96,7 @@
+         local valid=(o.query==M.hpQuery and parts[1]=='autolua-hp' and #parts==4) or
+                     (o.query==M.assistQuery and parts[1]=='autolua-assist' and #parts==6) or
+                     (o.query==M.killQuery and parts[1]=='autolua-kill' and #parts==5) or
+-                    (o.query==M.warDefenseQuery and parts[1]=='autolua-war-defense' and #parts==11) or
++                    (o.query==M.warDefenseQuery and parts[1]=='autolua-war-defense' and #parts==5) or
+                     (o.query==M.clrDefenseQuery and parts[1]=='autolua-clr-defense' and #parts==5) or
+                     (o.query==M.brdDefenseQuery and parts[1]=='autolua-brd-defense' and #parts==5)
+         if not valid or tonumber(parts[2])~=o.expectedId or not tonumber(parts[#parts]) then
+--- a/bard.lua
++++ b/bard.lua
+@@ -192,7 +192,7 @@
+         "Vulka's Lullaby",'Creeping Dreams',"Luvwen's Lullaby",'Lullaby of Morell','Dreams of Terris',
+         'Dreams of Thule','Ancient: Lullaby of Shadow','Dreams of Ayonae','Song of Twilight',
+         "Sionachie's Dreams","Crission's Pixie Strike","Kelin's Lucid Lullaby"}},
+-    slow={var='slowsong',names={'Requiem of Time',"Angstlich's Assonance","Largo's Assonant Binding","Selo's Consonant Chain"}},
++    slow={var='slowsong',names={'Requiem of Time',"Tallongast's Assonant Binding","Angstlich's Assonance","Largo's Assonant Binding","Selo's Consonant Chain"}},
+     areaSlow={var='aeslowsong',newest=true,names={"Zinnia's Melodic Binding","Radiwol's Melodic Binding",
+         "Dekloaz's Melodic Binding","Protan's Melodic Binding","Zuriki's Song of Shenanigans","Melody of Mischief",
+         "Selo's Assonant Strain","Selo's Chords of Cessation","Largo's Melodic Binding"}},
+@@ -200,6 +200,14 @@
+     areaMez={mez=true,names={'Wave of Slumber X','Wave of Stupor','Wave of Nocturn','Wave of Sleep',
+         'Wave of Somnolence','Wave of Torpor','Wave of Quietude','Wave of the Conductor','Wave of Dreams','Wave of Slumber'}},
+ }
++local function slowScore(r,rank)
++    local prefix='Spell['..rank..']'
++    local score=num(r,prefix..'.SlowPct')
++    for i=1,math.min(12,num(r,prefix..'.NumEffects')) do
++        score=math.max(score,num(r,prefix..'.Trigger['..i..'].SlowPct'))
++    end
++    return score
++end
+ local function catalog(r,key)
+     local spec=controlLines[key]
+     local candidates={}
+@@ -207,7 +215,7 @@
+         for _,rank in ipairs({name..' Rk. III',name..' Rk. II',name}) do
+             local book=num(r,'Me.Book['..rank..']')
+             if book>0 then
+-                local score=spec.mez and mezCap(r,rank) or num(r,'Spell['..rank..'].SlowPct')
++                local score=spec.mez and mezCap(r,rank) or slowScore(r,rank)
+                 candidates[#candidates+1]={name=rank,score=score,book=book,order=#candidates+1}
+             end
+         end
+--- a/tests/test.lua
++++ b/tests/test.lua
+@@ -568,7 +568,10 @@
+ -- Tank keeps the group focus published while briefly taunting an add.
+ do
+     local saved=mock.values;local oldTLO=fake.AddTopLevelObject;local published
+-    fake.AddTopLevelObject=function(name,fn) eq(name,'AutoLuaKillTarget');published=fn;return true end
++    fake.AddTopLevelObject=function(name,fn)
++        if name=='AutoLuaWarDefense' then return true end
++        eq(name,'AutoLuaKillTarget');published=fn;return true
++    end
+     mock.values={['Me.XTarget']=0,['Me.Combat']='FALSE',['Me.GroupAssistTarget.ID']=0,['Group.MainAssist.ID']=0}
+     local w=setup('war');w:set({},'UseMelee',1);w:set({},'AutoAssistAt',100)
+     w.funcs.checkaggro=function() end;w.funcs.sitcheck=function() end
+@@ -876,9 +879,9 @@
+ eq(Obs.read(testObs,'tankHP'),nil,'disconnected peer immediately falls back')
+ record('Zeakus',Obs.hpQuery).connected=true
+ Obs.ensure(testObs,'namedWarDefense','Zeakus',Obs.warDefenseQuery,123)
+-publish('Zeakus',Obs.warDefenseQuery,'autolua-war-defense|123|1|TRUE|2|FALSE|3|FALSE|4|FALSE|'..(epoch+3000))
++publish('Zeakus',Obs.warDefenseQuery,'autolua-war-defense|123|1|TRUE|'..(epoch+3000))
+ eq(Obs.read(testObs,'namedWarDefense')[4],'TRUE','fresh named defensive readiness payload')
+-publish('Zeakus',Obs.warDefenseQuery,'autolua-war-defense|999|1|TRUE|2|TRUE|3|FALSE|4|FALSE|'..(epoch+3000))
++publish('Zeakus',Obs.warDefenseQuery,'autolua-war-defense|999|1|TRUE|'..(epoch+3000))
+ eq(Obs.read(testObs,'namedWarDefense'),nil,'reject stale identity on defensive readiness')
+ Obs.drop(testObs,'namedWarDefense')
+ -- A fresh tank focus is separate from its actual temporary taunt target.
+@@ -1787,1 +1790,3 @@
+ require('automacros.tests.test_monk')(setup,mock,eq)
++
++require('automacros.tests.test_catalog')(setup,mock,eq)
