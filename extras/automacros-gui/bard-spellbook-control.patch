@@ -1,0 +1,749 @@
+--- a/bard.lua
++++ b/bard.lua
+@@ -2,7 +2,7 @@
+ local mq=require('mq')
+ local Coord=require('automacros.coordination')
+ local M={}
+-local function read(r,e) return mq.parse('${'..e..'}') end
++local function read(r,e) return mq.parse('${'..e..'}') or 'NULL' end
+
+ -- Locally installed spell data: rank I (12712) triggers group 108042,
+ -- rank II (49586) triggers group 1408042. Trigger lookup by spell group
+@@ -145,7 +145,8 @@
+ -- sleep the kill target and nearby unengaged NPCs, then be broken by melee.
+ local function mezCap(r,spell)
+     if not spell or spell=='NULL' then return 0 end
+-    for i=1,12 do
++    local effects=num(r,'Spell['..spell..'].NumEffects')
++    for i=1,effects>0 and math.min(40,effects) or 12 do
+         if num(r,'Spell['..spell..'].Attrib['..i..']')==31 then
+             local cap=num(r,'Spell['..spell..'].Max['..i..']')
+             if cap>0 then return cap end
+@@ -157,59 +158,195 @@
+     local range=num(r,e..'.MyRange')
+     return range>0 and range or num(r,e..'.Range')
+ end
+-function M.configureMez(r)
+-    local families={'Lullaby of the Sundered','Lullaby of the Forgotten','Lullaby of Nightfall',
+-        'Lullaby of Zburator','Lullaby of Jembel','Lullaby of Silisia','Lullaby of the Forsaken',
+-        'Lullaby of the Forlorn','Lullaby of the Lost',"Amber's Last Lullaby","Aelfric's Last Lullaby","Vulka's Lullaby"}
+-    for _,name in ipairs(families) do
++-- A spellbook-backed control catalog: actual learned rank and effect
++-- strength determine selection, never character level alone.
++local controlLines={
++    mez={var='mezsong',mez=true,names={
++        'Slumber of Keftlik','Lullaby of the Sundered','Slumber of Suja','Lullaby of the Forgotten',
++        'Slumber of the Diabo','Lullaby of Nightfall','Slumber of Zburator','Lullaby of Zburator',
++        'Slumber of Jembel','Lullaby of Jembel','Slumber of Silisia','Lullaby of Silisia',
++        'Slumber of Motlak','Lullaby of the Forsaken','Slumber of Kolain','Lullaby of the Forlorn',
++        'Slumber of Sionachie','Lullaby of the Lost','Slumber of the Mindshear','Serenity of Oceangreen',
++        'Command of Queen Veneneu',"Amber's Last Lullaby","Queen Eletyl's Screech","Aelfric's Last Lullaby",
++        "Vulka's Lullaby",'Creeping Dreams',"Luvwen's Lullaby",'Lullaby of Morell','Dreams of Terris',
++        'Dreams of Thule','Ancient: Lullaby of Shadow','Dreams of Ayonae','Song of Twilight',
++        "Sionachie's Dreams","Crission's Pixie Strike","Kelin's Lucid Lullaby"}},
++    slow={var='slowsong',names={'Requiem of Time',"Angstlich's Assonance","Largo's Assonant Binding","Selo's Consonant Chain"}},
++    areaSlow={var='aeslowsong',newest=true,names={"Zinnia's Melodic Binding","Radiwol's Melodic Binding",
++        "Dekloaz's Melodic Binding","Protan's Melodic Binding","Zuriki's Song of Shenanigans","Melody of Mischief",
++        "Selo's Assonant Strain","Selo's Chords of Cessation","Largo's Melodic Binding"}},
++    -- Catalog AE mez too, but do not blanket-mez the active kill target.
++    areaMez={mez=true,names={'Wave of Slumber X','Wave of Stupor','Wave of Nocturn','Wave of Sleep',
++        'Wave of Somnolence','Wave of Torpor','Wave of Quietude','Wave of the Conductor','Wave of Dreams','Wave of Slumber'}},
++}
++local function catalog(r,key)
++    local spec=controlLines[key]
++    local candidates={}
++    for _,name in ipairs(spec.names) do
+         for _,rank in ipairs({name..' Rk. III',name..' Rk. II',name}) do
+-            if num(r,'Me.Book['..rank..']')>0 then
+-                local gem=r:get({},'spellgem')
+-                if r:get({},'BringYourOwnSpells')~=1 and gem<=num(r,'Me.NumGems') and read(r,'Me.Gem['..gem..'].Name')~=rank then
+-                    r:call('memspells',rank,gem)
+-                end
+-                local actual=num(r,'Me.Gem['..rank..']')
+-                if actual>0 then
+-                    r:set({},'mezsong',rank);r:set({},'spellgem',gem+1)
+-                    r:log('Bard single-target mez='..rank..' gem='..actual..' level_cap='..mezCap(r,rank)..
+-                        ' range='..spellRange(r,'Spell['..rank..']'))
+-                    return
+-                end
+-                r:log('Bard mez memorization not confirmed: '..rank)
+-            end
+-        end
+-    end
+-    r:log('Bard single-target mez song unavailable; use learned AA or slow')
++            local book=num(r,'Me.Book['..rank..']')
++            if book>0 then
++                local score=spec.mez and mezCap(r,rank) or num(r,'Spell['..rank..'].SlowPct')
++                candidates[#candidates+1]={name=rank,score=score,book=book,order=#candidates+1}
++            end
++        end
++    end
++    -- Follow the current AE slow line as it upgrades; newer AE songs
++    -- include their era's other debuffs even when nominal slow is lower.
++    table.sort(candidates,function(a,b)
++        if spec.newest or a.score==b.score then return a.order<b.order end
++        return a.score>b.score
++    end)
++    r.bardSpellCatalog=r.bardSpellCatalog or {};r.bardSpellCatalog[key]=candidates
++    r.bardCatalogSignatures=r.bardCatalogSignatures or {}
++    local summary={}
++    for _,c in ipairs(candidates) do
++        summary[#summary+1]=c.name..' (book '..c.book..', '..(spec.mez and 'cap ' or 'slow ')..c.score..')'
++    end
++    local signature=table.concat(summary,'; ')
++    if r.bardCatalogSignatures[key]~=signature then
++        r.bardCatalogSignatures[key]=signature
++        r:log('Bard control catalog '..key..': '..(signature~='' and signature or 'none learned'))
++    end
++    return candidates,spec
++end
++function M.configureControl(r,key,refresh)
++    local candidates,spec=catalog(r,key)
++    if not spec.var then return false end
++    r.bardControlSlots=r.bardControlSlots or {}
++    local old=r:get({},spec.var)
++    local gem=refresh and r.bardControlSlots[key] or r:get({},'spellgem')
++    if refresh and not r.bardControlSlots[key] then
++        gem=num(r,'Me.Gem['..tostring(old)..']')
++        if gem<=0 then
++            gem=nil
++            for i=1,num(r,'Me.NumGems') do
++                if read(r,'Me.Gem['..i..'].Name')=='NULL' then gem=i;break end
++            end
++        end
++    end
++    for _,choice in ipairs(candidates) do
++        local rank=choice.name
++        local actual=num(r,'Me.Gem['..rank..']')
++        if r:get({},'BringYourOwnSpells')~=1 and gem and gem>0 and gem<=num(r,'Me.NumGems') and
++            (actual<=0 or (not refresh and actual~=gem)) then
++            r:call('memspells',rank,gem)
++            actual=num(r,'Me.Gem['..rank..']')
++        end
++        if actual>0 then
++            r:set({},spec.var,rank);r.bardControlSlots[key]=actual
++            if not refresh then r:set({},'spellgem',(gem or actual)+1) end
++            if not refresh or old~=rank then
++                local label=key=='mez' and 'single-target mez' or key
++                r:log('Bard '..label..'='..rank..' gem='..actual..' '..(spec.mez and 'level_cap=' or 'slow_pct=')..
++                    choice.score..' range='..spellRange(r,'Spell['..rank..']'))
++            end
++            return old~=rank
++        end
++        if not refresh or old~=rank then r:log('Bard control spell not memorized: '..rank) end
++    end
++    if not refresh then r:log('Bard '..key..' song unavailable') end
++    return false
++end
++function M.configureMez(r) return M.configureControl(r,'mez',false) end
++local function catalogAA(r)
++    local id=num(r,'Me.AltAbility[Dirge of the Sleepwalker].ID')
++    local spell=read(r,'Me.AltAbility[Dirge of the Sleepwalker].Spell.Name')
++    local signature=id..':'..spell
++    if r.bardAACatalog~=signature then
++        r.bardAACatalog=signature
++        r:log('Bard mez AA catalog: '..(id>0 and (spell..' id='..id..' level_cap='..mezCap(r,spell)) or 'not learned'))
++    end
++end
++function M.scanControlCatalog(r)
++    for _,key in ipairs({'mez','slow','areaSlow','areaMez'}) do catalog(r,key) end
++    catalogAA(r)
++    return r.bardSpellCatalog
++end
++function M.controlSetupComplete(r)
++    catalog(r,'areaMez');catalogAA(r)
++    r.bardControlLevel=num(r,'Me.Level');r.bardNextControlScan=mq.gettime()+60000
++end
++function M.refreshControl(r)
++    local now,level=mq.gettime(),num(r,'Me.Level')
++    if level==r.bardControlLevel and now<(r.bardNextControlScan or 0) then return false end
++    if read(r,'Me.CombatState')=='COMBAT' or num(r,'Me.XTarget')>0 or read(r,'Me.Invis')=='TRUE' or
++        read(r,'Me.Moving')=='TRUE' or read(r,'Me.Stunned')=='TRUE' or read(r,'Me.State')=='FEIGN' then return false end
++    r.bardControlLevel=level;r.bardNextControlScan=now+60000
++    local changed=false
++    for _,key in ipairs({'mez','slow','areaSlow'}) do
++        if M.configureControl(r,key,true) then changed=true end
++    end
++    catalog(r,'areaMez');catalogAA(r)
++    return changed
+ end
+ local function stopMelee(r)
+     if read(r,'Me.Combat')=='TRUE' then r:command({},'/squelch /attack off') end
+     if read(r,'Stick.Active')=='TRUE' or read(r,'Stick.Status')=='ON' then r:command({},'/stick off') end
+ end
+-local function enemies(r)
++local function enemies(r,remote)
+     local count=num(r,'Me.XTarget');local list,seen={},{}
+-    if count<=0 then return list,seen end
+-    for i=1,math.min(40,math.max(count,num(r,'Me.XTargetSlots'),1)) do
+-        local id=num(r,'Me.XTarget['..i..'].ID');local e='Spawn[id '..id..']'
+-        if id>0 and not seen[id] and read(r,e..'.Type')=='NPC' and read(r,e..'.Dead')~='TRUE' then
+-            local hp,dist=num(r,e..'.PctHPs'),tonumber(read(r,e..'.Distance3D')) or num(r,e..'.Distance')
+-            if hp>0 and dist<=150 then
+-                seen[id]=true;list[#list+1]={id=id,hp=hp,dist=dist,named=read(r,e..'.Named')=='TRUE',
+-                    los=read(r,e..'.LineOfSight')=='TRUE',level=num(r,e..'.Level')}
+-            end
+-        end
+-    end
++    local function add(id,source)
++        local e='Spawn[id '..id..']'
++        if id<=0 or seen[id] or read(r,e..'.Type')~='NPC' or read(r,e..'.Dead')=='TRUE' or
++            read(r,e..'.Targetable')=='FALSE' or read(r,e..'.CanEngage')=='FALSE' or
++            read(r,e..'.Master.Type')=='PC' then return end
++        local hp,dist=num(r,e..'.PctHPs'),tonumber(read(r,e..'.Distance3D')) or num(r,e..'.Distance')
++        if hp>0 and dist<=150 then
++            seen[id]=true;list[#list+1]={id=id,hp=hp,dist=dist,named=read(r,e..'.Named')=='TRUE',
++                los=read(r,e..'.LineOfSight')=='TRUE',level=num(r,e..'.Level'),
++                name=read(r,e..'.CleanName'),animation=tonumber(read(r,e..'.Animation')),source=source}
++        end
++    end
++    if count>0 then
++        for i=1,math.min(40,math.max(count,num(r,'Me.XTargetSlots'),1)) do
++            add(num(r,'Me.XTarget['..i..'].ID'),'xtarget')
++        end
++    end
++    if remote then add(remote,'tank-focus') end
++    -- Hostiles attacking another group member may not have hit the bard's
++    -- XTarget yet. Count only NPCs with a confirmed party victim; do not
++    -- scan neutral mobs or another group's encounter into the CC list.
++    local group={[num(r,'Me.ID')]=true}
++    local active=count>0 or remote~=nil
++    for i=1,math.min(5,num(r,'Group.Members')) do
++        local g='Group.Member['..i..']';local id=num(r,g..'.ID')
++        if id>0 then group[id]=true end
++        if read(r,g..'.Aggressive')=='TRUE' then active=true end
++    end
++    group[0]=nil
++    if active then
++        local now=mq.gettime()
++        if now>=(r.bardNextGroupScan or 0) then
++            r.bardNextGroupScan=now+500;r.bardGroupScan={}
++            local search='npc targetable playerstate 4 radius 150 zradius 50'
++            for i=1,math.min(80,num(r,'SpawnCount['..search..']')) do
++                local id=num(r,'NearestSpawn['..i..','..search..'].ID')
++                if id>0 then r.bardGroupScan[#r.bardGroupScan+1]=id end
++            end
++        end
++        for _,id in ipairs(r.bardGroupScan or {}) do
++            if group[num(r,'Spawn[id '..id..'].TargetOfTarget.ID')] then add(id,'party-victim') end
++        end
++        -- A successful mez can temporarily remove that mob's victim or
++        -- XTarget. Retain known sleeping adds while the group is fighting.
++        for id,e in pairs(r.bardControl or {}) do
++            if now<(e.mezExpires or 0) then add(id,'tracked-mez') end
++        end
++    else r.bardGroupScan=nil;r.bardNextGroupScan=nil end
+     return list,seen
+ end
+ function M.updateFocus(r)
+-    local list,seen=enemies(r)
++    local remote=Coord.remote(r)
++    local list,seen=enemies(r,remote)
+     r.bardControl=r.bardControl or {}
+     for id in pairs(r.bardControl) do if not seen[id] then r.bardControl[id]=nil end end
+     if #list==0 then
+-        if r.bardFocus or r.bardCC then stopMelee(r) end
+-        r.bardFocus=nil;r.bardCC=nil;r:set({},'autotargetid',0)
++        if r.bardFocus or r.bardCC or r.bardArea then stopMelee(r) end
++        if (r.bardCC and r.bardCC.issued) or r.bardArea then releaseSong(r);r:set({},'castready',0) end
++        r.bardFocus=nil;r.bardCC=nil;r.bardArea=nil;r.bardLastCC=nil;r:set({},'autotargetid',0)
+         return nil,list
+     end
+-    local remote=Coord.remote(r)
+     local chosen
+     if remote then
+         for _,m in ipairs(list) do if m.id==remote then chosen=m;break end end
+@@ -223,22 +360,118 @@
+ end
+ local function buffRemaining(r,kind,spell)
+     local member=kind=='mez' and 'Target.Mezzed' or 'Target.Slowed'
+-    if num(r,member..'.SpellID')>0 then return math.max(6000,num(r,member..'.Duration.Raw')) end
++    if num(r,member..'.SpellID')>0 then return math.max(1000,num(r,member..'.Duration.Raw')) end
+     if spell and num(r,'Target.Buff['..spell..'].SpellID')>0 then
+-        return math.max(6000,num(r,'Target.Buff['..spell..'].Duration.Raw'))
++        return math.max(1000,num(r,'Target.Buff['..spell..'].Duration.Raw'))
+     end
+     return 0
+ end
+-function M.mezFailure(r)
+-    local p=r.bardCC
+-    if p and p.issued and p.kind=='mez' and num(r,'Target.ID')==p.id then
+-        r.bardControl[p.id].immune=true;p.failed=true
+-        r:log('Bard mez immune id='..p.id..'; falling back to slow')
+-    end
++local function refreshLead(kind) return kind=='mez' and 6000 or 2500 end
++local function rememberControl(e,kind,duration,now)
++    e[kind..'Until']=now+math.max(500,duration-refreshLead(kind))
++    if kind=='mez' then e.mezExpires=now+duration;e.failures=0 end
++end
++local function markAttempt(r,p,untilTime)
++    r.bardLastCC=r.bardLastCC or {}
++    r.bardLastCC[p.kind]={id=p.id,expires=untilTime}
++    p.issued=true
++end
++local function immune(r,kind)
++    local a=r.bardLastCC and r.bardLastCC[kind]
++    if not a or mq.gettime()>a.expires then return end
++    local e=r.bardControl and r.bardControl[a.id]
++    if not e then return end
++    if kind=='mez' then e.immune=true;e.mezExpires=nil;e.mezUntil=nil
++    else e.slowImmune=true;e.slowUntil=nil end
++    if r.bardCC and r.bardCC.id==a.id and r.bardCC.kind==kind then r.bardCC.failed=true end
++    r:log('Bard '..kind..' immune id='..a.id..(kind=='mez' and '; falling back to slow' or '; skipping repeated slow'))
++end
++function M.mezFailure(r) immune(r,'mez') end
++function M.slowFailure(r) immune(r,'slow') end
++function M.mezBroken(r,name,breaker)
++    local function normalized(n) return tostring(n or ''):lower():gsub('_',' '):match('^%s*(.-)%s*$') end
++    for id,e in pairs(r.bardControl or {}) do
++        if normalized(e.name or read(r,'Spawn[id '..id..'].CleanName'))==normalized(name) then
++            e.mezUntil=nil;e.mezExpires=nil;e.nextTry=nil;e.brokenAt=mq.gettime()
++            r:log('Bard mez broken id='..id..' by='..tostring(breaker)..'; rechecking')
++        end
++    end
++end
++-- A point-blank slow is useful against a pack that cannot be mezzed:
++-- Requiem has a 12-second recast. Never bring an idle NPC into an
++-- encounter or cast the area song over a sleeping add.
++local awakeAnimations={[1]=true,[5]=true,[6]=true,[27]=true,[43]=true,[44]=true,[45]=true,
++    [80]=true,[82]=true,[112]=true,[134]=true,[135]=true}
++function M.areaSlowChoice(r,focus,list)
++    local now=mq.gettime()
++    if #list<3 or r:get({},'UseSlow')~=1 or now<(r.bardAreaNext or 0) then return end
++    local spell=r:get({},'aeslowsong')
++    if not known(r,spell) then return end
++    local e='Spell['..spell..']'
++    local delivery=read(r,e..'.TargetType')
++    local radius=num(r,e..'.AERange')
++    if (delivery~='PB AE' and delivery~='Caster PB NPC') or radius<=0 or num(r,e..'.SlowPct')<=0 then return end
++    local byId={}
++    for _,m in ipairs(list) do byId[m.id]=m end
++    -- The cushion accounts for movement during the client cast request.
++    local search='npc targetable radius '..math.ceil(radius+2)
++    local count=num(r,'SpawnCount['..search..']')
++    if count<3 or count>40 then return end
++    local due,seen={},{}
++    for i=1,count do
++        local id=num(r,'NearestSpawn['..i..','..search..'].ID')
++        local m=byId[id];local control=r.bardControl[id] or {}
++        if id<=0 or seen[id] or not m or not m.los or not awakeAnimations[m.animation] or
++            now<(control.mezExpires or 0) or now<(control.mezUntil or 0) then return end
++        seen[id]=true
++        if r:get({},'UseMez')==1 and (not focus or id~=focus.id) and
++            not control.immune and control.mezPossible~=false then return end
++        if m.dist<=radius and not control.slowImmune and now>=(control.slowUntil or 0) and now>=(control.nextTry or 0) then
++            control.name=m.name or control.name;r.bardControl[id]=control
++            due[#due+1]=id
++        end
++    end
++    if #due>=2 then return {spell=spell,ids=due} end
++end
++local function processAreaSlow(r,list,now)
++    local p=r.bardArea
++    if not p then return false end
++    if now>=p.expires then releaseSong(r);r.bardArea=nil;return false end
++    if p.stage=='cast' then
++        if (r:get({},'castready') or 0)>0 or now<p.verifyAt then return true end
++        if not releaseSong(r) then return true end
++        p.stage='verify'
++    end
++    local id=p.ids[p.index]
++    if not id then r.bardArea=nil;return false end
++    local live=false
++    for _,m in ipairs(list) do if m.id==id then live=true;break end end
++    local e=r.bardControl[id]
++    if not live or not e then p.index=p.index+1;p.selected=nil;return true end
++    if p.selected~=id then
++        stopMelee(r)
++        if num(r,'Target.ID')~=id then r:command({},'/squelch /target id '..id) end
++        p.selected=id;p.checkUntil=now+1500
++        return true
++    end
++    local duration=num(r,'Target.ID')==id and buffRemaining(r,'slow',p.spell) or 0
++    if duration>0 then
++        rememberControl(e,'slow',duration,now)
++        r:log('Bard area slow confirmed id='..id..' duration_ms='..duration)
++    elseif now<p.checkUntil then return true
++    else
++        e.nextTry=now+2000
++        r:log('Bard area slow not confirmed id='..id..'; checking single-target slow')
++    end
++    p.index=p.index+1;p.selected=nil
++    return true
+ end
+ function M.control(r,focus,list)
+     local now=mq.gettime()
+-    if read(r,'Me.Invis')=='TRUE' or read(r,'Me.Stunned')=='TRUE' or read(r,'Me.State')=='FEIGN' then return false end
++    if read(r,'Me.Invis')=='TRUE' or read(r,'Me.Stunned')=='TRUE' or read(r,'Me.State')=='FEIGN' then
++        return r.bardCC~=nil or r.bardArea~=nil
++    end
++    if r.bardArea and processAreaSlow(r,list,now) then return true end
+     local p=r.bardCC
+     if p then
+         local target
+@@ -252,13 +485,18 @@
+             if (r:get({},'castready') or 0)>0 or now<p.verifyAt then return true end
+             local duration=num(r,'Target.ID')==p.id and buffRemaining(r,p.kind,p.spell) or 0
+             if duration>0 then
+-                e[p.kind..'Until']=now+math.max(3000,duration-2500);e.failures=0
++                rememberControl(e,p.kind,duration,now)
+                 r:log('Bard '..p.kind..' confirmed id='..p.id..' duration_ms='..duration)
+             else
+                 e.nextTry=now+3500
+                 if p.kind=='mez' then
+                     e.failures=(e.failures or 0)+1
+-                    if e.failures>=2 or p.failed then e.immune=true;e.nextTry=now; r:log('Bard mez unavailable id='..p.id..'; falling back to slow') end
++                    if e.failures>=2 or p.failed then
++                        -- Only explicit immunity is permanent for this NPC.
++                        -- Resists or a late buff cache get another chance.
++                        e.mezRetryAt=now+15000;e.nextTry=now
++                        r:log('Bard mez unconfirmed id='..p.id..'; checking slow before retry')
++                    end
+                 end
+             end
+             -- Targeted songs repeat if not explicitly stopped. Never let a
+@@ -269,17 +507,23 @@
+         if now>=p.deadline then e.nextTry=now+2000;r.bardCC=nil;return false end
+         if num(r,'Target.ID')~=p.id then return true end
+         if (r:get({},'castready') or 0)>0 then return true end
++        if p.kind=='mez' and e.brokenAt and now-e.brokenAt<500 then return true end
+         local duration=buffRemaining(r,p.kind,p.spell)
+-        if duration>2500 then e[p.kind..'Until']=now+duration-2500;r.bardCC=nil;return false end
++        if duration>refreshLead(p.kind) then rememberControl(e,p.kind,duration,now);r.bardCC=nil;return false end
+         if p.aa then
+-            if not aa(r,'Dirge of the Sleepwalker',p.aa,p.id,math.huge,'single-add-mez') then e.nextTry=now+2000;r.bardCC=nil;return false end
+             p.verifyAt=now+1500
++            markAttempt(r,p,p.verifyAt+2000)
++            if not aa(r,'Dirge of the Sleepwalker',p.aa,p.id,math.huge,'single-add-mez') then
++                r.bardLastCC[p.kind]=nil;e.nextTry=now+2000;r.bardCC=nil;return false
++            end
+         else
+             if not known(r,p.spell) then e.nextTry=now+1000;r.bardCC=nil;return false end
++            p.verifyAt=now+castTime(r,p.spell)+1000
++            markAttempt(r,p,p.verifyAt+2000)
+             queue(r,p.spell,p.kind=='mez' and 'single-add-mez' or 'encounter-slow',0)
+-            p.verifyAt=now+castTime(r,p.spell)+1000
+-        end
+-        p.issued=true;return true
++        end
++        r:log('Bard CC request kind='..p.kind..' id='..p.id..' ability='..tostring(p.spell or p.aa))
++        return true
+     end
+     if read(r,'Me.Standing')~='TRUE' then return false end
+     local castingFor=r:get({},'castready') or 0
+@@ -288,36 +532,42 @@
+     if r.mezCapSpell~=mez then r.mezCapSpell=mez;r.mezCap=mezCap(r,mez) end
+     local cap=r.mezCap or 0;local dirge=num(r,'Me.AltAbility[Dirge of the Sleepwalker].ID')
+     local function candidate(m)
+-        local e=r.bardControl[m.id] or {};r.bardControl[m.id]=e
++        local e=r.bardControl[m.id] or {};r.bardControl[m.id]=e;e.name=m.name or e.name
+         if not m.los or now<(e.nextTry or 0) then return nil end
+         local isAdd=not focus or focus.id~=m.id
++        e.mezPossible=false
+         if isAdd and r:get({},'UseMez')==1 and not e.immune then
+-            if now<(e.mezUntil or 0) then return nil end
+             local range=spellRange(r,'Spell['..tostring(mez)..']')
+             local levelOK=cap==0 or m.level<=cap
+-            if levelOK and known(r,mez) and range>0 and m.dist<=range then
+-                return {id=m.id,kind='mez',spell=mez}
+-            end
+-            -- AA has its own level/range cap; do not gate it on a lower
+-            -- spell rank, or presume an NPC is immune just because Named.
++            local gem=num(r,'Me.Gem['..tostring(mez)..']')
++            local songPossible=levelOK and gem>0 and range>0 and m.dist<=range
++            local aaPossible=false
+             if dirge>0 then
+                 local aaSpell=read(r,'Me.AltAbility[Dirge of the Sleepwalker].Spell.Name')
+                 if r.mezAACapSpell~=aaSpell then r.mezAACapSpell=aaSpell;r.mezAACap=mezCap(r,aaSpell) end
+                 local aaCap=r.mezAACap or 0
+                 local aaRange=spellRange(r,'Me.AltAbility[Dirge of the Sleepwalker].Spell')
+-                if (aaCap==0 or m.level<=aaCap) and aaRange>0 and m.dist<=aaRange and
+-                    read(r,'Me.AltAbilityReady[Dirge of the Sleepwalker]')=='TRUE' then
++                aaPossible=(aaCap==0 or m.level<=aaCap) and aaRange>0 and m.dist<=aaRange
++            end
++            e.mezPossible=songPossible or aaPossible
++            if now<(e.mezUntil or 0) then return nil end
++            if now>=(e.mezRetryAt or 0) then
++                -- Prefer the short cast AA if its own cap reaches this mob.
++                if aaPossible and read(r,'Me.AltAbilityReady[Dirge of the Sleepwalker]')=='TRUE' and
++                    now>=((r.bardAANext or {})['Dirge of the Sleepwalker'] or 0) then
+                     return {id=m.id,kind='mez',aa=dirge}
+                 end
+-            end
+-            local reason=not levelOK and 'level-cap' or num(r,'Me.Gem['..tostring(mez)..']')<=0 and 'not-memorized' or
++                if songPossible and known(r,mez) then return {id=m.id,kind='mez',spell=mez} end
++            end
++            local reason=not levelOK and 'level-cap' or gem<=0 and 'not-memorized' or
+                 (range<=0 or m.dist>range) and 'range' or 'not-ready'
+-            local detail=reason..' mob_level='..m.level..' cap='..cap..' gem='..num(r,'Me.Gem['..tostring(mez)..']')
++            local detail=reason..' mob_level='..m.level..' cap='..cap..' gem='..gem..' aa_cap='..(r.mezAACap or 0)
+             if e.mezDiagnostic~=detail then
+                 e.mezDiagnostic=detail;r:log('Bard mez deferred id='..m.id..' '..detail..'; checking slow')
+             end
+         end
+-        if r:get({},'UseSlow')==1 and now>=(e.slowUntil or 0) and known(r,slow) and m.dist<=spellRange(r,'Spell['..slow..']') then
++        if r:get({},'UseSlow')==1 and not e.slowImmune and now>=(e.slowUntil or 0) and known(r,slow) and
++            m.dist<=spellRange(r,'Spell['..slow..']') then
+             return {id=m.id,kind='slow',spell=slow}
+         end
+     end
+@@ -332,6 +582,20 @@
+     end
+     nextAction=nextAction or fallback
+     if not nextAction and focus then nextAction=candidate(focus) end
++    if castingFor==0 and (not nextAction or nextAction.kind~='mez') then
++        local area=M.areaSlowChoice(r,focus,list)
++        if area then
++            stopMelee(r)
++            if r.bardLastCC then r.bardLastCC.slow=nil end
++            local cast=castTime(r,area.spell)
++            r.bardArea={spell=area.spell,ids=area.ids,index=1,stage='cast',verifyAt=now+cast+1000,
++                expires=now+cast+2000+#area.ids*2000}
++            r.bardAreaNext=now+5000
++            queue(r,area.spell,'safe-encounter-area-slow',0)
++            r:log('Bard area slow request targets='..table.concat(area.ids,','))
++            return true
++        end
++    end
+     if not nextAction then return false end
+     if castingFor>0 then
+         -- Only interrupt a long ordinary song for a ready mez on a fresh
+@@ -524,7 +788,7 @@
+     local gem=tonumber(read(r,'Me.Gem['..spell..']')) or 0
+     local source='self'
+     local remaining=read(r,'Me.BuffDuration['..spell..'].Raw')
+-    if spell==r:get({},'slowsong') then
++    if spell==r:get({},'slowsong') or spell==r:get({},'mezsong') then
+         source='target'
+         remaining=read(r,'Target.Buff['..spell..'].Duration.Raw')
+     end
+--- a/brd.lua
++++ b/brd.lua
+@@ -2,7 +2,8 @@
+ -- Native Lua functions, branches and loops with a shared MQ TLO adapter.
+ local Bard = require('automacros.bard')
+ local M = {}
+-M.events = {{'mezfailure','Your target cannot be mesmerized#*#'}, {'mezfailure','#1# is immune to mesmerization#*#'}}
++M.events = {{'mezfailure','Your target cannot be mesmerized#*#'}, {'mezfailure','#1# is immune to mesmerization#*#'},
++    {'mezbroken','#1# has been awakened by #2#.'}, {'slowfailure','Your target is immune to changes in its attack speed#*#'}}
+ M.binds = {}
+ M.chat = {}
+
+@@ -53,11 +54,14 @@
+         if Bard.urgent(r) then return end
+         if Bard.selo(r) then return end
+         if (r:get({},'castready') or 0)==0 then r:call('combatsongs') end
++    elseif Bard.refreshControl(r) then return
+     elseif Bard.selo(r) then return
+     elseif not r:condition({}, [=[${Me.Invis}]=]) then r:call('downtimesongs') end
+     r:call('sitcheck')
+ end
+ function M.event_mezfailure(r) Bard.mezFailure(r) end
++function M.event_mezbroken(r,line,name,breaker) Bard.mezBroken(r,name,breaker) end
++function M.event_slowfailure(r) Bard.slowFailure(r) end
+
+ function M.classvarsetup(r, ...)
+     local s = r:frame({}, ...)
+@@ -301,28 +305,9 @@
+     if r:condition(s, [=[${Me.Book[${aurasong}]}]=]) then
+         r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+     end
+-    -- --Slow Target
+-    if r:condition(s, [=[${Me.Level}>=64 && ${Me.Book[${Spell[Requiem of Time].RankName}]}]=]) then
+-        r:assign(s, [=[slowsong ${Spell[Requiem of Time].RankName}]=], false)
+-    end
+-    if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${slowsong}]}&&${Me.Book[${slowsong}]}&&${BringYourOwnSpells}!=1]=]) then
+-        r:invoke(s, [=[memspells]=], [=["${slowsong}" ${spellgem}]=])
+-    end
+-    if r:condition(s, [=[${Me.Book[${slowsong}]}]=]) then
+-        r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+-    end
+-    -- ---AE Slow Song
+-    if r:condition(s, [=[${Me.Level}>=109 && ${Me.Book[${Spell[Dekloaz's Melodic Binding].RankName}]}]=]) then
+-        r:assign(s, [=[aeslowsong ${Spell[Dekloaz's Melodic Binding].RankName}]=], false)
+-    elseif r:condition(s, [=[${Me.Level}>=99 && ${Me.Book[${Spell[Protan's Melodic Binding].RankName}]}]=]) then
+-        r:assign(s, [=[aeslowsong ${Spell[Protan's Melodic Binding].RankName}]=], false)
+-    end
+-    if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${aeslowsong}]}&&${Me.Book[${aeslowsong}]}&&${BringYourOwnSpells}!=1]=]) then
+-        r:invoke(s, [=[memspells]=], [=["${aeslowsong}" ${spellgem}]=])
+-    end
+-    if r:condition(s, [=[${Me.Book[${aeslowsong}]}]=]) then
+-        r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+-    end
++    -- Select actually learned and memorized slow ranks from the catalog.
++    Bard.configureControl(r,'slow',false)
++    Bard.configureControl(r,'areaSlow',false)
+     -- ---Regen Song
+     if r:condition(s, [=[${Me.Level}>=109 && ${Me.Book[${Spell[Jembel's Lively Crescendo].RankName}]}]=]) then
+         r:assign(s, [=[regensong ${Spell[Jembel's Lively Crescendo].RankName}]=], false)
+@@ -343,6 +328,7 @@
+     if r:condition(s, [=[${Me.Book[${regensong}]}]=]) then
+         r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+     end
++    Bard.controlSetupComplete(r)
+     do return nil end
+     -- ----------------------------------------------------------------------------
+     -- SUB: INIChanges
+--- a/tests/test.lua
++++ b/tests/test.lua
+@@ -1316,7 +1316,8 @@
+ mock.values['Target.ID']='2005';mock.values['Me.Combat']='FALSE';mock.values['Stick.Status']='OFF'
+ eq(Bard.control(rotation,focus,list),true,'cast a targeted mez')
+ eq(selected,'Test Mez','single-target mez on add')
+-Bard.mezFailure(rotation);mock.time=mock.time+6000
++mock.values['Target.ID']='2001';Bard.mezFailure(rotation) -- immune event arrives after target changes
++mock.values['Target.ID']='2005';mock.time=mock.time+6000
+ eq(Bard.control(rotation,focus,list),true,'complete failed mez attempt')
+ assert(rotation.bardControl[2005].immune,'record immunity for this encounter target')
+ eq(Bard.control(rotation,focus,list),true,'fallback to slow on immune add')
+@@ -1379,6 +1380,150 @@
+     rotation.funcs.memspells=oldMem;mock.values=saved
+ end
+ print('PASS verified memorized mez rank and independent AA level cap')
++-- The actual client spell data shows Lullaby of Silisia caps at 105,
++-- Slumber at 108, and Slumber of Jembel at 113. Query the learned book
++-- and upgrade the same gem, including a rank learned at the same level.
++do
++    local saved=mock.values
++    mock.values={['Me.Level']='108',['Me.XTarget']='0',['Me.CombatState']='ACTIVE',
++        ['Me.Book[Lullaby of Silisia]']='10',['Spell[Lullaby of Silisia].NumEffects']='1',
++        ['Spell[Lullaby of Silisia].Attrib[1]']='31',['Spell[Lullaby of Silisia].Max[1]']='105',
++        ['Me.Book[Slumber of Silisia Rk. II]']='11',['Spell[Slumber of Silisia Rk. II].NumEffects']='2',
++        ['Spell[Slumber of Silisia Rk. II].Attrib[2]']='31',['Spell[Slumber of Silisia Rk. II].Max[2]']='108',
++        ['Me.Book[Requiem of Time]']='12',['Spell[Requiem of Time].SlowPct']='45',
++        ['Me.Book[Wave of Torpor]']='13',['Spell[Wave of Torpor].Attrib[1]']='31',
++        ["Me.Book[Protan's Melodic Binding]"]='20',["Spell[Protan's Melodic Binding].SlowPct"]='35',
++        ["Me.Book[Zuriki's Song of Shenanigans]"]='21',["Spell[Zuriki's Song of Shenanigans].SlowPct"]='45',
++        ['Spell[Wave of Torpor].Max[1]']='108',['Me.Gem[7].Name']='NULL',['Me.Gem[8].Name']='NULL'}
++    rotation:set({},'BringYourOwnSpells',0);rotation:set({},'spellgem',7)
++    local oldMem=rotation.funcs.memspells;local mem={}
++    rotation.funcs.memspells=function(_,spell,gem)
++        local previous=mock.values['Me.Gem['..gem..'].Name']
++        if previous and previous~='NULL' then mock.values['Me.Gem['..previous..']']='0' end
++        mock.values['Me.Gem['..spell..']']=tostring(gem)
++        mock.values['Me.Gem['..gem..'].Name']=spell
++        mem[#mem+1]={spell,gem}
++    end
++    Bard.configureMez(rotation);Bard.configureControl(rotation,'slow',false);Bard.configureControl(rotation,'areaSlow',false);Bard.controlSetupComplete(rotation)
++    eq(rotation:get({},'mezsong'),'Slumber of Silisia Rk. II','choose higher level cap not earlier lullaby')
++    eq(rotation:get({},'slowsong'),'Requiem of Time','only learned slow is selected')
++    eq(rotation:get({},'aeslowsong'), "Protan's Melodic Binding", 'follow newest learned AE slow line')
++    eq(rotation.bardSpellCatalog.areaMez[1].name,'Wave of Torpor','catalog area mez without blanket cast')
++    eq(rotation.bardSpellCatalog.mez[1].score,108,'catalog actual mez effect slot and level cap')
++    mock.values['Me.Level']='109';mock.values['Me.Book[Slumber of Jembel Rk. II]']='14'
++    mock.values["Me.Book[Dekloaz's Melodic Binding]"]='22'
++    mock.values["Spell[Dekloaz's Melodic Binding].SlowPct"]='35'
++    mock.values['Spell[Slumber of Jembel Rk. II].Attrib[1]']='31';mock.values['Spell[Slumber of Jembel Rk. II].Max[1]']='113'
++    mock.values['Me.CombatState']='COMBAT'
++    eq(Bard.refreshControl(rotation),false,'do not memorize while fighting')
++    eq(#mem,3,'no spellbook changes during combat')
++    mock.values['Me.CombatState']='ACTIVE'
++    eq(Bard.refreshControl(rotation),true,'upgrade on level change')
++    eq(rotation:get({},'mezsong'),'Slumber of Jembel Rk. II','new higher cap selected when learned')
++    eq(mem[#mem-1][2],7,'reuse original mez gem')
++    eq(rotation:get({},'aeslowsong'),"Dekloaz's Melodic Binding",'area slow upgrades to newly learned newer line')
++    eq(mem[#mem][2],9,'reuse original area slow gem')
++    mock.values['Me.Book[Slumber of Jembel Rk. III]']='15'
++    mock.values['Spell[Slumber of Jembel Rk. III].Attrib[1]']='31';mock.values['Spell[Slumber of Jembel Rk. III].Max[1]']='113'
++    mock.time=mock.time+60001
++    eq(Bard.refreshControl(rotation),true,'same-level newly learned rank discovered periodically')
++    eq(rotation:get({},'mezsong'),'Slumber of Jembel Rk. III','upgrade rank at same level')
++    eq(mem[#mem][2],7,'new rank does not overwrite unrelated gems')
++    rotation.funcs.memspells=oldMem;mock.values=saved
++end
++print('PASS bard spellbook-backed mez and slow catalog, level and learned-rank upgrades')
++
++-- Cover group hostiles not yet on the bard's own XTarget and avoid
++-- bystanders or player-owned pets.
++do
++    local saved=mock.values;local Coord=require('automacros.coordination');local oldRemote=Coord.remote
++    Coord.remote=function() return 2001 end
++    local search='npc targetable playerstate 4 radius 150 zradius 50'
++    mock.values={['Me.XTarget']='0',['Group.Members']='2',['Group.Member[1].ID']='10',
++        ['Group.Member[2].ID']='11',['Group.Member[1].Aggressive']='TRUE',
++        ['SpawnCount['..search..']']='4'}
++    for i,id in ipairs({2001,2005,2009,2011}) do
++        local e='Spawn[id '..id..']'
++        mock.values['NearestSpawn['..i..','..search..'].ID']=tostring(id)
++        mock.values[e..'.Type']='NPC';mock.values[e..'.PctHPs']='100';mock.values[e..'.Distance3D']='20'
++        mock.values[e..'.LineOfSight']='TRUE';mock.values[e..'.TargetOfTarget.ID']=i<3 and '10' or (i==3 and '42' or '11')
++    end
++    mock.values['Spawn[id 2011].Master.Type']='PC'
++    rotation.bardNextGroupScan=nil;rotation.bardControl={}
++    local chosen,groupList=Bard.updateFocus(rotation)
++    eq(chosen.id,2001,'shared tank focus despite empty local XTarget')
++    eq(#groupList,2,'track group lost adds but not neutral or player pet')
++    eq(groupList[2].id,2005,'party victim confirms engaged add')
++    Coord.remote=oldRemote;mock.values=saved
++end
++print('PASS bard group-victim control scan beyond local extended targets')
++
++-- One PBAE slow for three awake, engaged mobs, then verify each
++-- received the debuff rather than assuming all were affected.
++do
++    local saved=mock.values
++    local search='npc targetable radius 32'
++    mock.values={['Me.XTarget']='3',['Me.Casting.ID']='0',['Me.Standing']='TRUE',
++        ['Target.ID']='2001',['Me.Gem[Test Area Slow]']='10',['Me.GemTimer[Test Area Slow].Raw']='0',
++        ['Spell[Test Area Slow].TargetType']='PB AE',['Spell[Test Area Slow].AERange']='30',
++        ['Spell[Test Area Slow].SlowPct']='35',['Spell[Test Area Slow].MyCastTime.Raw']='3000',
++        ['SpawnCount['..search..']']='3',['Me.Gem[Test Slow]']='9',
++        ['Me.GemTimer[Test Slow].Raw']='12000'}
++    local pack={}
++    for i,id in ipairs({2001,2005,2009}) do
++        mock.values['NearestSpawn['..i..','..search..'].ID']=tostring(id)
++        pack[#pack+1]={id=id,dist=20,los=true,level=109,hp=100,animation=5,name='a test mob '..id}
++    end
++    rotation:set({},'UseMez',1);rotation:set({},'UseSlow',1);rotation:set({},'aeslowsong','Test Area Slow')
++    rotation:set({},'slowsong','Test Slow');rotation:set({},'castready',0)
++    rotation.bardArea=nil;rotation.bardAreaNext=nil;rotation.bardCC=nil
++    rotation.bardControl={[2005]={immune=true},[2009]={immune=true}}
++    assert(Bard.areaSlowChoice(rotation,pack[1],pack),'eligible non-mezzable pack can be slowed')
++    rotation.bardControl[2005].immune=nil;rotation.bardControl[2005].mezPossible=true
++    eq(Bard.areaSlowChoice(rotation,pack[1],pack),nil,'prioritize a mezzable add over area slow')
++    rotation.bardControl[2005].immune=true;rotation.bardControl[2005].mezPossible=nil
++    mock.values['NearestSpawn[3,'..search..'].ID']='9999'
++    eq(Bard.areaSlowChoice(rotation,pack[1],pack),nil,'block PBAE if a bystander is in radius')
++    mock.values['NearestSpawn[3,'..search..'].ID']='2009'
++    rotation.bardControl[2009].mezExpires=mock.time+10000
++    eq(Bard.areaSlowChoice(rotation,pack[1],pack),nil,'never area slow over a sleeping add')
++    rotation.bardControl[2009].mezExpires=nil;pack[3].animation=0
++    eq(Bard.areaSlowChoice(rotation,pack[1],pack),nil,'unknown/sleeping animation blocks area slow')
++    pack[3].animation=5
++    eq(Bard.control(rotation,pack[1],pack),true,'safe area slow while Requiem is recovering')
++    eq(selected,'Test Area Slow','queue one area slow')
++    mock.time=mock.time+4500
++    for i,m in ipairs(pack) do
++        Bard.control(rotation,pack[1],pack)
++        mock.values['Target.ID']=tostring(m.id)
++        mock.values['Target.Slowed.SpellID']=i==2 and '0' or '1234'
++        mock.values['Target.Slowed.Duration.Raw']='30000'
++        mock.time=mock.time+1600
++        Bard.control(rotation,pack[1],pack)
++    end
++    assert(rotation.bardControl[2001].slowUntil>mock.time,'area slow confirms focus buff')
++    eq(rotation.bardControl[2005].slowUntil,nil,'failed area slow not falsely cached')
++    assert(rotation.bardControl[2009].slowUntil>mock.time,'area slow confirms third mob')
++    rotation.bardArea=nil;rotation.bardAreaNext=nil;rotation.bardControl={};rotation:set({},'UseSlow',0);rotation:set({},'UseMez',0)
++    mock.values=saved
++end
++print('PASS safe multi-target area slow and individual buff verification')
++
++-- Break notification is name-only: all same-named mobs must be rechecked.
++do
++    rotation.bardControl={[2005]={name='a goblin',mezUntil=mock.time+20000,mezExpires=mock.time+26000},
++        [2009]={name='a goblin',mezUntil=mock.time+20000},[2010]={name='a rat',mezUntil=mock.time+20000}}
++    Bard.mezBroken(rotation,'A goblin','Zeakus')
++    eq(rotation.bardControl[2005].mezUntil,nil,'broken mez immediately becomes due')
++    eq(rotation.bardControl[2009].mezUntil,nil,'name-only event rechecks all matching mobs')
++    assert(rotation.bardControl[2010].mezUntil>mock.time,'unrelated mez remains cached')
++    rotation.bardLastCC={slow={id=2005,expires=mock.time+1000}}
++    Bard.slowFailure(rotation)
++    assert(rotation.bardControl[2005].slowImmune,'explicit slow immune recorded against last cast target')
++    rotation.bardControl={};rotation.bardLastCC=nil
++end
++print('PASS mez break recheck and explicit slow immunity tracking')
++
+
+ rotation.bardAANext={}
+ mock.values['Me.XTarget']='1';mock.values['Me.XTarget[5].ID']='0';mock.values['Me.XTarget[9].ID']='0'

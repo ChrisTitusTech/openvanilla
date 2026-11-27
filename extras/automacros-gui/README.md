@@ -354,6 +354,57 @@ patch -p1 < "$overlay/warrior-field-protector-30s.patch"
 If the previous two patches are already installed, apply only the 30-second
 patch. Run the offline suite and restart AutoLua on the warrior while idle.
 
+## Bard spellbook-driven multi-target control
+
+Apply `bard-spellbook-control.patch` after the preceding overlays. The
+bard now catalogs exact learned ranks using `Me.Book[spell]` for
+single-target mez, single-target slow, point-blank area slow, and
+area mez. It reads the actual mez effect's level cap and slow potency
+from spell data, verifies the memorized gem, and logs the learned
+catalog. At level changes and every 60 seconds during safe downtime,
+the catalog is checked again; newly learned upgrades replace the
+macro-owned gem, not unrelated spells. Bring Your Own Spells is
+respected. Single-target mez prefers the highest learned cap;
+single-target slow prefers strength and area slow follows the newest
+learned spell line.
+
+Mildgyth's live level-108 spellbook confirmed:
+
+- Slumber of Silisia Rk. II: book slot 335, cap 108, not gemmed
+  (the original Lullaby of Silisia in gem 7 caps at 105).
+- Dirge of the Sleepwalker XV: AA 3701, independent cap 108.
+- Requiem of Time: gem 9, 12-second recast, slow 55%.
+- Protan's Melodic Binding: gem 10, point-blank radius 30.
+- Wave of Torpor Rk. II: learned, cap 108, not gemmed.
+
+The kill target is never intentionally slept. Mezzing adds uses the
+ready fast AA or highest learned reliable single-target song. Mez
+refresh starts six seconds before expiration, and an awakened-mob
+event clears that mob's cached mez timer. Explicit immunity is
+attributed to the last attempted target rather than whichever NPC
+is currently selected. Unconfirmed casts retry rather than marking
+transient resists permanently immune. The scan includes NPCs with a
+confirmed party victim even when absent from the bard's own XTarget,
+but excludes player pets, encounter-locked NPCs and unrelated mobs.
+
+When three or more confirmed, awake encounter NPCs are within the
+actual area-slow radius, and at least two lack slow, use the learned
+area slow if none can be safely mezzed. A neutral NPC, a sleeping
+add, or uncertain animation blocks the area cast. Each intended
+recipient's slow buff is verified separately. Area mez is cataloged
+but not cast indiscriminately because it can sleep the group's kill
+target. This preserves focused melee and avoids pulling bystanders.
+
+Reference: [RG Mercs Live bard config](https://github.com/DerpleDude/rgmercs/blob/a4b1ffc3f97a9c13a97510e4693b4d6ca6501b40/class_configs/Live/brd_class_config.lua)
+and [mez tracker](https://github.com/DerpleDude/rgmercs/blob/a4b1ffc3f97a9c13a97510e4693b4d6ca6501b40/modules/mez.lua).
+The offline tests validate spellbook upgrades, per-target control,
+group-victim discovery, safe area coverage and buff confirmation.
+
+```bash
+patch --dry-run -p1 < "$overlay/bard-spellbook-control.patch"
+patch -p1 < "$overlay/bard-spellbook-control.patch"
+```
+
 ## Monk AutoLua
 
 The new native Lua class module is selected automatically on a monk by
