@@ -22,14 +22,11 @@ local classes = {
         {'MonkEmergencyFDHP', 'Emergency feign HP (%)', 'number', 20, 70},
         {'PullRadius', 'Pull radius (units)', 'number', 50, 10000},
         {'PullZRadius', 'Vertical pull radius (units)', 'number', 10, 350},
-        {'PullMaxPath', 'Maximum navigation path (units)', 'number', 50, 10000},
         {'PullTimeout', 'Pull activation timeout (seconds)', 'number', 5, 60},
         {'PullMinHP', 'Minimum monk/group HP (%)', 'number', 50, 100},
         {'PullMinEndurance', 'Minimum endurance (%)', 'number', 0, 100},
         {'PullMinHealerMana', 'Minimum healer mana (%)', 'number', 0, 100},
         {'PullMinTankEndurance', 'Minimum tank endurance (%)', 'number', 0, 100},
-        {'PullName', 'NPC name contains (NULL = any)', 'text'},
-        {'PullExcludeName', 'Exclude NPC name (NULL = none)', 'text'},
         {'PullRequireNamedDefense', 'Wait for named-pull defensive AAs', 'toggle'},
     },
     brd = {
@@ -56,7 +53,7 @@ local names = {war='Warrior', brd='Bard', clr='Cleric', mnk='Monk'}
 function G.new(r, class)
     local self = setmetatable({r=r, class=class, open=true, ready=false, loaded=false,
         phase='Starting AutoLua', started=mq.gettime(),
-        fields={}, drafts={}, message='Changes apply to this character only.'}, G)
+        fields={}, drafts={}, excludeDraft='', message='Changes apply to this character only.'}, G)
     for _,group in ipairs({common, assert(classes[class])}) do
         for _,field in ipairs(group) do self.fields[field[1]]=field end
     end
@@ -112,7 +109,6 @@ function G:apply(key, value)
                 end
             end
         elseif field[3]=='text' then
-            if key=='PullName' and value=='' then value='NULL' end
             -- Keep names literal through the existing MQ INI adapter.
             if type(value)~='string' or #value>200 or not value:match('^[%w %p]+$')
                 or value:find('["$;{}%[%],\\]') or not value:match('%S') then
@@ -160,8 +156,21 @@ function G:apply(key, value)
     elseif key=='clearQuietTarget' and self.class=='clr' then
         r:set({},'qmtarget',0)
         r:set({},'changetoini',1)
-    elseif key=='stop' then
+    elseif (key=='addExclusion' or key=='removeExclusion') and self.class=='mnk' then
+        local adding=key=='addExclusion'
+        local err=r:call('editpullexclusions',adding and 'add' or 'remove',value)
+        if err then self.message=err;return end
+        if adding and self.excludeDraft==value then self.excludeDraft='' end
         if r:get({},'changetoini')==1 then r:call('inichanges') end
+        self.message=adding and 'NPC exclusion added.' or 'NPC exclusion removed.'
+        return
+    elseif key=='stop' or key=='reload' then
+        if r:get({},'changetoini')==1 then r:call('inichanges') end
+        if key=='reload' then
+            -- Use MQ's native timer, not the runtime's in-memory scheduler.
+            -- It survives the graceful stop and starts a fresh Lua instance.
+            mq.cmd('/timed 10 /lua run automacros')
+        end
         r:dispatch('stop')
         return
     else
@@ -196,6 +205,24 @@ function G:drawField(imgui, field)
     imgui.SameLine()
     if imgui.Button('Apply') then self:queue(key,draft.value) end
     imgui.PopID()
+end
+
+function G:drawExclusions(imgui)
+    local names=self.r.monk and self.r.monk.excludedNames or {}
+    imgui.Text('Excluded NPC names')
+    imgui.TextWrapped('Case-insensitive name matches; enter a full name or part of a name.')
+    imgui.SetNextItemWidth(-75)
+    self.excludeDraft=imgui.InputText('##npc-exclusion',self.excludeDraft)
+    imgui.SameLine()
+    if imgui.Button('Add') then self:queue('addExclusion',self.excludeDraft) end
+    if #names==0 then imgui.Text('None') end
+    for i,name in ipairs(names) do
+        imgui.PushID('npc-exclusion-'..i)
+        if imgui.Button('Remove') then self:queue('removeExclusion',name) end
+        imgui.SameLine()
+        imgui.TextWrapped(name)
+        imgui.PopID()
+    end
 end
 
 function G:draw(imgui)
@@ -240,6 +267,7 @@ function G:draw(imgui)
                 imgui.Text(names[self.class]..' settings')
                 for _,field in ipairs(classes[self.class]) do self:drawField(imgui,field) end
                 if self.class=='mnk' then
+                    self:drawExclusions(imgui)
                     imgui.TextWrapped(self.r.monk and self.r.monk.status or 'Set camp here first.')
                     if self.r.monk and self.r.monk.lastAbility then
                         imgui.TextWrapped('Last confirmed ability: '..self.r.monk.lastAbility)
@@ -259,6 +287,8 @@ function G:draw(imgui)
             end
             imgui.Separator()
             if imgui.Button('Stop AutoLua') then self:queue('stop') end
+            imgui.SameLine()
+            if imgui.Button('Reload AutoLua') then self:queue('reload') end
             if not self.ready then imgui.EndDisabled() end
             imgui.SameLine()
             if imgui.Button('Hide') then self.open=false end

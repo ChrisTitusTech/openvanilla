@@ -9,16 +9,17 @@ local M = {events={{'pullfadecast','#1# begins casting Chokidai Fade.'},
     {'pullfadeend','The mystical power fades.'}}, binds={pullon='bind_pullon', pulloff='bind_pulloff',
     pullstatus='bind_pullstatus', pullradius='bind_pullradius',namedstatus='bind_namedstatus'}, chat={}}
 
+local maxPullPath=1000 -- Recommended maximum MQ2Nav path length, in units.
 local settings = {
     {'acverbose','int',0}, {'UseMelee','int',1}, {'ReturnToCamp','int',0},
     {'AutoCampRadius','int',30}, {'AutoAssistAt','int',100},
     {'FollowToonName','string','NULL'}, {'UseFellowship','int',0},
     {'InstantRelease','int',0}, {'AutoPull','int',0},
     {'PullRadius','int',350}, {'PullZRadius','int',90},
-    {'PullMaxPath','int',1000}, {'PullTimeout','int',15},
+    {'PullTimeout','int',15},
     {'PullMinHP','int',80}, {'PullMinEndurance','int',50},
-    {'PullMinHealerMana','int',50}, {'PullMinTankEndurance','int',30}, {'PullName','string','NULL'},
-    {'PullExcludeName','string','NULL'},
+    {'PullMinHealerMana','int',50}, {'PullMinTankEndurance','int',30},
+    {'PullExcludeNames','string','__MIGRATE__'},
     {'PullRequireNamedDefense','int',1},
     {'MonkUseAbilities','int',1}, {'MonkAutoFD','int',1}, {'MonkEmergencyFDHP','int',50},
 }
@@ -33,6 +34,45 @@ local function now() return mq.gettime() end
 local function state(r)
     if not r.monk then r.monk={phase='idle',status='Set camp here first',rejected={},nextPull=0} end
     return r.monk
+end
+-- Keep one character INI entry. Percent-encode punctuation that could
+-- interfere with the list separator or MQ's command / TLO parser.
+local function encodeExclusions(names)
+    local parts={'v1'}
+    for _,name in ipairs(names) do
+        parts[#parts+1]=name:gsub("[^%w _%.%-%']",function(c) return string.format('%%%02X',c:byte()) end)
+    end
+    return table.concat(parts,'|')
+end
+local function decodeExclusions(value)
+    local names={}
+    for part in tostring(value):gmatch('|([^|]+)') do
+        names[#names+1]=part:gsub('%%(%x%x)',function(hex) return string.char(tonumber(hex,16)) end)
+    end
+    return names
+end
+function M.editpullexclusions(r,operation,value)
+    if type(value)~='string' then return 'Enter an NPC name.' end
+    local names=state(r).excludedNames or {}
+    value=value:match('^%s*(.-)%s*$')
+    if operation=='add' and (value=='' or #value>200 or value:find('%c')) then
+        return 'Enter an NPC name of 1-200 printable characters.'
+    end
+    local updated,found={},false
+    for _,name in ipairs(names) do
+        if name:lower()==value:lower() then found=true end
+        if operation~='remove' or name:lower()~=value:lower() then updated[#updated+1]=name end
+    end
+    if operation=='add' then
+        if found then return 'That NPC name is already excluded.' end
+        updated[#updated+1]=value
+    elseif operation~='remove' or not found then return 'NPC name is not in the exclusion list.' end
+    local encoded=encodeExclusions(updated)
+    -- Leave room for the INI filename and command syntax in MQ's 2048-byte buffer.
+    if #encoded>1500 then return 'NPC exclusion list is full.' end
+    r:set({},'PullExcludeNames',encoded)
+    state(r).excludedNames=updated
+    r:set({},'changetoini',1)
 end
 local function status(r,s,message)
     if s.status~=message then s.status=message;r:log('Monk: '..message) end
@@ -361,14 +401,9 @@ local function candidateReason(r,s,id)
     -- Unknown class (0) is possible; exclude known service classes.
     local class=num(e..'.Class.ID')
     if class>16 then return 'service class' end
-    local filter=cfg(r,'PullName') or ''
     local name=tostring(read(e..'.CleanName') or ''):lower()
-    if filter~='' and filter:lower()~='null' and not name:find(filter:lower(),1,true) then
-        return 'name filter'
-    end
-    local excluded=cfg(r,'PullExcludeName') or ''
-    if excluded~='' and excluded:lower()~='null' and name:find(excluded:lower(),1,true) then
-        return 'excluded name'
+    for _,excluded in ipairs(s.excludedNames or {}) do
+        if name:find(excluded:lower(),1,true) then return 'excluded name' end
     end
 end
 local function eligible(r,s,id) return candidateReason(r,s,id)==nil end
@@ -449,7 +484,7 @@ local function selectTarget(r,s,method)
         if not reason then
             path=num('Navigation.PathLength[id '..id..']')
             if path<=0 then reason='no nav path'
-            elseif path>cfg(r,'PullMaxPath') then reason='path too long' end
+            elseif path>maxPullPath then reason='path too long' end
         end
         if not reason then
             -- Prefer a tag from here over walking into range, but retain
@@ -1076,9 +1111,19 @@ end
 
 function M.classvarsetup(r)
     for _,f in ipairs(settings) do r:call('loadini','General',f[1],f[2],tostring(f[3])) end
+    local encoded=cfg(r,'PullExcludeNames')
+    if encoded=='__MIGRATE__' then
+        local legacy=r:expand({},'${Ini[${IniFileName},General,PullExcludeName,NULL]}')
+        legacy=legacy:match('^%s*(.-)%s*$')
+        local names={}
+        if legacy~='' and legacy:lower()~='null' then names[1]=legacy end
+        encoded=encodeExclusions(names)
+        r:set({},'PullExcludeNames',encoded)
+        r:call('setini','General','PullExcludeNames','string',encoded)
+    end
+    state(r).excludedNames=decodeExclusions(encoded)
     -- A persisted toggle cannot safely restore an old coordinate in a new zone.
     r:set({},'ReturnToCamp',0)
-    state(r)
 end
 function M.setupspells(r)
     local s=state(r)

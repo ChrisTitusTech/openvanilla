@@ -16,7 +16,7 @@ they are loaded and unlock once the runtime can process changes.
   radius, assist HP, follow, fellowship, instant release, verbose
   notifications and backoff.
 - Bard: slow, mez and bring your own spells.
-- Monk: auto pull, pull radius, vertical radius, NPC name filter,
+- Monk: auto pull, pull radius, vertical radius, NPC exclusion list,
   readiness thresholds, combat abilities and burn policy. See the monk section below.
 - Cleric: resurrection, Promised heals, Divine buff, druid buffs, heal
   and mana thresholds, mount item, Quiet Miracle recipient and tank
@@ -27,12 +27,16 @@ the mount item use their individual Apply buttons. The existing
 `config/automacros/Auto_Player_<character>.ini` remains the single
 persistent configuration per character. The existing aliases still work.
 Bring your own spells affects spell setup when the script restarts.
+The **Reload AutoLua** button at the bottom of every class's window saves
+pending settings, gracefully stops the current script, and starts a fresh
+instance one second later on that character. Reload when safe; the monk
+requires a fresh camp anchor after restart.
 
-After installing or updating this overlay, restart only AutoLua on the
-character when safe to do so:
+After installing or updating this overlay, use **Reload AutoLua** if
+available, or restart only AutoLua on the character when safe to do so:
 
 ```text
-/lua stop automacros
+/autolua stop
 /lua run automacros
 ```
 
@@ -570,9 +574,12 @@ The new native Lua class module is selected automatically on a monk by
 
 1. Move the monk to the desired camp with the group and click
    **Set camp here** (or use `/autolua camphere`).
-2. On the monk's GUI, optionally enter an NPC name substring to include or
-   exclude (`NULL` disables the corresponding filter) and adjust
-   the pull radius (default 350 units) and camp radius (default 30 units).
+2. On the monk's GUI, optionally add NPC names or name fragments to the
+   **Excluded NPC names** list and adjust the pull radius (default 350
+   units) and camp radius (default 30 units). Use **Remove** beside a name
+   to allow it again. Entries are literal, case-insensitive substring
+   matches, saved per character and applied immediately. An empty list
+   excludes no NPCs by name.
 3. Enable **Auto pull**, or run `/autolua pullon`.
 
 Auto pull is off on the first run and requires a freshly anchored camp
@@ -580,10 +587,11 @@ each script session or zone change. A loaded MQ2Nav zone mesh is required.
 The monk enumerates loaded NPCs through the native MQ Lua spawn API.
 Horizontal camp radius and vertical radius (default 90) are independent.
 Living, targetable non-pet NPCs are filtered for special service classes,
-encounter locks, trap NPCs and optional literal name substrings. The exclusion
+encounter locks, trap NPCs and optional literal name exclusions. The exclusion
 applies only to new pulls; hostile mobs at camp remain valid combat targets. Unknown or
 partial NPC HP does not disqualify a living pull candidate. Valid targets
-must have an MQ2Nav path within the maximum path distance (default 1000).
+must have an MQ2Nav path within the recommended maximum path distance of
+1000 units; this is no longer a user-adjustable setting.
 NPCs already within the ready pull ability's range and line of sight
 are preferred; actual path length ranks candidates within each tier.
 The GUI and log report candidate counts and rejection reasons. While
@@ -720,8 +728,9 @@ Commands:
 - `/autolua backoff` stops pulling and auto melee; MQ2Melee remains off.
 - `/autolua stop` stops the script, releases its owned attack, stick
   and navigation, and restores MQ2Melee's previous enabled state.
-  The GUI Stop AutoLua button does the same. Use graceful stop rather
-  than forcibly terminating the Lua process to ensure cleanup.
+  The GUI Stop AutoLua button does the same. Reload AutoLua performs
+  the same cleanup before restarting. Use graceful stop rather than
+  forcibly terminating the Lua process to ensure cleanup.
 
 For an already-installed GUI/Selo overlay, apply only
 `monk-integration.patch`, copy the updated `gui.lua`, new `mnk.lua`, and
@@ -731,9 +740,10 @@ readiness, native spawn enumeration, path ranking, AA activation and
 retry, rescan, trap rejection, early navigation arrival, aggro dump and emergency feign recovery, plugin suspension/restoration, multi-target
 camp combat, learned-rank selection, capped endurance recovery, sit/resume, burn coordination, mob-arrival wait, GUI persistence, timeout, cancellation,
 and zone invalidation. Existing character INI settings are preserved
-when upgrading; the new path limit and timeout are initialized on first
-run. Live pathing and ability activation still need verification in the
-current zone.
+when upgrading. A legacy `PullExcludeName` value is migrated once to the
+new `PullExcludeNames` list; the old `PullName` inclusion and `PullMaxPath`
+settings are ignored. Live pathing and ability activation still need
+verification in the current zone.
 
 The scan/path-ranking and action-confirmation design is informed by the
 open-source [RG Mercs pull module](https://github.com/DerpleDude/rgmercs/blob/a4b1ffc3f97a9c13a97510e4693b4d6ca6501b40/modules/pull.lua)

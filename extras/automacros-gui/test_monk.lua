@@ -70,8 +70,29 @@ return function(setup,mock,eq)
     eq(r:get({},'ReturnToCamp'),0,'fresh camp required')
     eq(r:get({},'PullRadius'),350,'camp radius default')
     eq(r:get({},'PullZRadius'),90,'vertical radius default')
-    eq(r:get({},'PullMaxPath'),1000,'path maximum default')
+    eq(r:get({},'PullMaxPath'),nil,'path maximum is no longer configurable')
+    eq(r:get({},'PullName'),nil,'NPC inclusion filter removed')
     eq(r:get({},'PullTimeout'),15,'activation timeout default')
+    -- Simulate upgrading a character with the legacy exclusion and stale
+    -- inclusion/path settings, then prove removing the last entry persists.
+    mock.ini['General/PullExcludeNames']=nil
+    mock.ini['General/PullExcludeName']='an orc'
+    mock.ini['General/PullName']='old inclusion filter'
+    mock.ini['General/PullMaxPath']='9999'
+    r:call('classvarsetup')
+    eq(r.monk.excludedNames[1],'an orc','migrate legacy exclusion')
+    eq(mock.ini['General/PullExcludeNames'],'v1|an orc','save migrated list')
+    r:call('editpullexclusions','remove','an orc');r:call('inichanges')
+    r:call('classvarsetup')
+    eq(#r.monk.excludedNames,0,'empty list stays empty despite old INI key')
+    eq(mock.ini['General/PullExcludeNames'],'v1','persist empty list')
+    r:call('editpullexclusions','add','an orc')
+    r:call('editpullexclusions','add',"Test's | name%")
+    r:call('inichanges');r:call('classvarsetup')
+    eq(r.monk.excludedNames[1],'an orc','reload first saved exclusion')
+    eq(r.monk.excludedNames[2],"Test's | name%",'reload escaped punctuation literally')
+    r:call('editpullexclusions','remove',"Test's | name%")
+    r:call('inichanges')
     r:dispatch('pullon')
     local before=#mock.commands
     tick(r,2000)
@@ -88,15 +109,13 @@ return function(setup,mock,eq)
     -- GUI applies class settings to the same character INI.
     local G=require('automacros.gui')
     r.gui=G.new(r,'mnk');r:pump()
-    r.gui:queue('PullName','goblin');r.gui:queue('PullRadius',250);r:pump()
-    eq(mock.ini['General/PullName'],'goblin','NPC name saved')
+    r.gui:queue('PullRadius',250);r:pump()
     eq(mock.ini['General/PullRadius'],'250','pull distance saved')
     assert(r.gui.fields.AutoPull and r.gui.fields.PullMinHealerMana and r.gui.fields.PullMinTankEndurance)
     r.gui:queue('PullRadius',10001);r:pump()
     eq(r:get({},'PullRadius'),250,'invalid GUI pull radius rejected')
-    r.gui:queue('PullName','a goblin');r:pump()
-    eq(mock.ini['General/PullName'],'a goblin','name filter accepts spaces')
-    r.gui:queue('PullName','goblin');r:pump()
+    assert(not r.gui.fields.PullName and not r.gui.fields.PullMaxPath and not r.gui.fields.PullExcludeName,
+        'old pull fields removed from GUI')
     local labels={};local noop=function() end
     _G.ImGuiCond={FirstUseEver=1}
     r.gui:draw({
@@ -119,7 +138,7 @@ return function(setup,mock,eq)
     eq(mock.ini['General/MonkEmergencyFDHP'],'55','emergency threshold saved')
     r.gui:queue('MonkEmergencyFDHP',50);r:pump()
 
-    -- Nearest merchant and wrong name are rejected; next reachable mob is chosen.
+    -- Nearest merchant and excluded names are rejected; next reachable mob is chosen.
     local candidates={100,101,102,104,103,105,106,107,109,110}
     mob(100,'goblin merchant',105,200,5,true,41)
     mob(101,'an orc',110,200,5,true)
@@ -135,8 +154,26 @@ return function(setup,mock,eq)
     mob(107,'a goblin far path',145,200,5,true);value('Navigation.PathLength[id 107]',1200)
     mob(109,'a goblin trap',102,200,5,true);value('Navigation.PathLength[id 109]',2)
     mob(110,'a goblin lacerator',104,200,5,true);value('Navigation.PathLength[id 110]',4)
-    r.gui:queue('PullExcludeName','LACERATOR');r:pump()
-    eq(mock.ini['General/PullExcludeName'],'LACERATOR','excluded name saved')
+    -- Simulate actual list buttons: drawing only queues, pumping applies.
+    local listUI={Text=noop,TextWrapped=noop,SetNextItemWidth=noop,SameLine=noop,PushID=noop,PopID=noop,
+        InputText=function() return '  LACERATOR  ' end,Button=function(label) return label=='Add' end}
+    r.gui:drawExclusions(listUI)
+    eq(#r.monk.excludedNames,1,'Add does not change list during draw')
+    r:pump()
+    eq(r.monk.excludedNames[2],'LACERATOR','trim and append new exclusion')
+    eq(mock.ini['General/PullExcludeNames'],'v1|an orc|LACERATOR','both exclusions saved')
+    eq(r.gui.excludeDraft,'','clear draft after successful Add')
+    r.gui:queue('addExclusion','lacerator');r.gui:queue('addExclusion','   ');r:pump()
+    eq(#r.monk.excludedNames,2,'ignore case-insensitive duplicates and blank entries')
+    r.gui:queue('addExclusion','temporary entry');r:pump()
+    local row
+    listUI.InputText=function(_,v) return v end
+    listUI.PushID=function(id) row=id end
+    listUI.Button=function(label) return label=='Remove' and row=='npc-exclusion-3' end
+    r.gui:drawExclusions(listUI)
+    eq(#r.monk.excludedNames,3,'Remove does not change list during draw')
+    r:pump()
+    eq(mock.ini['General/PullExcludeNames'],'v1|an orc|LACERATOR','remove only chosen entry')
     value('Group.Member[2].PctMana',20)
     before=#mock.commands;tick(r,2000)
     eq(r.monk.status,'Waiting for healer mana','healer mana gate')
@@ -163,11 +200,22 @@ return function(setup,mock,eq)
     scannable=candidates
     tick(r,2000)
     assert(r.monk.status:find('service class=1',1,true) and r.monk.status:find('no nav path=3',1,true)
-        and r.monk.status:find('name filter=1',1,true) and r.monk.status:find('vertical range=1',1,true)
+        and r.monk.status:find('vertical range=1',1,true)
         and r.monk.status:find('encounter locked=1',1,true) and r.monk.status:find('path too long=1',1,true)
         and r.monk.status:find('trap=1',1,true),
         'rejected candidates diagnosed: '..r.monk.status)
-    assert(r.monk.status:find('excluded name=1',1,true),'excluded name diagnosis')
+    assert(r.monk.status:find('excluded name=2',1,true),'both case-insensitive excluded names diagnosed')
+    -- Removing a name makes that NPC eligible again without a restart.
+    scannable={101};value('Navigation.PathLength[id 101]',10)
+    r.gui:queue('removeExclusion','an orc');r:pump();tick(r,2000)
+    eq(r.monk.pullId,101,'removed exclusion becomes eligible for pulls')
+    r.gui:queue('addExclusion','an orc');r:pump()
+    before=#mock.commands;tick(r)
+    eq(r.monk.phase,'returning','new exclusion cancels untagged pull')
+    assert(not commandsSince(before,'/alt act 12345'),'never tag a newly excluded NPC')
+    tick(r,2000);eq(r.monk.phase,'idle','resume at camp after exclusion change')
+    scannable=candidates
+    print('PASS monk NPC exclusion list migration, persistence, GUI edits and immediate pull filtering')
     value('Navigation.PathExists[id 103]','TRUE');value('Navigation.PathLength[id 103]',90)
     value('Navigation.PathExists[id 104]','TRUE');value('Navigation.PathLength[id 104]',200)
     value('Spawn[id 104].LineOfSight','FALSE')
@@ -554,15 +602,18 @@ return function(setup,mock,eq)
     r:dispatch('pullradius','250');scannable=candidates
     mob(103,'a goblin scout',200,200,5,false);mob(104,'a goblin runner',150,200,5,false)
     r:dispatch('campoff');r:dispatch('pulloff')
-    -- Graceful stop restores the original runtime setting.
+    -- GUI reload follows the graceful stop path and restores the original
+    -- runtime setting before the fresh instance starts.
     r:dispatch('camphere')
     r:dispatch('pullon');tick(r,2000)
     eq(r.monk.phase,'outbound','pull works with plugin disabled')
     tick(r);eq(r.monk.navOwned,true,'approach navigation active before stop')
     value('Navigation.Active','TRUE')
     before=#mock.commands
-    local ok,err=pcall(function() r:dispatch('stop') end)
-    assert(not ok and tostring(err):find('Mock exit',1,true),'graceful stop reached mq.exit')
+    r.gui:queue('reload')
+    local ok,err=pcall(function() r:pump() end)
+    assert(not ok and tostring(err):find('Mock exit',1,true),'reload reached graceful stop')
+    assert(commandsSince(before,'/timed 10 /lua run automacros'),'schedule fresh script instance')
     assert(commandsSince(before,'/nav stop'),'stop cancels monk-owned navigation')
     eq(r.running,false,'runtime stopped')
     assert(commandsSince(before,'/melee on'),'stop restores initially enabled plugin')

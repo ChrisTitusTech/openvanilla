@@ -156,6 +156,32 @@ return function(setup,mock,eq)
             End=function() ended=ended+1 end,
         })
         eq(ended,1,'collapsed window End')
-        print('PASS '..class..' GUI queued settings, persistence and reopen')
+
+        -- Reload uses the same graceful stop as Stop AutoLua, but queues a
+        -- native delayed start so it is not lost with the old runtime.
+        local before=#mock.commands
+        gui:draw({
+            SetNextWindowSize=noop, Begin=function() return true,true end,
+            End=noop, Text=noop, TextWrapped=noop, Separator=noop,
+            SameLine=noop, PushID=noop, PopID=noop, SetNextItemWidth=noop,
+            SliderInt=function(_,v) return v,false end,
+            InputText=function(_,v) return v,false end,
+            Checkbox=function(_,v) return v,false end,
+            Button=function(label) return label=='Reload AutoLua' end,
+        })
+        eq(#mock.commands,before,'reload click only enqueues')
+        eq(r.running,true,'script still running during draw')
+        r:set({},'AutoCampRadius',46);r:set({},'changetoini',1)
+        local ok,err=pcall(function() r:pump() end)
+        assert(not ok and tostring(err):find('Mock exit',1,true),'reload exits through graceful stop')
+        eq(r.running,false,'reload stops the old runtime')
+        eq(mock.ini['General/AutoCampRadius'],'46','reload flushes pending INI changes')
+        local starts=0
+        for i=before+1,#mock.commands do
+            if mock.commands[i]=='/timed 10 /lua run automacros' then starts=starts+1 end
+        end
+        eq(starts,1,'queue one native restart')
+        eq(#r.scheduled,0,'restart must not use runtime scheduler')
+        print('PASS '..class..' GUI queued settings, persistence, reopen and reload')
     end
 end
