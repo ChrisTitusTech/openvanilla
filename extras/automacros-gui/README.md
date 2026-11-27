@@ -331,19 +331,26 @@ encounter is guaranteed survivable.
 
 ## Warrior Field Protector refresh
 
-Apply `warrior-field-protector-refresh.patch` after the preceding patches.
-The warrior checks the remaining duration of its selected Field group AC
-discipline in both the normal buff and song windows. During safe downtime,
-it refreshes the discipline only when missing or below 60 seconds, rather
-than repeatedly activating it while a longer-duration buff is present.
-Existing readiness and pending-request checks still apply.
+Apply `warrior-field-protector-refresh.patch` after the preceding patches,
+then `warrior-field-protector-pacing.patch`. The warrior checks both the
+learned rank and its base name in normal buffs and songs. Longer buffs
+refresh below 60 seconds; a shorter buff refreshes in its final fifth
+(7.2 seconds for a 36-second duration). The scheduler respects an observed
+duration longer than the client spell data, waits for visible buffs whose
+duration cannot be read to disappear, and spaces refresh attempts by at
+least 30 seconds to avoid repeated endurance expenditure while the client
+reports a missing buff. Existing readiness and pending-request checks
+still apply. Logs record the observed duration and refresh threshold.
 
 ```bash
 patch --dry-run -p1 < "$overlay/warrior-field-protector-refresh.patch"
 patch -p1 < "$overlay/warrior-field-protector-refresh.patch"
+patch --dry-run -p1 < "$overlay/warrior-field-protector-pacing.patch"
+patch -p1 < "$overlay/warrior-field-protector-pacing.patch"
 ```
 
-Run the offline suite and restart AutoLua on the warrior while idle.
+If the original refresh patch is already installed, apply only the pacing
+patch. Run the offline suite and restart AutoLua on the warrior while idle.
 
 ## Monk AutoLua
 
