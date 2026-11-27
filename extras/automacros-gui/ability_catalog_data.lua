@@ -175,7 +175,7 @@ return {
         ref_Phantom={{"Phantom Wind XVIII",126},{"Phantom Afterimage",125},{"Phantom Whisper",121},{"Phantom Fisticuffs",115},{"Phantom Pummeling",105},{"Phantom Partisan",100},{"Cloud of Fists",87}},
         ref_Sting={{"Sting of the Spider",128},{"Sting of the Netherbian",116},{"Sting of the Scorpikis",106},{"Sting of the Wasp",96}},
         ref_Technique={{"Technique of the Shattering Fist",129},{"Technique of the Lunar Fist",119},{"Technique of the Celestial Fist",107},{"Technique of the Crimson Fist",97}},
-        ref_Reflexes={{"Swift Reflexes VII",127},{"Swift Reflexes",97}},
-        ref_Counterforce={{"Counterforce Discipline V",129},{"Counterforce Discipline",68}},
+        ref_Reflexes={{"Swift Reflexes VII",127},{"Storied Reflexes",122},{"Disciplined Reflexes",117},{"Decisive Reflexes",112},{"Rapid Reflexes",107},{"Nimble Reflexes",102},{"Swift Reflexes",97}},
+        ref_Counterforce={{"Counterforce Discipline V",129},{"Counterblow Discipline",119},{"Counterstrike Discipline",109},{"Counterforce Discipline",68}},
     },
 }

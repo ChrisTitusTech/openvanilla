@@ -18,6 +18,12 @@ local keys={
         'promheal','GroupHPBuff','SelfBuff','TankBuff','GroupVieBuff','aurabuff1','aurabuff2',
         'DivineBuff','ReverseDS','SymbolBuff','GroupSymbolBuff','HPBuff'},
 }
+-- Public read-only role enumeration for live spellbook audits.
+function M.roleKeys(cls)
+    local result={}
+    for _,key in ipairs(keys[cls] or {}) do result[#result+1]=key end
+    return result
+end
 local gemKeys={brd={},clr={wardspell=true,remedyheal1=true,remedyheal2=true,patchheal=true,patchheal2=true,
     groupheal=true,groupfastheal=true,yaulpspell=true,bigheal1=true,healnuke1=true,promheal=true,DivineBuff=true}}
 for _,k in ipairs(keys.brd) do gemKeys.brd[k]=true end

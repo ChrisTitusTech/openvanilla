@@ -659,7 +659,7 @@ local function discoverAbilities(r,s)
     end
     table.sort(summary)
     s.abilities={disc=disc,aa=aa,skill=skill};s.abilityRetry={};s.abilityPending=nil
-    s.abilityLevel=num('Me.Level');s.nextAbilityScan=now()+300000
+    s.abilityLevel=num('Me.Level');s.nextAbilityScan=now()+60000
     r:log('Monk abilities resolved: '..(#summary>0 and table.concat(summary,'; ') or 'no classified abilities learned'))
     local unclassified={}
     for base,entry in pairs(learned) do

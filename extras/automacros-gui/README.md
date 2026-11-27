@@ -472,8 +472,7 @@ area damage and indiscriminate mez spells are not automatically enabled.
 
 The caster/bard selections query exact `Me.Book[spell]` entries, and
 warrior/monk use learned `Me.CombatAbility` disciplines. At a level change
-or every 60 seconds of safe downtime, warrior, cleric and bard reconsider
-their selected ranks; monk retains its idle rediscovery interval. A spell
+or every 60 seconds of safe downtime, all four classes reconsider their selected ranks. A spell
 upgrade replaces its own memorized gem only after successful memorization.
 Bring Your Own Spells is respected, and an unlearned slot never causes a
 cast attempt. The asynchronous incremental inventory scan avoids delaying
@@ -508,6 +507,19 @@ python extras/automacros-gui/generate_inventory.py /path/to/spells_us.txt /path/
 Omit `--check` to regenerate the reference inventory and AA candidate
 dictionary. Expansion changes to active role families still require
 review of the client spell effects and the class rotation.
+
+### Live spellbook audit
+
+Copy `autolua_spell_audit.lua` into the installed Lua directory (the
+parent of the `automacros` package). Run `/lua run autolua_spell_audit.lua`
+on each character after scribing spells. This is read-only: it uses the
+same role selectors and monk discipline discovery without sending combat
+or memorization commands. The report at
+`Logs/automacros/spell_audit_<character>.tsv` records the live level,
+script status, actual learned book/discipline slots, memorized gems and
+the preferred learned role ranks. Compare the report with the running
+macro's selection and cast logs. Reload a macro only while safe if its
+loaded source predates a catalog correction.
 
 ## Failed feign and resurrection recovery
 

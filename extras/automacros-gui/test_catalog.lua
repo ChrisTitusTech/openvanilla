@@ -166,6 +166,20 @@ return function(setup,mock,eq)
     eq(monk.monk.abilities.disc.phantom.name,'Phantom Afterimage Rk. II','monk damage pet upgrade, not pulling lull')
     eq(monk.monk.abilities.disc.sting.name,'Sting of the Spider Rk. II','new max-era damage discipline')
     eq(monk.monk.abilities.disc.counterforce.name,'Counterforce Discipline V Rk. II','new max-era defensive discipline')
+    -- Actual level-109 learned inventory, not just the final expansion:
+    -- Rapid Reflexes and Counterstrike supersede older defensive ranks.
+    values['Me.Level']='109'
+    values['Me.CombatAbility[1].Name']='Swift Reflexes Rk. II'
+    values['Me.CombatAbility[2].Name']='Nimble Reflexes Rk. III'
+    values['Me.CombatAbility[3].Name']='Rapid Reflexes'
+    values['Me.CombatAbility[4].Name']='Counterforce Discipline'
+    values['Me.CombatAbility[5].Name']='Counterstrike Discipline'
+    values['Me.CombatAbility[6].Name']='NULL'
+    values['Me.CombatAbility[7].Name']='NULL'
+    monk:call('setupspells')
+    eq(monk.monk.abilities.disc.reflexes.name,'Rapid Reflexes','newly scribed era reflexes supersede old rank III')
+    eq(monk.monk.abilities.disc.counterforce.name,'Counterstrike Discipline','newly scribed defensive upgrade')
+    print('PASS live-level monk intermediate defensive rank progression')
     print('PASS monk learned max-era combat, damage-pet and defensive discipline discovery')
     mock.values,mock.time=saved,savedTime
 end
