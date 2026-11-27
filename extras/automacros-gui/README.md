@@ -583,16 +583,26 @@ Living, targetable non-pet NPCs are filtered for special service classes,
 encounter locks, trap NPCs and optional literal name substrings. The exclusion
 applies only to new pulls; hostile mobs at camp remain valid combat targets. Unknown or
 partial NPC HP does not disqualify a living pull candidate. Valid targets
-are ranked by actual MQ2Nav path length, subject to a maximum path
-distance (default 1000). The GUI and log report candidate counts and
-rejection reasons. While navigating out, the monk rescans every five
-seconds and switches if a materially shorter path becomes available.
+must have an MQ2Nav path within the maximum path distance (default 1000).
+NPCs already within the ready pull ability's range and line of sight
+are preferred; actual path length ranks candidates within each tier.
+The GUI and log report candidate counts and rejection reasons. While
+navigating out, the monk rescans every five seconds and switches if a
+direct tag or materially shorter path becomes available, unless the
+current target is already in tag range and visible.
 If MQ2Nav reports arrival before the actual NPC is in tag range and line
-of sight, the monk halves the navigation approach range down to 10
-units, rather than repeating an identical path. If that still fails,
-the target is temporarily skipped.
+of sight, the monk tightens the navigation approach down to 10 units,
+rather than repeating an identical path. Distant Strike retries approach
+in steps of at most 25 units from the actual NPC distance or previous
+approach range, whichever is shorter. If that still fails, the target
+is temporarily skipped.
 
 The monk uses **Distant Strike** when ready, falling back to **Throw Stone**.
+It uses the AA's full client-reported range (300 units for the observed
+rank), without shaving off eight units. It stops the moment the selected
+NPC is within that 3D range and has line of sight, waits for movement to
+stop, and tags without approaching farther. If Distant Strike becomes
+ready during a Throw Stone retry, its full range takes precedence.
 It resolves the actual AA ID, confirms its target and ability activation
 using casting/cooldown state, and retries or moves closer until actual
 extended-target aggro is confirmed (default timeout 15 seconds). Combat

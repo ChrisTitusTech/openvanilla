@@ -170,6 +170,7 @@ return function(setup,mock,eq)
     assert(r.monk.status:find('excluded name=1',1,true),'excluded name diagnosis')
     value('Navigation.PathExists[id 103]','TRUE');value('Navigation.PathLength[id 103]',90)
     value('Navigation.PathExists[id 104]','TRUE');value('Navigation.PathLength[id 104]',200)
+    value('Spawn[id 104].LineOfSight','FALSE')
     local pcCount='SpawnCount[pc nogroup notid 1 radius 1000]'
     value(pcCount,1);before=#mock.commands;tick(r,2000)
     eq(r.monk.phase,'idle','hold new pulls while another player is nearby')
@@ -189,15 +190,15 @@ return function(setup,mock,eq)
     eq(r.monk.phase,'outbound','begin pull')
     eq(mock.values['Melee.Enable'],'FALSE','plugin remains off before leaving camp')
     before=#mock.commands;tick(r)
-    assert(commandsSince(before,'/nav id 103 distance=292 lineofsight=on'),'navigate to pull target')
+    assert(commandsSince(before,'/nav id 103 distance=300 lineofsight=on'),'navigate to pull target')
     -- Live regression: Nav says it arrived, but the spawn is still not
     -- visible. Tighten the approach instead of endlessly repeating it.
     before=#mock.commands;tick(r,1100)
-    assert(commandsSince(before,'/nav id 103 distance=146 lineofsight=on'),'early arrival reduces navigation radius')
+    assert(commandsSince(before,'/nav id 103 distance=75 lineofsight=on'),'early arrival steps closer from actual distance')
     assert(not commandsSince(before,'/nav stop'),'do not stop an already completed path')
-    assert(not commandsSince(before,'/nav id 103 distance=292 lineofsight=on'),'never repeat failed approach range')
+    assert(not commandsSince(before,'/nav id 103 distance=300 lineofsight=on'),'never repeat failed approach range')
     before=#mock.commands;tick(r,1100)
-    assert(commandsSince(before,'/nav id 103 distance=73 lineofsight=on'),'second early arrival reduces radius again')
+    assert(commandsSince(before,'/nav id 103 distance=50 lineofsight=on'),'second early arrival reduces radius again')
 
     value('Navigation.Active','TRUE');move(175,200,5)
     mob(103,'a goblin scout',200,200,5,true)
@@ -472,10 +473,10 @@ return function(setup,mock,eq)
     assert(not commandsSince(before,'/alt act 12345'),'never tag old target on switch')
     value('Navigation.Active','FALSE')
     before=#mock.commands;tick(r)
-    assert(commandsSince(before,'/nav id 104 distance=292 lineofsight=on'),'start new navigation after old stops')
+    assert(commandsSince(before,'/nav id 104 distance=300 lineofsight=on'),'start new navigation after old stops')
     -- A disconnected mesh or inaccessible NPC must fail cleanly when
     -- tightening the approach still cannot reach a valid tag position.
-    for _,range in ipairs({146,73,36,18,10}) do
+    for _,range in ipairs({25,12,10}) do
         before=#mock.commands;tick(r,1100)
         assert(commandsSince(before,'/nav id 104 distance='..range..' lineofsight=on'),'bounded closer approach '..range)
         assert(not commandsSince(before,'/nav stop'),'no inactive nav-stop errors')
@@ -485,6 +486,73 @@ return function(setup,mock,eq)
     assert(r.monk.rejected[104]>mock.time,'temporarily skip inaccessible NPC')
     assert(not commandsSince(before,'/nav id 104 distance=10 lineofsight=on'),'no repeated minimum-range loop')
 
+    -- Prefer the NPC we can tag at full AA range from camp over a much
+    -- shorter route that would require running around an LOS obstruction.
+    r:dispatch('campoff');r:dispatch('camphere');r:dispatch('pullon')
+    r:dispatch('pullradius','350');scannable={103,104}
+    mob(103,'a goblin scout',400,200,5,true)
+    mob(104,'a goblin runner',150,200,5,false)
+    value('Navigation.PathLength[id 103]',310);value('Navigation.PathLength[id 104]',50)
+    value('Target.ID',103)
+    before=#mock.commands;tick(r,2000)
+    eq(r.monk.pullId,103,'prefer visible 300-unit tag over shorter blocked route')
+    tick(r)
+    assert(commandsSince(before,'/alt act 12345'),'tag at exact maximum Distant Strike range')
+    assert(not commandsSince(before,'/nav id 103 distance=300 lineofsight=on'),'no approach for visible in-range target')
+
+    -- A new direct tag opportunity should also beat a shorter ongoing
+    -- approach while the current NPC is still obstructed.
+    r:dispatch('campoff');r:dispatch('camphere');r:dispatch('pullon')
+    mob(103,'a goblin scout',400,200,5,false)
+    tick(r,2000);eq(r.monk.pullId,104,'shorter blocked path selected initially')
+    tick(r);value('Navigation.Active','TRUE')
+    mob(103,'a goblin scout',400,200,5,true)
+    before=#mock.commands;tick(r,5100)
+    eq(r.monk.pullId,103,'rescan favors newly available full-range tag')
+    assert(commandsSince(before,'/nav stop'),'cancel blocked route for direct tag')
+    value('Navigation.Active','FALSE');tick(r)
+    assert(commandsSince(before,'/alt act 12345'),'tag visible alternative without approaching')
+
+    -- Outside the true range, start navigation but avoid a half-range
+    -- dive when MQ2Nav reaches an endpoint without actual spawn LOS.
+    r:dispatch('campoff');r:dispatch('camphere');r:dispatch('pullon')
+    scannable={103};mob(103,'a goblin scout',401,200,5,true)
+    before=#mock.commands;tick(r,2000);tick(r)
+    assert(not commandsSince(before,'/alt act 12345'),'do not fire beyond maximum range')
+    assert(commandsSince(before,'/nav id 103 distance=300 lineofsight=on'),'approach only until full AA range')
+    move(107,200,5);mob(103,'a goblin scout',401,200,5,false)
+    before=#mock.commands;tick(r,1100)
+    assert(commandsSince(before,'/nav id 103 distance=269 lineofsight=on'),'small LOS retry instead of halving range')
+    assert(not commandsSince(before,'/alt act 12345'),'blocked LOS never permits a tag')
+    value('Navigation.Active','TRUE');value('Me.Moving','TRUE')
+    move(110,200,5);mob(103,'a goblin scout',401,200,5,true)
+    scannable={103,104};mob(104,'a goblin runner',150,200,5,true)
+    before=#mock.commands;tick(r,5100)
+    eq(r.monk.pullId,103,'do not rescan away from a valid tag position')
+    assert(commandsSince(before,'/nav stop'),'stop as soon as in range with LOS')
+    assert(not commandsSince(before,'/alt act 12345'),'wait for actual movement to stop')
+    value('Navigation.Active','FALSE');value('Me.Moving','FALSE')
+    tick(r)
+    assert(commandsSince(before,'/alt act 12345'),'fire at 291 units despite tighter nav retry')
+
+    -- A shorter-range Throw Stone retry must not constrain an AA that
+    -- becomes ready again while the monk is approaching.
+    r:dispatch('campoff');move(100,200,5);r:dispatch('camphere');r:dispatch('pullon')
+    scannable={103};mob(103,'a goblin scout',150,200,5,true)
+    value('Me.AltAbilityReady[Distant Strike]','FALSE');value('Target.ID',103)
+    tick(r,2000);tick(r);tick(r,1000)
+    eq(r.monk.approachLimit,32,'unconfirmed Throw Stone gets shorter retry')
+    tick(r)
+    value('Navigation.Active','TRUE');value('Me.AltAbilityReady[Distant Strike]','TRUE')
+    mob(103,'a goblin scout',395,200,5,true)
+    before=#mock.commands;tick(r)
+    assert(commandsSince(before,'/nav stop'),'newly ready AA interrupts short-range approach')
+    value('Navigation.Active','FALSE');tick(r)
+    assert(commandsSince(before,'/alt act 12345'),'new method uses its own full range')
+    print('PASS monk full-range Distant Strike, direct-tag selection and rescan, LOS approach and fallback recovery')
+
+    r:dispatch('pullradius','250');scannable=candidates
+    mob(103,'a goblin scout',200,200,5,false);mob(104,'a goblin runner',150,200,5,false)
     r:dispatch('campoff');r:dispatch('pulloff')
     -- Graceful stop restores the original runtime setting.
     r:dispatch('camphere')
@@ -835,7 +903,7 @@ return function(setup,mock,eq)
     monk:dispatch('camphere');monk:dispatch('pullon')
     tick(monk,2000);eq(monk.monk.phase,'outbound','begin pull with combat skills ready')
     before=#mock.commands;tick(monk)
-    assert(commandsSince(before,'/nav id 501 distance=292 lineofsight=on'),'navigate without combat ability')
+    assert(commandsSince(before,'/nav id 501 distance=300 lineofsight=on'),'navigate without combat ability')
     assert(not commandsSince(before,'/doability Flying Kick'),'no melee abilities during pull')
     -- Top hate is normal during a pull; only dangerous health loss should
     -- cause an emergency abort. Instant Mend can protect the return.
