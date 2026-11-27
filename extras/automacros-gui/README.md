@@ -340,11 +340,24 @@ rather than spamming the ability. If it was observed and disappears, a
 new cast may occur as soon as the discipline is ready (with a two-second
 client update guard).
 
-MQ2Melee also has an independent `fieldarm` scheduler. While AutoLua
-owns a learned Field discipline, it disables only that MQ2Melee option
-at runtime and restores its previous value on normal script shutdown.
-It does not save changes to the plugin INI or disable unrelated abilities.
-AutoLua logs both the plugin change and each missing-buff cast.
+MQ2Melee also has an independent `fieldarm` scheduler for combat. Set the
+following in the warrior's character INI (for example,
+`config/erollisi_Zeakus.ini`), using the base name of the learned Field
+discipline. The condition only permits casting when the short buff is
+absent; MQ2Melee already checks discipline readiness and endurance.
+
+```ini
+[MQ2Melee]
+fieldarm=20
+fieldarmif=${If[!${Me.Song[Field Protector].ID},1,0]}
+```
+
+Use `/melee reload` to load the INI. AutoLua reads the loaded condition
+and leaves the guarded combat scheduler enabled, while maintaining the
+buff during safe downtime. If an enabled scheduler lacks the expected
+condition, AutoLua suppresses only that option at runtime and restores
+its previous value on normal script shutdown. It does not save changes
+to the plugin INI or disable unrelated abilities.
 
 ```bash
 patch --dry-run -p1 < "$overlay/warrior-field-protector-refresh.patch"
@@ -355,11 +368,13 @@ patch --dry-run -p1 < "$overlay/warrior-field-protector-30s.patch"
 patch -p1 < "$overlay/warrior-field-protector-30s.patch"
 patch --dry-run -p1 < "$overlay/warrior-field-protector-missing-only.patch"
 patch -p1 < "$overlay/warrior-field-protector-missing-only.patch"
+patch --dry-run -p1 < "$overlay/warrior-field-protector-conditional.patch"
+patch -p1 < "$overlay/warrior-field-protector-conditional.patch"
 ```
 
-If the previous three Field patches are already installed, apply only the
-missing-only patch. Run the offline suite and restart AutoLua on the
-warrior while idle.
+If the previous four Field patches are already installed, apply only the
+conditional patch. Run the offline suite, reload MQ2Melee, and restart
+AutoLua on the warrior while idle.
 
 ## Bard spellbook-driven multi-target control
 
