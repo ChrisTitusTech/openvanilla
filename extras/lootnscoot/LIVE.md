@@ -33,7 +33,8 @@ In game:
 ## Advanced Loot behavior
 
 - Personal loot: Keep, Bank, Sell, and enabled Quest/Tribute rules loot the
-  item; Ignore and Destroy leave it on the corpse. Ask does nothing.
+  item; Ignore and Destroy leave it on the corpse. Ask does nothing. Saved
+  Need/Greed flags do not block collection of an already awarded personal row.
 - Shared loot: Keep and Quest vote Need; Bank, Sell and enabled Tribute vote
   Greed; Ignore and Destroy vote No. The addon respects existing selections
   and persistent EQ loot filters. It does not assign loot to other players,

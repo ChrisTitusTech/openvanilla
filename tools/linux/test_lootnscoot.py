@@ -168,7 +168,7 @@ package.loaded.mq = {
 local adv=require('lib.advanced_loot')
 local function allow() return true end
 local function decide(r) return r.list == 'personal' and 'loot' or 'nd' end
-personal={row(11,101),row(22,102)}
+personal={row(11,101,nil,true),row(22,102)} -- awarded rows can retain Need flags
 shared={row(33,103,'WAITING'),row(44,104,'ASKING',true),row(55,105,'ASKING')}
 assert(adv.process(3,decide,allow))
 assert(#commands==3 and commands[1]=='/advloot personal 1 loot' and commands[2]=='/advloot personal 1 loot')
