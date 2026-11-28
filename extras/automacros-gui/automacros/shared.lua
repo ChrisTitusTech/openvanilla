@@ -4,6 +4,7 @@ local Bus=require('automacros.transport')
 local Camp=require('automacros.camp')
 local Travel=require('automacros.travel')
 local Quests=require('automacros.quests')
+local Buffs=require('automacros.buffs')
 local M = {}
 M.events = {}
 M.binds = {}
@@ -617,6 +618,12 @@ end
 
 function M.autocastmemorized(r, ...)
     local s = r:frame({{[=[spellName]=], [=[string]=]}}, ...)
+    local spell=r:get(s,'spellName')
+    -- HoTs and promised heals have lasting effects. Never apply this check
+    -- to direct heals, cures, nukes or resurrection.
+    if (spell==r:get({},'wardspell') or spell==r:get({},'promheal')) and Buffs.targetBlocked(spell) then
+        return 'CAST_SKIPPED'
+    end
     -- MQ2Cast reports request status separately from the completed cast.
     if r:condition(s, [=[!${Me.Gem[${spellName}]} || !${Me.SpellReady[${spellName}]}]=]) then
         do return r:expand(s, [=[CAST_NOTREADY]=]) end
@@ -633,6 +640,26 @@ function M.autocastmemorized(r, ...)
         do return r:expand(s, [=[CAST_UNKNOWN]=]) end
     end
     do return r:expand(s, [=[${Cast.Result}]=]) end
+end
+
+-- Persistent buffs use the target's actual buff state, not the caster's.
+-- Check before memorizing and again immediately before casting.
+function M.buffqueue(r,spell,id)
+    id=tonumber(id)
+    if not id or id<=0 or not Buffs.canRetry(r,spell,id) then return 'CAST_SKIPPED' end
+    if id~=r:number({},'${Me.ID}') then
+        if r:number({},'${Target.ID}')~=id then
+            r:command({},'/target id '..id)
+            r:delay({},'10','${Target.ID}=='..id)
+        end
+        r:delay({},'10','${Target.BuffsPopulated}')
+    end
+    local needed,reason=Buffs.needed(spell,id)
+    Buffs.logDecision(r,spell,id,reason)
+    if not needed then return 'CAST_SKIPPED' end
+    local result=r:call('spellqueue',spell,id,1)
+    if result=='CAST_TAKEHOLD' then Buffs.takeHold(r,spell,id) end
+    return result
 end
 
 function M.spellqueue(r, ...)
@@ -680,6 +707,7 @@ function M.spellqueue(r, ...)
     if r:condition(s, [=[${Target.ID}!=${nextid}]=]) then
         do return r:expand(s, [=[CAST_NOTARGET]=]) end
     end
+    if select(3,...)==1 and not Buffs.needed(r:get(s,'nextspell'),r:get(s,'nextid')) then return 'CAST_SKIPPED' end
     r:invoke(s, [=[autocastmemorized]=], [=["${nextspell}"]=])
     r:assign(s, [=[result ${Macro.Return}]=], false)
     if r:condition(s, [=[${result.Equal[CAST_SUCCESS]}]=]) then

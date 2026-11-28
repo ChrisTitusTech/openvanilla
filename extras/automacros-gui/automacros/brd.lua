@@ -2,6 +2,7 @@
 -- Native Lua functions, branches and loops with a shared MQ TLO adapter.
 local Bard = require('automacros.bard')
 local Catalog = require('automacros.ability_catalog')
+local Buffs = require('automacros.buffs')
 local M = {}
 M.events = {{'mezfailure','Your target cannot be mesmerized#*#'}, {'mezfailure','#1# is immune to mesmerization#*#'},
     {'mezbroken','#1# has been awakened by #2#.'}, {'slowfailure','Your target is immune to changes in its attack speed#*#'}}
@@ -154,6 +155,8 @@ end
 
 function M.songqueue(r, ...)
     local s = r:frame({{[=[nextsong]=], [=[string]=]}}, ...)
+    if not Buffs.songAllowed(r:get(s,'nextsong')) then return end
+    if r:get(s,'nextsong')==r:get({},'slowsong') and Buffs.targetBlocked(r:get(s,'nextsong')) then return end
     if r:condition(s, [=[!${Me.Gem[${nextsong}]}]=]) then
         do return nil end
     end

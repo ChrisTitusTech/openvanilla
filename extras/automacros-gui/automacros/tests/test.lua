@@ -2013,6 +2013,7 @@ require('automacros.tests.test_gui')(setup,mock,eq)
 require('automacros.tests.test_travel')(setup,mock,eq)
 require('automacros.tests.test_quests')(setup,mock,eq)
 require('automacros.tests.test_transport')(setup,mock,eq)
+require('automacros.tests.test_buffs')(setup,mock,eq)
 
 require('automacros.tests.test_monk')(setup,mock,eq)
 

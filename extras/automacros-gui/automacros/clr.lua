@@ -2,6 +2,7 @@
 -- Native Lua functions, branches and loops with a shared MQ TLO adapter.
 local Tank = require('automacros.tank')
 local Catalog = require('automacros.ability_catalog')
+local Buffs = require('automacros.buffs')
 local M = {}
 M.events = {}
 M.binds = {}
@@ -436,20 +437,20 @@ function M.extraheal(r, ...)
     if r:condition(s, [=[(${numoftargets}>2||${Me.XTarget[1].Named}) && !${Me.Casting.ID} && ${extrahealcasttime}==0&&(${Me.XTarget[1].ID})]=]) then
         r:assign(s, [=[extrahealcasttime 20]=], false)
         -- ---First Line of Defence
-        if r:condition(s, [=[${Me.AltAbilityReady[1472]}&&${Spell[${Me.AltAbility[1472]}].Stacks}]=]) then
+        if r:condition(s, [=[${Me.AltAbilityReady[1472]}]=]) and Buffs.aaAllowed(1472) then
             r:invoke(s, [=[aanow]=], [=[1472]=])
-        elseif r:condition(s, [=[${Me.AltAbilityReady[8500]}&&${Spell[${Me.AltAbility[8500]}].Stacks}]=]) then
+        elseif r:condition(s, [=[${Me.AltAbilityReady[8500]}]=]) and Buffs.aaAllowed(8500) then
             r:invoke(s, [=[aanow]=], [=[8500]=])
-        elseif r:condition(s, [=[!${Me.Buff[Healing Frenzy].ID} && ${Me.AltAbilityReady[997]}&&${Spell[${Me.AltAbility[997]}].Stacks}]=]) then
+        elseif r:condition(s, [=[!${Me.Buff[Healing Frenzy].ID} && ${Me.AltAbilityReady[997]}]=]) and Buffs.aaAllowed(997) then
             r:invoke(s, [=[aanow]=], [=[997]=])
-        elseif r:condition(s, [=[!${Me.Buff[Third Spire of Divinity].ID} && ${Me.AltAbilityReady[38]}&&${Spell[${Me.AltAbility[38]}].Stacks}]=]) then
+        elseif r:condition(s, [=[!${Me.Buff[Third Spire of Divinity].ID} && ${Me.AltAbilityReady[38]}]=]) and Buffs.aaAllowed(38) then
             r:invoke(s, [=[aanow]=], [=[38]=])
             -- ---Second Ability to go with First Line
-        elseif r:condition(s, [=[!${Me.Buff[Channeling the Divine].ID} && ${Me.AltAbilityReady[515]}&&${Spell[${Me.AltAbility[515]}].Stacks}]=]) then
+        elseif r:condition(s, [=[!${Me.Buff[Channeling the Divine].ID} && ${Me.AltAbilityReady[515]}]=]) and Buffs.aaAllowed(515) then
             r:invoke(s, [=[aanow]=], [=[515]=])
-        elseif r:condition(s, [=[!${Me.Buff[Improved Twincast].ID} && ${Me.AltAbilityReady[706]}&&${Spell[${Me.AltAbility[706]}].Stacks}]=]) then
+        elseif r:condition(s, [=[!${Me.Buff[Improved Twincast].ID} && ${Me.AltAbilityReady[706]}]=]) and Buffs.aaAllowed(706) then
             r:invoke(s, [=[aanow]=], [=[706]=])
-        elseif r:condition(s, [=[${Me.AltAbilityReady[6488]}&&${Spell[${Me.AltAbility[6488]}].Stacks}]=]) then
+        elseif r:condition(s, [=[${Me.AltAbilityReady[6488]}]=]) and Buffs.aaAllowed(6488) then
             r:invoke(s, [=[aanow]=], [=[6488]=])
         end
     end
@@ -628,8 +629,12 @@ function M.buffgroup(r, ...)
             r:command(s, [=[/target id ${Group.Member[${bmember}].ID}]=])
             r:delay(s, [=[5]=], [=[${Target.ID}==${Group.Member[${bmember}].ID}]=])
             r:delay(s, [=[5]=], [=[${Target.BuffsPopulated}==TRUE]=])
-            if r:condition(s, [=[${Target.ID}&&${Target.BuffsPopulated}==TRUE&&!${Target.Aego.ID}&&!${Target.Skin.ID}&&!${Target.Symbol.ID}&&!${Target.Buff[${GroupBuff}].ID}&&${GroupBuffRecast}!=1&& ${Spell[${GroupBuff}].Stacks}]=]) then
+            local id=r:number(s,'${Group.Member[${bmember}].ID}')
+            local spell=r:get({},'GroupBuff')
+            if r:number(s,'${Target.ID}')==id and Buffs.canRetry(r,spell,id) and Buffs.needed(spell,id) then
                 r:assign(s, [=[GroupBuffRecast 1]=], false)
+                r.groupBuffTarget=id
+                break
             end
         end
     end
@@ -740,8 +745,10 @@ function M.healgroup(r, ...)
             r:assign(s, [=[bufftimer 10s]=], false)
         end
         -- A missing or stale cached Promised buff must not reset its cooldown.
-        if r:condition(s, [=[!${Target.Aego.ID}&&!${Target.Skin.ID}&&!${Target.Symbol.ID}&&!${Target.Buff[${GroupBuff}].ID}&&${GroupBuffRecast}!=1]=]) then
+        if r:get({},'GroupBuffRecast')~=1 and Buffs.canRetry(r,r:get({},'GroupBuff'),r:get({},'tankid')) and
+            Buffs.needed(r:get({},'GroupBuff'),r:get({},'tankid')) then
             r:assign(s, [=[GroupBuffRecast 1]=], false)
+            r.groupBuffTarget=r:get({},'tankid')
             r:assign(s, [=[bufftimer 10s]=], false)
         end
         if r:condition(s, [=[${Spell[${Target.Buff[${DivineBuff}]}].ID}&&${DivineBuffRecast}!=0]=]) then
@@ -750,9 +757,8 @@ function M.healgroup(r, ...)
         if r:condition(s, [=[${Spell[${Target.Buff[${TankBuffMatch}]}].ID}&&${TankBuffRecast}!=0]=]) then
             r:assign(s, [=[TankBuffRecast 0]=], false)
         end
-        if r:condition(s, [=[(${Target.Aego.ID}||${Target.Skin.ID}||${Target.Symbol.ID})&&${GroupBuffRecast}!=0]=]) then
-            r:assign(s, [=[GroupBuffRecast 0]=], false)
-        end
+        -- Do not clear a pending group buff just because the tank is already
+        -- covered; another member may be the intended recipient.
     end
     -- ============Group Healing
     if r:condition(s, [=[${HurtMember}>=2&&${Me.AltAbilityReady[137]}&&${Group}]=]) then
@@ -938,32 +944,41 @@ function M.buffcheck(r, ...)
         do return nil end
     end
     r:assign(s, [=[BuffRecastTimer 3s]=], false)
-    if r:condition(s, [=[!${Me.Buff[${SelfBuff}].ID} && !${Me.Casting.ID} && ${Spell[${SelfBuff}].Stacks} && ${usedruid}==0 && ${Me.Book[${SelfBuff}]} && ${Me.CurrentMana}>${Spell[${SelfBuff}].Mana}]=]) then
-        r:invoke(s, [=[spellqueue]=], [=["${SelfBuff}" ${Me.ID}]=])
-    elseif r:condition(s, [=[!${Me.Aego.ID} && !${Me.Skin.ID} && !${Me.Symbol.ID} && ${Me.Book[${GroupBuff}]} && !${Spell[${Me.Buff[${GroupBuff}]}].ID} && ${Me.CurrentMana}>${Spell[${GroupBuff}].Mana} && ${Spell[${GroupBuff}].Stacks}]=]) then
-        r:invoke(s, [=[spellqueue]=], [=["${GroupBuff}" ${Me.ID}]=])
-    elseif r:condition(s, [=[${GroupBuffRecast}==1 && ${Me.Book[${GroupBuff}]} && ${bufftimer}==0 && ${Me.CurrentMana}>${Spell[${GroupBuff}].Mana} && ${Spell[${GroupBuff}].Stacks}]=]) then
-        r:invoke(s, [=[spellqueue]=], [=["${GroupBuff}" ${tankid}]=])
+    local me=r:number(s,'${Me.ID}')
+    local function needSelf(key)
+        local spell=r:get({},key)
+        if not Buffs.canRetry(r,spell,me) then return false end
+        local needed,reason=Buffs.needed(spell,me)
+        Buffs.logDecision(r,spell,me,reason)
+        return needed
+    end
+    if r:condition(s, [=[!${Me.Casting.ID} && ${usedruid}==0 && ${Me.Book[${SelfBuff}]} && ${Me.CurrentMana}>${Spell[${SelfBuff}].Mana}]=]) and needSelf('SelfBuff') then
+        r:invoke(s, [=[buffqueue]=], [=["${SelfBuff}" ${Me.ID}]=])
+    elseif r:condition(s, [=[${Me.Book[${GroupBuff}]} && ${Me.CurrentMana}>${Spell[${GroupBuff}].Mana}]=]) and needSelf('GroupBuff') then
+        r:invoke(s, [=[buffqueue]=], [=["${GroupBuff}" ${Me.ID}]=])
+    elseif r:condition(s, [=[${GroupBuffRecast}==1 && ${Me.Book[${GroupBuff}]} && ${bufftimer}==0 && ${Me.CurrentMana}>${Spell[${GroupBuff}].Mana}]=]) then
+        r:call('buffqueue',r:get({},'GroupBuff'),r.groupBuffTarget or r:get({},'tankid'))
         r:assign(s, [=[GroupBuffRecast 0]=], false)
+        r.groupBuffTarget=nil
     elseif r:condition(s, [=[${TankBuffRecast}==1 && !${Me.Casting.ID} && ${Spell[${TankBuff}].Range}>${Group.Member[${tankname}].Distance} && !${Spawn[${tankname}].Hovering} && ${Me.Book[${TankBuff}]} && ${bufftimer}==0 && ${Me.CurrentMana}>${Spell[${TankBuff}].Mana}]=]) then
-        r:invoke(s, [=[spellqueue]=], [=["${TankBuff}" ${tankid}]=])
+        r:invoke(s, [=[buffqueue]=], [=["${TankBuff}" ${tankid}]=])
         r:assign(s, [=[TankBuffRecast 0]=], false)
     elseif r:condition(s, [=[!${Me.Casting.ID} && ${Spell[${SymbolBuff}].Range}>${Spawn[${SymbolBuffRecast}].Distance} && ${Spawn[${SymbolBuffRecast}].ID} && !${Spawn[${SymbolBuffRecast}].Hovering} && ${Me.Book[${SymbolBuff}]} && ${Me.CurrentMana}>${Spell[${SymbolBuff}].Mana}&&${bufftimer}==0]=]) then
-        r:invoke(s, [=[spellqueue]=], [=["${SymbolBuff}" ${Spawn[${SymbolBuffRecast}].ID}]=])
+        r:invoke(s, [=[buffqueue]=], [=["${SymbolBuff}" ${Spawn[${SymbolBuffRecast}].ID}]=])
         r:assign(s, [=[SymbolBuffRecast 0]=], false)
     elseif r:condition(s, [=[!${Me.Casting.ID} && ${Spell[${HPBuff}].Range}>${Spawn[${HPBuffRecast}].Distance} && ${Spawn[${HPBuffRecast}].ID} && !${Spawn[${HPBuffRecast}].Hovering} && ${Me.Book[${HPBuff}]} && ${Me.CurrentMana}>${Spell[${HPBuff}].Mana} && ${bufftimer}==0]=]) then
-        r:invoke(s, [=[spellqueue]=], [=["${HPBuff}" ${Spawn[${HPBuffRecast}].ID}]=])
+        r:invoke(s, [=[buffqueue]=], [=["${HPBuff}" ${Spawn[${HPBuffRecast}].ID}]=])
         r:assign(s, [=[HPBuffRecast 0]=], false)
     elseif r:condition(s, [=[!${Me.Casting.ID} && ${Spell[${TankBuff}].Range}>${Spawn[${ShiningBuffRecast}].Distance} && ${Spawn[${ShiningBuffRecast}].ID} && !${Spawn[${ShiningBuffRecast}].Hovering} && ${Me.Book[${TankBuff}]} && ${Me.CurrentMana}>${Spell[${TankBuff}].Mana} && ${bufftimer}==0]=]) then
-        r:invoke(s, [=[spellqueue]=], [=["${TankBuff}" ${Spawn[${ShiningBuffRecast}].ID}]=])
+        r:invoke(s, [=[buffqueue]=], [=["${TankBuff}" ${Spawn[${ShiningBuffRecast}].ID}]=])
         r:assign(s, [=[ShiningBuffRecast 0]=], false)
     elseif r:condition(s, [=[${DivineBuffOn}==1 && ${DivineBuffRecast}==1 && !${Me.Casting.ID} && ${Spell[${DivineBuff}].Range}>${Group.Member[${tankname}].Distance} && ${Group.Member[${tankname}].PctHPs}>=1 && !${Group.Member[${tankname}].Hovering} && ${Me.Book[${DivineBuff}]} && ${bufftimer}==0 && ${Me.CurrentMana}>${Spell[${DivineBuff}].Mana}]=]) then
         r:invoke(s, [=[divineusage]=], [=[]=])
         r:assign(s, [=[DivineBuffRecast 0]=], false)
-    elseif r:condition(s, [=[${Bool[${aurabuff1}]} && (!${Me.Casting.ID}) && !${Me.Aura[1].Name.Find[${cleanaura1}]} && !${Me.Aura[2].Name.Find[${cleanaura1}]}&&${Me.Book[${aurabuff1}]}&&${Me.CurrentMana}>${Spell[${aurabuff1}].Mana}]=]) then
-        r:invoke(s, [=[spellqueue]=], [=["${aurabuff1}" ${Me.ID}]=])
-    elseif r:condition(s, [=[${Bool[${aurabuff2}]} && (!${Me.Casting.ID}) && !${Me.Aura[1].Name.Find[${cleanaura2}]} && !${Me.Aura[2].Name.Find[${cleanaura2}]}&&${Me.Book[${aurabuff2}]}&&${Me.CurrentMana}>${Spell[${aurabuff2}].Mana}]=]) then
-        r:invoke(s, [=[spellqueue]=], [=["${aurabuff2}" ${Me.ID}]=])
+    elseif r:condition(s, [=[${Bool[${aurabuff1}]} && (!${Me.Casting.ID}) && !${Me.Aura[1].Name.Find[${cleanaura1}]} && !${Me.Aura[2].Name.Find[${cleanaura1}]}&&${Me.Book[${aurabuff1}]}&&${Me.CurrentMana}>${Spell[${aurabuff1}].Mana}]=]) and needSelf('aurabuff1') then
+        r:invoke(s, [=[buffqueue]=], [=["${aurabuff1}" ${Me.ID}]=])
+    elseif r:condition(s, [=[${Bool[${aurabuff2}]} && (!${Me.Casting.ID}) && !${Me.Aura[1].Name.Find[${cleanaura2}]} && !${Me.Aura[2].Name.Find[${cleanaura2}]}&&${Me.Book[${aurabuff2}]}&&${Me.CurrentMana}>${Spell[${aurabuff2}].Mana}]=]) and needSelf('aurabuff2') then
+        r:invoke(s, [=[buffqueue]=], [=["${aurabuff2}" ${Me.ID}]=])
     end
     do return nil end
     -- ----------------------------------------------------------------------------
@@ -1089,7 +1104,7 @@ function M.divineusage(r, ...)
         r:assign(s, [=[DivineBuffOn 0]=], false)
         r:assign(s, [=[changetoini 1]=], false)
     else
-        r:invoke(s, [=[spellqueue]=], [=["${DivineBuff}" ${tankid}]=])
+        r:invoke(s, [=[buffqueue]=], [=["${DivineBuff}" ${tankid}]=])
         if r:condition(s, [=[(${Macro.Return.Equal[CAST_SUCCESS]})||(${Macro.Return.Equal[CAST_TAKEHOLD]})]=]) then
             r:assign(s, [=[DivineBuffRecast 0]=], false)
         end

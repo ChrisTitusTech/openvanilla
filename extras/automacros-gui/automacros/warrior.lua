@@ -2,6 +2,7 @@
 local mq=require('mq')
 local Obs=require('automacros.observer')
 local Coord=require('automacros.coordination')
+local Buffs=require('automacros.buffs')
 local M={}
 local function read(r,e) return mq.parse('${'..e..'}') end
 local function num(r,e) return tonumber(read(r,e)) or 0 end
@@ -198,6 +199,7 @@ function M.refreshField(r,spell)
         f.seen=true
         return false
     end
+    if not Buffs.selfStacks(spell) then return false end
     if f.lastCast and now-f.lastCast<(f.seen and 2000 or 30000) then
         -- Allow time to observe a requested buff, without spending
         -- endurance repeatedly if the client never reports it.
@@ -228,7 +230,7 @@ function M.mitigate(r,hard)
         return false
     end
     local function aa(name,id,limit)
-        if hp>limit or not yes(r,'Me.AltAbilityReady['..name..']') or
+        if hp>limit or not yes(r,'Me.AltAbilityReady['..name..']') or not Buffs.aaAllowed(id) or
            num(r,'Me.Buff['..name..'].ID')>0 or num(r,'Me.Song['..name..'].ID')>0 then return false end
         if action(r,'mitigation-aa:'..id,5000,'/squelch /alt act '..id) then
             r:log('Mitigation AA request ability='..name..' hp='..hp..' threshold='..limit)

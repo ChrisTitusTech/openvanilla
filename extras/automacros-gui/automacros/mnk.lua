@@ -1,5 +1,6 @@
 -- AutoLua monk: one pull at a time, navigate back to an explicitly set camp.
 local mq = require('mq')
+local Buffs = require('automacros.buffs')
 local shared = require('automacros.shared')
 local Obs = require('automacros.observer')
 local Coord = require('automacros.coordination')
@@ -740,7 +741,7 @@ local function useAbility(r,s,a,options)
     if a.cost and a.cost>0 and num('Me.CurrentEndurance')<a.cost then return false end
     if a.enduCap and num('Me.PctEndurance')>a.enduCap then return false end
     if options.slot and discActive() and not (options.defensive and read('Spell['..a.spell..'].StacksWithDiscs')=='TRUE') then return false end
-    if options.buff and (buffActive(a.spell) or buffActive(a.trigger) or (present(a.spell) and read('Spell['..a.spell..'].Stacks')=='FALSE')) then return false end
+    if options.buff and (buffActive(a.spell) or buffActive(a.trigger) or not Buffs.selfStacks(a.spell)) then return false end
     a.buff=options.buff
     command(r,a.line)
     local t=now()

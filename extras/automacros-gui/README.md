@@ -202,6 +202,14 @@ ends an active travel mode). Travel is session-scoped; stopping/reloading
 the script releases its follow. The command equivalents are
 `/autolua grouptravelon` and `/autolua grouptraveloff`.
 
+### Buff stacking
+
+Persistent buff casts check the intended recipient's stacking state, including
+the actual triggered effects of Unified cleric buffs. An unexpected
+`CAST_TAKEHOLD` delays another attempt on that recipient for 60 seconds.
+The bard's sustained songs use a short refresh window for expiring buffs;
+direct heals, cures and damage remain independent of buff-stack checks.
+
 ## Hard-encounter survival and recovery
 
 The warrior starts major mitigation on named or three-plus hostile encounters

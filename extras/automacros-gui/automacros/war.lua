@@ -3,6 +3,7 @@
 local War = require('automacros.warrior')
 local Coord = require('automacros.coordination')
 local Catalog = require('automacros.ability_catalog')
+local Buffs = require('automacros.buffs')
 local M = {}
 M.events = {}
 M.binds = {}
@@ -113,11 +114,11 @@ function M.checkaggro(r, ...)
     local function defensive()
     -- Major defensive cooldowns are scheduled exclusively by War.mitigate.
     -- Never count neutral/bystander spawns as engaged mobs.
-    if r.warriorHardEncounter and r:condition(s, [=[!${Me.Buff[Warlord's Tenacity].ID} && ${Me.AltAbilityReady[Imperator's Command]}]=]) then
+    if r.warriorHardEncounter and r:condition(s, [=[!${Me.Buff[Warlord's Tenacity].ID} && ${Me.AltAbilityReady[Imperator's Command]}]=]) and Buffs.aaAllowed(2011) then
         r:invoke(s, [=[aanow]=], [=[2011]=])
     elseif (r.warriorHostileCount or 0)>=2 and r:condition(s, [=[${Me.CombatAbilityReady[${aehealhate}]} && !${Me.Buff[${aehealhate}].ID} && !${Me.Buff[${aeselfbuff}].ID} && ${Me.PctEndurance}>10]=]) then
         r:invoke(s, [=[discnow]=], [=["${aehealhate}"]=])
-    elseif (r.warriorHostileCount or 0)>=2 and r:condition(s, [=[${Me.CombatAbilityReady[${aeselfbuff}]} && !${Me.Buff[${aehealhate}].ID} && !${Me.Buff[${aeselfbuff}].ID} && ${Me.PctEndurance}>10]=]) then
+    elseif (r.warriorHostileCount or 0)>=2 and r:condition(s, [=[${Me.CombatAbilityReady[${aeselfbuff}]} && !${Me.Buff[${aehealhate}].ID} && !${Me.Buff[${aeselfbuff}].ID} && ${Me.PctEndurance}>10]=]) and Buffs.selfStacks(r:get(s,'aeselfbuff')) then
         r:invoke(s, [=[discnow]=], [=["${aeselfbuff}"]=])
     elseif (r.warriorHostileCount or 0)>=1 and r:condition(s, [=[!${Me.ActiveDisc.ID} && ${Me.CombatAbilityReady[${defenseac}]}]=]) then
         r:invoke(s, [=[discqueue]=], [=["${defenseac}"]=])
@@ -147,7 +148,7 @@ function M.downtimediscs(r, ...)
     if r:condition(s, [=[${Me.PctEndurance}>20&&${Group}&&!${Me.Invis}&& !${Me.Sitting}&&!${Me.Combat}&&${Me.XTarget}==0]=]) and War.refreshField(r,r:get(s,'groupac')) then
         return
     end
-    if r:condition(s, [=[${Me.PctEndurance}>20&&${Group}&&${Me.CombatAbilityReady[${groupdodge}]}&&!${Me.Invis}&& !${Me.Sitting}&&!${Me.Combat}&&${Me.XTarget}==0&&!${Me.Song[Commanding Voice].ID}]=]) then
+    if r:condition(s, [=[${Me.PctEndurance}>20&&${Group}&&${Me.CombatAbilityReady[${groupdodge}]}&&!${Me.Invis}&& !${Me.Sitting}&&!${Me.Combat}&&${Me.XTarget}==0&&!${Me.Song[Commanding Voice].ID}]=]) and Buffs.selfStacks(r:get(s,'groupdodge')) then
         r:invoke(s, [=[discnow]=], [=["${groupdodge}"]=])
     elseif r:condition(s, [=[${Me.PctEndurance}<21 && ${Me.Endurance}>313 && ${Me.CombatAbilityReady[${endregen}]} && !${Me.CombatState.Equal[combat]} && !${Me.Invis}]=]) then
         r:invoke(s, [=[discqueue]=], [=["${endregen}"]=])

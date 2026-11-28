@@ -1,6 +1,7 @@
 -- Selo's Sonata is an instant AA trigger; its resulting speed buff has a different name.
 local mq=require('mq')
 local Coord=require('automacros.coordination')
+local Buffs=require('automacros.buffs')
 local M={}
 local function read(r,e) return mq.parse('${'..e..'}') or 'NULL' end
 
@@ -144,6 +145,7 @@ local function aa(r,name,id,target,slack,reason)
     r.bardAANext=r.bardAANext or {}
     if now<(r.bardAANext[name] or 0) or
         (read(r,'Me.AltAbilityReady['..name..']')~='TRUE' and read(r,'Me.AltAbilityReady['..id..']')~='TRUE') then return false end
+    if not target and not Buffs.aaAllowed(id) then return false end
     local cast=num(r,'Me.AltAbility['..id..'].Spell.MyCastTime.Raw')
     if slack<cast+1500 then return false end
     r.bardAANext[name]=now+3000
@@ -547,6 +549,7 @@ function M.control(r,focus,list)
             end
         else
             if not known(r,p.spell) then e.nextTry=now+1000;r.bardCC=nil;return false end
+            if p.kind=='slow' and Buffs.targetBlocked(p.spell) then e.nextTry=now+5000;r.bardCC=nil;return false end
             p.verifyAt=now+castTime(r,p.spell)+1000
             markAttempt(r,p,p.verifyAt+2000)
             queue(r,p.spell,p.kind=='mez' and 'single-add-mez' or 'encounter-slow',0)
@@ -730,7 +733,7 @@ function M.scheduleCombat(r,downtime)
     local targetId=num(r,'Target.ID')
     local targetValid=targetId>0 and read(r,'Target.Type')=='NPC' and num(r,'Target.Distance')<150
     local slowEligible=not r.bardFocus and not downtime and targetValid and r:get({},'UseSlow')==1 and known(r,slow) and
-        num(r,'Target.Buff['..slow..'].SpellID')==0
+        num(r,'Target.Buff['..slow..'].SpellID')==0 and not Buffs.targetBlocked(slow)
     local slowDue=slowEligible and now>=(r.songAttempts[slow] or 0)
     local newSlow=slowEligible and r.slowTarget~=targetId
     if newSlow then
@@ -751,7 +754,7 @@ function M.scheduleCombat(r,downtime)
             local slack=remaining-time
             -- If a missing spell's last attempt has not had time to land,
             -- give the others their turn rather than cycling one failure.
-            if known(r,spell) and now>=(r.songAttempts[spell] or 0) then
+            if known(r,spell) and Buffs.songAllowed(spell) and now>=(r.songAttempts[spell] or 0) then
                 local candidate={spell=spell,remaining=remaining,slack=slack,rank=entry[2]}
                 if entry[3] and (not earliestCore or slack<earliestCore.slack or
                     (slack==earliestCore.slack and candidate.rank<earliestCore.rank)) then
@@ -808,6 +811,7 @@ function M.scheduleCombat(r,downtime)
     local item=r:get({},'darksword')
     if item and item~='NULL' and num(r,'FindItem['..item..'].ID')>0 and
        read(r,'Me.ItemReady['..item..']')=='TRUE' and (r:get({},'darkswordtimer') or 0)==0 and
+       Buffs.songAllowed("Item Benefit: Doben's Spry Sonata Rk. II") and
        num(r,"Me.BuffDuration[Item Benefit: Doben's Spry Sonata Rk. II].Raw")<4000 and
        coreSlack>math.max(4000,num(r,'FindItem['..item..'].CastTime.Raw')+1500) then
         r:set({},'darkswordtimer','15s')
