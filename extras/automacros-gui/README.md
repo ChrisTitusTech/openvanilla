@@ -109,7 +109,12 @@ Run the offline tests and restart the bard while the group is idle.
 Regeneration proactive during named, multi-mob or high-damage encounters.
 Burst of Life is prioritized at 55% tank HP in those encounters, Divine
 Arbitration is considered only when healthy allies can support a critical
-tank, and Beacon of Life is prioritized for multiple injured members.
+tank. When Divine Arbitration is unavailable, a ready Aegis of Superior
+Divinity (or Harmony of the Soul) is considered at the same emergency HP
+threshold and with the same group-health checks, before direct heal spells.
+The shield is preferred when both epics are carried. Item activation is
+checked through its cooldown/readiness, and failed requests are paced.
+Beacon of Life is prioritized for multiple injured members.
 An already-busy MQ2Cast is allowed to finish instead of falling through to
 optional actions after a distracted priority heal.
 

@@ -365,11 +365,32 @@ local function priorityAA(r,s,id,name,hp,critical)
         local m='Group.Member['..i..']'
         sample(num(r,m..'.ID'),num(r,m..'.PctHPs'))
     end
-    if hp<=(hardEncounter(r) and 60 or 35) and arbitrationSafe(r,id,hp) and (hard or (r:get(s,'ClickHealTimer') or 0)==0) and
-       ready('Divine Arbitration','Divine Arbitration') then
-        if castBusy(r) then return true end
-        r:set(s,'ClickHealTimer','2s')
-        return activate('Divine Arbitration',169,num(r,'Me.ID'),'emergency')
+    if hp<=(hardEncounter(r) and 60 or 35) and arbitrationSafe(r,id,hp) and
+       (hard or (r:get(s,'ClickHealTimer') or 0)==0) then
+        if ready('Divine Arbitration','Divine Arbitration') then
+            if castBusy(r) then return true end
+            r:set(s,'ClickHealTimer','2s')
+            return activate('Divine Arbitration',169,num(r,'Me.ID'),'emergency')
+        elseif read(r,'Me.AltAbilityReady[Divine Arbitration]')~='TRUE' and now>=(r.tankEpicNext or 0) then
+            -- The epic must get a turn before direct heals consume this pulse.
+            -- Prefer the 2.0 shield if both epic versions are carried.
+            for _,item in ipairs({'Aegis of Superior Divinity','Harmony of the Soul'}) do
+                local e='FindItem[='..item..']'
+                if num(r,e..'.ID')>0 and read(r,e..'.Timer')=='0' and
+                   read(r,'Me.ItemReady['..item..']')=='TRUE' then
+                    if castBusy(r) then return true end
+                    r.tankEpicNext=now+3000
+                    r:set(s,'ClickHealTimer','2s')
+                    r:log('Priority emergency item tank='..name..' hp='..hp..' item='..item..
+                        ' fallback=Divine Arbitration unavailable')
+                    r:call('itemnow',item)
+                    local confirmed=num(r,e..'.Timer')>0 or read(r,'Me.ItemReady['..item..']')=='FALSE'
+                    r:log('Cleric epic '..(confirmed and 'activation confirmed' or 'activation not confirmed')..' item='..item)
+                    if not confirmed then r.tankEpicNext=mq.gettime()+3000 end
+                    return true
+                end
+            end
+        end
     end
     if hp<=(hard and 85 or 75) and hurt>=1 and ready('Beacon of Life',137) then
         return activate('Beacon of Life',137,num(r,'Me.ID'),'group heal')

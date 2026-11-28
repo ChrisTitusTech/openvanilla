@@ -1210,6 +1210,75 @@ eq(aa[1],'137','Beacon of Life')
 for _,k in ipairs({'463','1065','137'}) do mock.values['Me.AltAbilityReady['..k..']']='FALSE' end
 mock.values['Me.XTarget[1].Named']='FALSE'
 print('PASS preventive cleric AAs, early Burst, Arbitration and Beacon priority')
+-- A ready epic replaces unavailable Arbitration before direct spells,
+-- without overriding a ready AA, unsafe group balance, or item cooldowns.
+do
+    local emergency=setup('clr')
+    local saved=mock.values
+    mock.values={['Me.XTarget']='3',['Me.XTarget[1].ID']='99',
+        ['Me.ID']='101',['Me.PctHPs']='100',['Me.CurrentMana']='10000',
+        ['Spawn[id 123].PctHPs']='52',['Spawn[id 123].Distance']='10',
+        ['Group.Members']='2',['Group.Member[1].ID']='111',['Group.Member[1].PctHPs']='100',
+        ['Group.Member[2].ID']='123',['Group.Member[2].PctHPs']='52',
+        ['Cast.Status']='I',['Me.AltAbilityReady[Burst of Life]']='FALSE',
+        ['Me.AltAbilityReady[Divine Arbitration]']='FALSE',
+        ['FindItem[=Aegis of Superior Divinity].ID']='1001',
+        ['FindItem[=Aegis of Superior Divinity].Timer']='0',
+        ['Me.ItemReady[Aegis of Superior Divinity]']='TRUE',
+        ['Me.Gem[Merciful Remedy]']='2',['Me.SpellReady[Merciful Remedy]']='TRUE',
+        ['Spell[Merciful Remedy].Mana']='100'}
+    emergency:set({},'tankid',123);emergency:set({},'tankname','Zeakus')
+    emergency:set({},'remedyheal1','Merciful Remedy')
+    local item,spell,ability
+    emergency.funcs.itemnow=function(_,name) item=name end
+    emergency.funcs.spellqueue=function(_,name) spell=name;return 'CAST_SUCCESS' end
+    emergency.funcs.aanow=function(_,id) ability=id end
+    eq(Tank.priorityHeal(emergency,{}),true,'epic handles Arbitration cooldown')
+    eq(item,'Aegis of Superior Divinity','prefer Aegis before ready direct heal')
+    eq(spell,nil,'direct heal cannot starve epic')
+    item=nil
+    eq(Tank.priorityHeal(emergency,{}),true,'unconfirmed epic falls back to direct heal during retry delay')
+    eq(item,nil,'do not spam unconfirmed epic')
+    eq(spell,'Merciful Remedy','direct heals remain available while epic retry paced')
+    emergency.tankEpicNext=nil;emergency.tankAANext={}
+    mock.values['Me.AltAbilityReady[Divine Arbitration]']='TRUE'
+    eq(Tank.priorityHeal(emergency,{}),true,'Arbitration takes precedence when available')
+    eq(ability,'169','use ready Arbitration instead of epic')
+    eq(item,nil,'do not spend epic alongside ready Arbitration')
+    mock.values['Me.AltAbilityReady[Divine Arbitration]']='FALSE'
+    mock.values['FindItem[=Aegis of Superior Divinity].Timer']='100'
+    spell=nil;Tank.priorityHeal(emergency,{})
+    eq(item,nil,'epic cooldown prevents use');eq(spell,'Merciful Remedy','cooldown retains direct healing')
+    mock.values['FindItem[=Aegis of Superior Divinity].Timer']='NULL'
+    Tank.priorityHeal(emergency,{})
+    eq(item,nil,'unknown epic timer is not ready')
+    mock.values['FindItem[=Aegis of Superior Divinity].Timer']='0'
+    mock.values['Me.ItemReady[Aegis of Superior Divinity]']='FALSE'
+    Tank.priorityHeal(emergency,{})
+    eq(item,nil,'client item readiness required')
+    mock.values['Me.ItemReady[Aegis of Superior Divinity]']='TRUE'
+    mock.values['Group.Member[1].PctHPs']='25'
+    Tank.priorityHeal(emergency,{})
+    eq(item,nil,'do not redistribute from a critically injured ally')
+    mock.values['Group.Member[1].PctHPs']='100';mock.values['Cast.Status']='C'
+    Tank.priorityHeal(emergency,{})
+    eq(item,nil,'do not click epic while MQ2Cast is busy')
+    mock.values['Cast.Status']='I'
+    emergency.funcs.itemnow=function(_,name)
+        item=name;mock.values['FindItem[='..name..'].Timer']='100'
+    end
+    eq(Tank.priorityHeal(emergency,{}),true,'available epic is retried after guards clear')
+    eq(item,'Aegis of Superior Divinity','request shield')
+    assert(emergency.messages[#emergency.messages]:find('activation confirmed',1,true),'confirm epic through cooldown')
+    item=nil;mock.values['FindItem[=Aegis of Superior Divinity].ID']='0';emergency.tankEpicNext=nil
+    mock.values['FindItem[=Harmony of the Soul].ID']='1002'
+    mock.values['FindItem[=Harmony of the Soul].Timer']='0'
+    mock.values['Me.ItemReady[Harmony of the Soul]']='TRUE'
+    Tank.priorityHeal(emergency,{})
+    eq(item,'Harmony of the Soul','support 1.5 epic when 2.0 is absent')
+    mock.values=saved
+end
+print('PASS cleric Arbitration-to-Aegis fallback, direct-heal priority, cooldown confirmation and safety guards')
 -- No optional ward or resurrection while a full pack is killing the tank
 -- and a direct heal is about to recover.
 do
