@@ -6123,12 +6123,8 @@ static CXWnd* GetAdvLootListCell(const char* listName, DWORD listIndex, DWORD co
 CXWnd* GetAdvLootPersonalListItem(DWORD ListIndex, DWORD type)
 {
 #if HAS_ADVANCED_LOOT
-	// Public action IDs predate the list's column order. Keep that API while
-	// resolving cells in the current UI column order: item, loot, leave,
-	// always need, always greed, never, NPC name.
-	static constexpr DWORD columns[] = { 6, 0, 1, 2, 5, 3, 4 };
-	if (type < lengthof(columns))
-		return GetAdvLootListCell("ADLW_PLLList", ListIndex, columns[type]);
+	if (type <= 6)
+		return GetAdvLootListCell("ADLW_PLLList", ListIndex, type);
 #endif
 	return nullptr;
 }
@@ -6138,11 +6134,8 @@ CXWnd* GetAdvLootSharedListItem(DWORD ListIndex, DWORD type)
 #if HAS_ADVANCED_LOOT
 	if (type == 12) // root: legacy alias for the item cell
 		type = 1;
-	// item, status, action, manage, auto roll, need, greed, no,
-	// always need, always greed, never, NPC name.
-	static constexpr DWORD columns[] = { 11, 0, 1, 2, 3, 8, 9, 4, 10, 5, 6, 7 };
-	if (type < lengthof(columns))
-		return GetAdvLootListCell("ADLW_CLLList", ListIndex, columns[type]);
+	if (type <= 11)
+		return GetAdvLootListCell("ADLW_CLLList", ListIndex, type);
 #endif
 	return nullptr;
 }

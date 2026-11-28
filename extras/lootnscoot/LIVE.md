@@ -118,25 +118,3 @@ are needed for the native database test).
 After updating, restart your clients and MacroQuest to expose the new native
 row members. Actual personal loot, shared rolls, corpse looting, merchant
 transactions, and UI rendering still require an in-game Live test.
-
-### Repeatable in-game probe
-
-With MQ2Lua loaded, run:
-
-```text
-/lua run lootnscoot/tests/live_probe
-```
-
-This records the current mode, list counts, typed native row fields, and
-out-of-range row checks in `Logs/advloot_live_<character>_<timestamp>.tsv`.
-For a live loot row, with MQ2ItemDisplay loaded, first inspect the first row
-in EverQuest by holding right-click on its icon. Then add `details` to verify
-LootNScoot can resolve the inspected full item:
-
-```text
-/lua run lootnscoot/tests/live_probe details
-```
-
-The probe makes no loot selections and does not open item windows. Empty
-lists validate the counts but do not establish that populated-row getters or
-full-item lookup works. Actual collection and shared voting need separate tests.
