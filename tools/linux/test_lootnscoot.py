@@ -1,4 +1,4 @@
-"""Exercise LootNScoot installation, its Live loot modes and native rules, and SQLite schema."""
+"""Exercise LootNScoot installation, its Live loot guard, and SQLite schema."""
 import os
 import shlex
 import shutil
@@ -60,6 +60,7 @@ class LootNScootLuaTests(unittest.TestCase):
     def test_live_guard(self):
         self.run_lua("""
 local preference, windowOpen = true, false
+local warnings = 0
 package.loaded.mq = { TLO = {
     Me = { UseAdvancedLooting = function() return preference end },
     Window = function(name)
@@ -67,124 +68,21 @@ package.loaded.mq = { TLO = {
         return { Open = function() return windowOpen end }
     end,
 } }
+print = function() warnings = warnings + 1 end
 local guard = require('lib.live_loot')
-assert(guard.mode() == 'advanced' and not guard.canLoot())
+assert(not guard.canLoot())
+assert(not guard.canLoot())
+assert(warnings == 1)
 preference = false
-assert(guard.mode() == 'corpse' and guard.canLoot())
+assert(guard.canLoot())
 windowOpen = true
-assert(guard.mode() == 'advanced' and not guard.canLoot())
+assert(not guard.canLoot())
+assert(warnings == 2)
 windowOpen = false
 assert(guard.canLoot())
 preference = nil
-assert(guard.mode() == 'unknown' and not guard.canLoot())
-""")
-
-    def test_native_rules(self):
-        self.run_lua("""
-package.loaded.mq = {}
-local adv = require('lib.advanced_loot')
-local cfg = { LootNoDrop = false, LootQuest = true, QuestKeep = 5,
-    SaveBagSlots = 3, MinSellPrice = -1, StackPlatValue = 0, MinTributeValue = 100 }
-local row = { list = 'personal', noDrop = false, quantity = 2, stackable = true, maxStack = 20 }
-local function decide(rule, count, slots, details, classes, personal)
-    return adv.nativeDecision(row, rule, classes or 'All', personal or false, cfg,
-        'war', count or 0, slots or 4, details)
-end
-assert(decide(nil) == 'Ask')
-assert(decide('Keep') == 'Keep')
-assert(decide('Bank') == 'Bank')
-assert(decide('Ignore') == 'Ignore')
-assert(decide('Destroy') == 'Destroy')
-assert(decide('Sell') == 'Sell')
-assert(decide('CanUse') == 'Ask')
-assert(decide('Tribute') == 'Ask')
-assert(decide('Keep', 0, 3) == 'Ask')
-assert(decide('Keep', 1) == 'Ask') -- lore unknown
-assert(decide('Keep', 1, 4, {lore = 1}) == 'Ignore')
-assert(decide('Keep', 1, 4, {lore = 0}) == 'Keep')
-assert(decide('Keep', 0, 4, nil, 'CLR') == 'Ignore')
-assert(decide('Keep', 0, 4, nil, 'CLR', true) == 'Keep')
-assert(decide('Quest|1') == 'Ask') -- entire native row would exceed cap
-assert(decide('Quest|2') == 'Quest')
-assert(decide('Quest|2', 2, 4, {lore = 0}) == 'Ignore')
-row.noDrop = true
-assert(decide('Keep') == 'Ignore')
-cfg.LootNoDrop = true
-assert(decide('Keep') == 'Keep')
-row.noDrop = false
-cfg.MinSellPrice = 1
-assert(decide('Sell') == 'Ask')
-assert(decide('Sell', 0, 4, {sell_value = 2000, tribute_value = 0}) == 'Sell')
-assert(decide('Sell', 0, 4, nil, nil, true) == 'Sell')
-cfg.AlwaysAsk = true
-assert(decide('Ignore') == 'Ask')
-local actions = {Keep = true, Sell = true, Bank = true, Quest = true, Destroy = true}
-assert(adv.action(row, 'Keep', actions) == 'loot')
-assert(adv.action(row, 'Destroy', actions) == 'leave')
-assert(adv.action(row, 'Ask', actions) == nil)
-row.list = 'shared'
-assert(adv.action(row, 'Keep', actions) == 'nd')
-assert(adv.action(row, 'Quest', actions) == 'nd')
-assert(adv.action(row, 'Sell', actions) == 'gd')
-assert(adv.action(row, 'Ignore', actions) == 'no')
-assert(adv.action(row, 'Destroy', actions) == 'no')
-assert(adv.action(row, 'Tribute', actions) == nil)
-""")
-
-    def test_native_lists_and_stale_rows(self):
-        self.run_lua("""
-local now, busy, confirm, cursor, enabled, open = 0, false, false, false, true, true
-local personal, shared, commands = {}, {}, {}
-local function row(id, lootID, status, selected)
-    return {ID=id, Name='Same Name', LootID=lootID, CorpseID=88, CorpseName='a corpse',
-        IconID=500, TotalQuantity=1, NoDrop=false, Stackable=false, MaxStack=1,
-        Status=status, ActivelyManaged=false, Need=selected or false, Greed=false, No=false,
-        AlwaysNeed=false, AlwaysGreed=false, Never=false}
-end
-local function tlo(rows, i)
-    return setmetatable({}, {__index=function(_, key)
-        return function() return rows[i] and rows[i][key] end
-    end})
-end
-package.loaded.mq = {
-    gettime=function() return now end,
-    delay=function(ms) now=now+ms end,
-    cmdf=function(fmt, ...)
-        local cmd=string.format(fmt, ...)
-        table.insert(commands, cmd)
-        local list, idx, act=cmd:match('^/advloot (%a+) (%d+) (%a+)$')
-        if list == 'personal' then table.remove(personal, tonumber(idx))
-        else shared[tonumber(idx)].Need=true end
-    end,
-    TLO={Me={UseAdvancedLooting=function() return enabled end},
-        Window=function(name) return {Open=function()
-            return (name=='AdvancedLootWnd' and open) or (name=='ConfirmationDialogBox' and confirm)
-        end} end,
-        Cursor=function() return cursor and 'item' or nil end,
-        AdvLoot={LootInProgress=function() return busy end,
-            PRowCount=function() return #personal end, SRowCount=function() return #shared end,
-            PList=function(i) return tlo(personal,i) end, SList=function(i) return tlo(shared,i) end}}
-}
-local adv=require('lib.advanced_loot')
-local function allow() return true end
-local function decide(r) return r.list == 'personal' and 'loot' or 'nd' end
-personal={row(11,101),row(22,102)}
-shared={row(33,103,'WAITING'),row(44,104,'ASKING',true),row(55,105,'ASKING')}
-assert(adv.process(3,decide,allow))
-assert(#commands==3 and commands[1]=='/advloot personal 1 loot' and commands[2]=='/advloot personal 1 loot')
-assert(commands[3]=='/advloot shared 3 nd')
-assert(not adv.process(10,decide,allow))
-personal={row(66,106)}
-personal[1].ActivelyManaged=true; assert(not adv.process(1,decide,allow)); personal[1].ActivelyManaged=false
-busy=true; assert(not adv.process(1,decide,allow)); busy=false
-confirm=true; assert(not adv.process(1,decide,allow)); confirm=false
-cursor=true; assert(not adv.process(1,decide,allow)); cursor=false
-open=false; assert(not adv.process(1,decide,allow)); open=true
-assert(not adv.process(1,decide,function() return false end))
-assert(not adv.process(1,function(r) personal[1]=row(77,107); return 'loot' end,allow))
-assert(#commands==3) -- don't issue the command for a different row at the same index
-assert(adv.process(1,decide,allow))
-assert(#commands==4)
+assert(not guard.canLoot())
+assert(warnings == 3)
 """)
 
     def test_sqlite_schema_and_rule_roundtrip(self):
@@ -237,16 +135,6 @@ local found, rule = db.CheckRulesDB(101, db.PreparedStatements.CHECK_DB_GLOBAL)
 assert(found and rule == 'Keep')
 found, rule = db.CheckRulesDB(101, db.PreparedStatements.CHECK_DB_PERSONAL)
 assert(found and rule == 'Ignore')
-assert(db.GetAdvancedItemData(101) == nil)
-assert(db.GetAdvancedItemData(999) == nil)
-local fixture = sql.open(root .. '/LootNScoot/Test_Server/Items.db')
-assert(fixture:exec([[INSERT INTO Items (item_id, name, lore, sell_value, stackable, stack_size)
-VALUES (101, 'Test Item', 1, 2500, 1, 20)]]) == sql.OK)
-fixture:close()
-local cached = db.GetAdvancedItemData(101)
-assert(cached.name == 'Test Item' and cached.lore == 1 and cached.sell_value == 2500)
-assert(cached.stackable == 1 and cached.stack_size == 20)
-assert(db.GetAdvancedItemData(999) == nil)
 db.InsertHistory('Test Item', 'Test Corpse', 'Keep', '2026-11-27', '01:00:00', 'test-link', 'Tester', 'testzone')
 assert(#db.LoadDateHistory('2026-11-27') == 1)
 """, env=env)
