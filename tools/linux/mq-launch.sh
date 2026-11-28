@@ -67,6 +67,7 @@ done
 if [[ "$mq_dir" -ef "$repo/build/linux-x64/bin/release" ]]; then
     "$repo/tools/linux/link-autolua.sh" "$mq_dir/lua" || die "could not link the tracked AutoLua scripts"
     "$repo/tools/linux/link-mydps.sh" "$mq_dir/lua" || die "could not link the pinned MyDPS addon"
+    "$repo/tools/linux/link-lootnscoot.sh" "$mq_dir/lua" || die "could not link the tracked LootNScoot addon"
 fi
 (( ${#tags[@]} > 0 )) || die "TAGS is empty"
 [[ "$login_timeout" =~ ^(0|[1-9][0-9]*)$ ]] || die "LOGIN_TIMEOUT must be a nonnegative integer"

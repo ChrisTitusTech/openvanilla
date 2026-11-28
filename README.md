@@ -166,7 +166,7 @@ git submodule update --init --recursive -- plugins extras/mydps
 ```
 
 Build the loader, core libraries and built-in plugins, then build all 18
-additional plugins (the build also installs the pinned MyDPS Lua addon):
+additional plugins (the build also installs MyDPS and LootNScoot Lua addons):
 
 ```bash
 ./tools/linux/build.sh
@@ -513,6 +513,26 @@ Open the **Party** tab of DPS Report to see current or last battle DPS
 shared via Actors (enabled by default). `/mydps history on` opens the report
 if hidden; `/mydps exit` stops the addon. No DanNet announcement is needed.
 
+### Live corpse looting
+
+The build includes an adapted [LootNScoot](extras/lootnscoot/LIVE.md) Lua addon
+at `lua/lootnscoot`, with per-character and global item rules, inventory
+lookup, loot history, and selling/banking/tribute tools. SQLite is compiled
+into MQ2Lua; no LuaRocks package download is required.
+
+- Load MQ2Lua and MQ2Nav (`/plugin lua`, `/plugin nav`) and have a zone mesh.
+- Disable **Use Advanced Looting** in EverQuest's settings, including for the
+  group looter. This addon uses traditional corpse looting, not the native
+  Advanced Loot need/greed or shared-loot window.
+- `/lua run lootnscoot standalone` starts continuous looting on the selected
+  character; `/lns show` opens the interface and `/lns exit` stops it.
+- `/lua run lootnscoot once` runs a single loot pass; use `/lns importinv`
+  while the addon is running to populate the Live item database.
+
+It is not loaded automatically on login. No emulator item database is bundled;
+items are discovered from your Live inventory and corpses. See the addon guide
+for the limitations and in-game verification steps.
+
 ## 5. Keep the build and settings up to date
 
 When EverQuest patches, update the game through Steam and make sure the
@@ -543,7 +563,7 @@ Back up these directories before moving to a new checkout or machine:
   private AutoLogin profiles).
 - `build/linux-x64/bin/release/macros/`, `lua/`, and user-created files in
   `resources/` (including Nav meshes). AutoLua, its spellbook audit,
-  MyDPS and bundled MQ Lua helpers are source links; the build recreates
+  MyDPS, LootNScoot and bundled MQ Lua helpers are source links; the build recreates
   them, so do not replace them with copies from an old build. See [AutoLua](extras/automacros-gui/README.md).
 - `~/.config/openvanilla/` (launcher settings).
 - `~/.local/share/openvanilla/eq-instances/tag<N>/eqclient.ini` (per-client
