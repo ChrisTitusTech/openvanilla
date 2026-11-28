@@ -12,6 +12,7 @@ if not ok then
     return
 end
 local liveLoot        = require('lib.live_loot')
+local advancedLoot    = require('lib.advanced_loot')
 local Files           = require('mq.Utils')
 local success, Logger = pcall(require, 'lib.Logger')
 local actors          = require('modules.actor')
@@ -22,12 +23,6 @@ _Version              = 6
 local settings        = require('modules.settings')
 local ui              = require('modules.ui')
 -- local MasterLooter = require('MasterLooter')
-
--- check for Nav
-if not mq.TLO.Plugin("MQ2Nav").IsLoaded() then
-    print("\arWARNING!!\ax \ayMQ2Nav\ax is \arNOT\ax loaded. \ayPlease Load `/plugin Nav` and try again.")
-    mq.exit()
-end
 
 if not success then
     printf('\arERROR: Write.lua could not be loaded\n%s\ax', Logger)
@@ -1664,7 +1659,7 @@ function LNS.lookupLootRule(mq_item, itemID, tablename, item_link, skipWildcard)
 
     if not LNS.ALLITEMS[itemID] then
         LNS.ALLITEMS[itemID] = {
-            Name = (mq_item and mq_item.Name()) or (iData[itemID] and iData[itemID].item_name) or 'Unknown',
+            Name = (mq_item and mq_item.Name()) or (iData[itemID] and iData[itemID].item_name) or LNS.ItemNames[itemID] or 'Unknown',
         }
     end
 
@@ -1741,7 +1736,7 @@ function LNS.lookupLootRule(mq_item, itemID, tablename, item_link, skipWildcard)
         LNS[localTblName .. 'Rules'][itemID]   = rule
         LNS[localTblName .. 'Classes'][itemID] = classes
         LNS.ItemLinks[itemID]                  = lookupLink
-        LNS.ItemNames[itemID]                  = mq_item and mq_item.Name() or iData[itemID].item_name or 'Unknown'
+        LNS.ItemNames[itemID]                  = (mq_item and mq_item.Name()) or (iData[itemID] and iData[itemID].item_name) or LNS.ItemNames[itemID] or 'Unknown'
     end
     return rule, classes, lookupLink, which_table
 end
@@ -1926,7 +1921,12 @@ function LNS.addNewItem(corpseItem, itemRule, itemLink, corpseID, addDB)
         return
     end
     LNS.ItemNames[itemID] = itemName
-    if LNS.NewItems[itemID] ~= nil then return end
+    if LNS.NewItems[itemID] ~= nil then
+        if not LNS.NewItems[itemID].Partial then return end
+        for index, id in ipairs(settings.TempSettings.NewItemIDs) do
+            if id == itemID then table.remove(settings.TempSettings.NewItemIDs, index); break end
+        end
+    end
     local isNoDrop       = corpseItem.NoDrop() or corpseItem.NoTrade()
     LNS.TempItemClasses  = LNS.retrieveClassList(corpseItem)
     LNS.TempItemRaces    = LNS.retrieveRaceList(corpseItem)
@@ -2442,7 +2442,7 @@ end
 ---@return integer Count The number of items to keep if Quest Item
 ---@return boolean newRule True if Item does not exist in the Rules Tables
 ---@return boolean cantWear True if the item is not wearable by the character
-function LNS.getRule(item, fromFunction, index)
+function LNS.getRule(item, fromFunction, index, advancedRow)
     if item == nil or not item() then return 'NULL', 0, false, true end
     local itemID = item.ID() or 0
     if itemID == 0 then return 'NULL', 0, false, true end
@@ -2454,7 +2454,8 @@ function LNS.getRule(item, fromFunction, index)
     local isAug        = item.Type() == 'Augmentation'
     local tributeValue = item.Tribute() or 0
 
-    local countHave    = mq.TLO.FindItemCount(item.Name())() + mq.TLO.FindItemBankCount(item.Name())()
+    local countKey     = advancedRow and itemID or item.Name()
+    local countHave    = (mq.TLO.FindItemCount(countKey)() or 0) + (mq.TLO.FindItemBankCount(countKey)() or 0)
     local itemName     = item.Name()
     local newRule      = false
     local alwaysAsk    = true
@@ -2466,9 +2467,9 @@ function LNS.getRule(item, fromFunction, index)
     local dbgTbl       = {}
     local freeStack    = item.FreeStack()
     local isLore       = item.Lore()
-    local isNoDrop     = item.NoDrop() or item.NoTrade()
+    local isNoDrop     = (advancedRow and advancedRow.noDrop) or item.NoDrop() or item.NoTrade()
     local lootLore     = true -- i don't have item and its lore so i can loot it
-    local cID          = mq.TLO.Corpse.ID() or 0
+    local cID          = advancedRow and advancedRow.corpseID or mq.TLO.Corpse.ID() or 0
 
     -- check imported items missing ID's if there is a matching name and only 1 or less items in the db update the rule with the items ID.
     if LNS.GlobalMissingNames[itemName] then
@@ -2535,7 +2536,7 @@ function LNS.getRule(item, fromFunction, index)
         end
         Logger.Info(LNS.guiLoot.console, "\ax\agSetting NEW RULE\ax Item: (\at%s\ax) Rule: (\ag%s\ax)",
             itemName, lootRule)
-        LNS.addNewItem(item, lootRule, itemLink, mq.TLO.Corpse.ID() or 0, addToDB)
+        LNS.addNewItem(item, lootRule, itemLink, cID, addToDB)
     end
 
     lootDecision = lootRule
@@ -2553,7 +2554,7 @@ function LNS.getRule(item, fromFunction, index)
         }
         Logger.Debug(LNS.guiLoot.console, dbgTbl)
 
-        LNS.addNewItem(item, lootRule, itemLink, mq.TLO.Corpse.ID() or 0, false)
+        LNS.addNewItem(item, lootRule, itemLink, cID, false)
         if settings.Settings.MasterLooting and ruletype ~= 'Personal' then
             actors.Send({
                 who = settings.MyName,
@@ -3273,14 +3274,118 @@ function LNS.lootCorpse(corpseID)
     return didLootMob
 end
 
+-- Rows without full MQItem details can still be assigned an ID-based rule.
+-- Do not insert incomplete data into Items.db or advertise fabricated stats.
+function LNS.addAdvancedNewItem(row, details, rule, classes)
+    if LNS.NewItems[row.id] then return end
+    settings.TempSettings.NewItemIDs = settings.TempSettings.NewItemIDs or {}
+    LNS.NewItems[row.id] = {
+        Name = row.name, ItemID = row.id, Rule = rule or 'Ask', Partial = true,
+        Link = (details and details.link) or LNS.ItemLinks[row.id] or 'NULL',
+        NoDrop = row.noDrop, Icon = row.icon, Stackable = row.stackable,
+        MaxStacks = row.stackable and row.maxStack or 0, CorpseID = row.corpseID,
+        Classes = classes or 'All', SellPrice = details and details.sell_value and LNS.valueToCoins(details.sell_value) or nil,
+        Tribute = details and details.tribute_value,
+    }
+    if details then
+        local item = LNS.NewItems[row.id]
+        if details.lore ~= nil then item.Lore = details.lore == 1 end
+        if details.augment ~= nil then item.Aug = details.augment == 1 end
+        if details.tradeskill ~= nil then item.Tradeskill = details.tradeskill == 1 end
+    end
+    table.insert(settings.TempSettings.NewItemIDs, row.id)
+    LNS.NewItemsCount = #settings.TempSettings.NewItemIDs
+    if settings.Settings.AutoShowNewItem then LNS.showNewItem = true end
+end
+
+-- Advanced Loot uses EQ's personal list and shared rolls, not corpse navigation.
+function LNS.lootAdvanced(limit)
+    -- Once mode starts with Terminate=true (there is no main loop).
+    local function canProcess()
+        return (LNS.Mode == 'once' or not LNS.Terminate) and not LNS.PauseLooting
+            and not LNS.SafeZones[LNS.Zone] and settings.Settings.DoLoot
+            and not settings.Settings.MasterLooting
+            and (settings.Settings.CombatLooting or not LNS.InCombat())
+            and not (mq.TLO.Me.Invis(1)() or mq.TLO.Me.Invis(2)() or mq.TLO.Me.Invis(3)())
+    end
+    if settings.Settings.MasterLooting then
+        if not LNS.AdvancedMasterWarned then
+            Logger.Warn(LNS.guiLoot.console, 'Advanced Loot: disable LNS MasterLooting; use the native group loot controls.')
+            LNS.AdvancedMasterWarned = true
+        end
+        return false
+    end
+    LNS.AdvancedMasterWarned = false
+    if not canProcess() then return false end
+    LNS.IsLooting = true
+    return advancedLoot.process(limit or 50, function(row)
+        LNS.ItemNames[row.id] = row.name
+        LNS.ItemIcons[row.id] = row.icon
+        local item = advancedLoot.realItem(row)
+        if not item or item.Name() ~= row.name or row.noDrop ~= (item.NoDrop() or item.NoTrade()) then
+            local rule, classes, personal = LNS.PersonalItemsRules[row.id], LNS.PersonalItemsClasses[row.id], true
+            if not rule then
+                rule, classes, personal = LNS.GlobalItemsRules[row.id], LNS.GlobalItemsClasses[row.id], false
+            end
+            if not rule then
+                rule = LNS.CheckWildCards(row.name)
+                if rule == '' or (row.noDrop and not settings.Settings.LootNoDropNew
+                    and rule ~= 'Ignore' and rule ~= 'Destroy') then rule = nil end
+            end
+            if rule == 'NULL' then rule = nil end
+            local details = db.GetAdvancedItemData(row.id)
+            if details and details.name ~= row.name then details = nil end
+            local count = (mq.TLO.FindItemCount(row.id)() or 0) + (mq.TLO.FindItemBankCount(row.id)() or 0)
+            local decision = advancedLoot.nativeDecision(row, rule, classes, personal, settings.Settings,
+                LNS.MyClass, count, mq.TLO.Me.FreeInventory() or 0, details)
+            if decision == 'Ask' and (not rule or rule == 'Ask' or settings.Settings.AlwaysAsk) then
+                LNS.addAdvancedNewItem(row, details, rule, classes)
+            end
+            return advancedLoot.action(row, decision, shouldLootActions)
+        end
+        local decision, qKeep = LNS.getRule(item, 'loot', row.index, row)
+        if decision == 'Ask' and (not LNS.NewItems[row.id] or LNS.NewItems[row.id].Partial) then
+            LNS.addNewItem(item, 'Ask', item.ItemLink('CLICKABLE')() or 'NULL', row.corpseID, false)
+        end
+        LNS.addToItemDB(item)
+        if decision == 'Quest' then
+            local count = (mq.TLO.FindItemCount(row.id)() or 0) + (mq.TLO.FindItemBankCount(row.id)() or 0)
+            -- The native personal loot button takes the whole stack.
+            if count + row.quantity > qKeep then return end
+        end
+        if shouldLootActions[decision] and decision ~= 'Destroy' then
+            local freeStack = item.Stackable() and (item.FreeStack() or 0) or 0
+            local slots = math.max(0, (mq.TLO.Me.FreeInventory() or 0) - settings.Settings.SaveBagSlots)
+            local stackSize = item.Stackable() and math.max(1, item.StackSize() or 1) or 1
+            if freeStack + slots * stackSize < row.quantity then return end
+        end
+        return advancedLoot.action(row, decision, shouldLootActions)
+    end, canProcess)
+end
+
 function LNS.lootMobs(limit)
     local didLoot = false
     settings.TempSettings.LastCheck = os.clock()
 
-    if not liveLoot.canLoot() then
+    local mode = liveLoot.mode()
+    if mode == 'advanced' then
+        local result = LNS.lootAdvanced(limit)
+        actors.FinishedLooting()
+        return result
+    end
+    if mode ~= 'corpse' then
         actors.FinishedLooting()
         return false
     end
+    if not mq.TLO.Plugin('MQ2Nav').IsLoaded() then
+        if not LNS.NavMissingWarned then
+            Logger.Warn(LNS.guiLoot.console, 'Traditional looting requires MQ2Nav. Load /plugin nav and a zone mesh.')
+            LNS.NavMissingWarned = true
+        end
+        actors.FinishedLooting()
+        return false
+    end
+    LNS.NavMissingWarned = false
 
     if LNS.PauseLooting or LNS.SafeZones[LNS.Zone] then
         actors.FinishedLooting()
@@ -4195,6 +4300,7 @@ function LNS.MainLoop()
             settings.TempSettings.LastZone = LNS.Zone
             settings.TempSettings.LastInstance = LNS.Instance
             LNS.MasterLootList = nil
+            advancedLoot.reset()
             settings.TempSettings.SafeZoneWarned = false
         end
 

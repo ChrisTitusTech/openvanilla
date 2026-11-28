@@ -1127,7 +1127,9 @@ function LNS_UI.drawNewItemsTable()
                     ImGui.TableNextRow()
                     ImGui.TableNextColumn()
                     LNS_UI.drawIcon(item.Icon, 20)
-                    if ImGui.IsItemHovered() then
+                    if ImGui.IsItemHovered() and item.Partial then
+                        ImGui.SetTooltip('Advanced Loot row: inspect the item in EverQuest for full details.')
+                    elseif ImGui.IsItemHovered() then
                         ImGui.BeginTooltip()
                         LNS_UI.Draw_item_tooltip(itemID)
                         ImGui.Spacing()
@@ -1143,6 +1145,7 @@ function LNS_UI.drawNewItemsTable()
                     end
                     ImGui.TableNextColumn()
                     ImGui.Text(item.Name or "Unknown")
+                    if item.Partial then ImGui.TextDisabled('Advanced Loot - limited data') end
                     ImGui.TableNextColumn()
                     ImGui.Text('%s', item.CorpseID)
                     ImGui.EndTable()
@@ -1159,11 +1162,13 @@ function LNS_UI.drawNewItemsTable()
                     ImGui.TableNextRow()
                     -- Sell Price
                     ImGui.TableNextColumn()
-                    if item.SellPrice ~= '0 pp 0 gp 0 sp 0 cp' then
+                    if item.Partial and item.SellPrice == nil then
+                        ImGui.Text('Unknown')
+                    elseif item.SellPrice ~= '0 pp 0 gp 0 sp 0 cp' then
                         ImGui.Text(item.SellPrice or "0")
                     end
                     ImGui.TableNextColumn()
-                    ImGui.Text('%s', item.Tribute or '0')
+                    ImGui.Text('%s', item.Tribute or (item.Partial and 'Unknown' or '0'))
                     ImGui.TableNextColumn()
                     ImGui.Text("%s", item.MaxStacks > 0 and item.MaxStacks or "No")
                     ImGui.EndTable()
@@ -1215,11 +1220,11 @@ function LNS_UI.drawNewItemsTable()
                     ImGui.TableNextColumn()
                     LNS_UI.drawYesNo(item.NoDrop)
                     ImGui.TableNextColumn()
-                    LNS_UI.drawYesNo(item.Lore)
+                    if item.Partial and item.Lore == nil then ImGui.Text('?') else LNS_UI.drawYesNo(item.Lore) end
                     ImGui.TableNextColumn()
-                    LNS_UI.drawYesNo(item.Aug)
+                    if item.Partial and item.Aug == nil then ImGui.Text('?') else LNS_UI.drawYesNo(item.Aug) end
                     ImGui.TableNextColumn()
-                    LNS_UI.drawYesNo(item.Tradeskill)
+                    if item.Partial and item.Tradeskill == nil then ImGui.Text('?') else LNS_UI.drawYesNo(item.Tradeskill) end
                     ImGui.EndTable()
                 end
                 -- ImGui.Unindent(2)

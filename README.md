@@ -520,10 +520,12 @@ at `lua/lootnscoot`, with per-character and global item rules, inventory
 lookup, loot history, and selling/banking/tribute tools. SQLite is compiled
 into MQ2Lua; no LuaRocks package download is required.
 
-- Load MQ2Lua and MQ2Nav (`/plugin lua`, `/plugin nav`) and have a zone mesh.
-- Disable **Use Advanced Looting** in EverQuest's settings, including for the
-  group looter. This addon uses traditional corpse looting, not the native
-  Advanced Loot need/greed or shared-loot window.
+- Load MQ2Lua (`/plugin lua`); traditional corpse looting also requires
+  MQ2Nav (`/plugin nav`) and a zone mesh.
+- Leave **Use Advanced Looting** enabled to use the native personal and shared
+  loot lists. LootNScoot also supports traditional corpse looting when the
+  setting is off. Unknown item metadata and loot assignments that require
+  native master-looter control are left for manual resolution.
 - `/lua run lootnscoot standalone` starts continuous looting on the selected
   character; `/lns show` opens the interface and `/lns exit` stops it.
 - `/lua run lootnscoot once` runs a single loot pass; use `/lns importinv`

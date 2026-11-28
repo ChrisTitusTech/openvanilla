@@ -573,6 +573,17 @@ function LNS_DB.ResolveItemIDs(namesTable)
     return resolved
 end
 
+-- Read cached Live item details without replacing the GUI's current search.
+function LNS_DB.GetAdvancedItemData(itemID)
+    if not items_db then return nil end
+    local stmt = LNS_DB.PreparedStatements.GET_ITEM_FROM_DB
+    stmt:bind_values(itemID)
+    local row
+    if stmt:step() == SQLite3.ROW then row = stmt:get_named_values() end
+    stmt:reset()
+    return row
+end
+
 function LNS_DB.FindItemInDB(query, param, maxResults)
     local counter = 0
     local retTable = {}
