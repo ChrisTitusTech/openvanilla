@@ -379,6 +379,11 @@ local function canTag(id,method)
     return dist and dist>=minPullDistance and dist<=method.range
         and yes(spawn(id)..'.LineOfSight')
 end
+-- Visibility takes precedence even before the NPC is in AA range.
+local function pullPriority(id,method)
+    if canTag(id,method) then return 2 end
+    return yes(spawn(id)..'.LineOfSight') and 1 or 0
+end
 local function candidateReason(r,s,id)
     if not id or id<=0 then return 'missing spawn' end
     local e=spawn(id)
@@ -464,7 +469,7 @@ end
 local function selectTarget(r,s,method)
     local ids,radius=scanIds(r,s)
     local t=now();local rejected={};local samples={}
-    local best,bestPath,bestDirect
+    local best,bestPath,bestPriority
     s.lostPulls=s.lostPulls or {}
     for id,entry in pairs(s.lostPulls) do if t>=entry.expires then s.lostPulls[id]=nil end end
     for _,id in ipairs(ids) do
@@ -488,12 +493,12 @@ local function selectTarget(r,s,method)
             reason='blocked line of sight'
         end
         if not reason then
-            -- Prefer a tag from here over walking into range, but retain
-            -- reachable-path checks and shortest-path ranking within each tier.
-            local direct=canTag(id,method) and true or false
-            if not best or (direct and not bestDirect) or (direct==bestDirect and
+            -- Ready tags first, then visible approaches, then blocked routes.
+            -- Compare path lengths only within the same visibility tier.
+            local priority=pullPriority(id,method)
+            if not best or priority>bestPriority or (priority==bestPriority and
                 (path<bestPath or (path==bestPath and id<best))) then
-                best,bestPath,bestDirect=id,path,direct
+                best,bestPath,bestPriority=id,path,priority
             end
         else
             rejected[reason]=(rejected[reason] or 0)+1
@@ -509,8 +514,8 @@ local function selectTarget(r,s,method)
             return nil
         end
         s.scanSummary=string.format('Found %d NPCs; selected ID %d (path %.0f%s)',#ids,best,bestPath,
-            bestDirect and ', tag in range and LOS' or '')
-        return best,bestPath,bestDirect
+            bestPriority==2 and ', tag in range and LOS' or (bestPriority==1 and ', visible approach' or ', blocked approach'))
+        return best,bestPath,bestPriority
     end
     local counts={}
     for reason,n in pairs(rejected) do counts[#counts+1]=reason..'='..n end
@@ -1531,8 +1536,9 @@ function M.classmainloop(r)
         end
         if not taggable and t>=(s.nextRescan or 0) then
             s.nextRescan=t+1000
-            local id,path,direct=selectTarget(r,s,method)
-            if id and id~=s.pullId and direct then
+            local id,path,priority=selectTarget(r,s,method)
+            local currentPriority=pullPriority(s.pullId,method)
+            if id and id~=s.pullId and priority>currentPriority then
                 stopNav(r,s);setPullTarget(r,s,id,path);return
             end
         end

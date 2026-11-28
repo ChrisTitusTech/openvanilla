@@ -551,6 +551,26 @@ return function(setup,mock,eq)
     eq(r.monk.pullId,104,'choose visible NPC instead of blocked shorter route')
     assert(commandsSince(before,'/alt act 12345'),'hit visible alternative')
 
+    -- Both NPCs are beyond AA range. A slightly farther visible NPC
+    -- must beat the shorter route around a hill, in either scan order.
+    for _,ids in ipairs({{103,104},{104,103}}) do
+        freshPull();mob(103,'a blocked hill target',450,200,5,false)
+        mob(104,'a visible farther target',475,200,5,true);scannable=ids
+        value('Navigation.PathLength[id 103]',350)
+        value('Navigation.PathLength[id 104]',425)
+        before=#mock.commands;tick(r,2000);tick(r)
+        eq(r.monk.pullId,104,'visible beyond-range NPC beats shorter blocked route')
+        assert(commandsSince(before,'/nav id 104 distance=300 lineofsight=off'),'approach visible farther NPC')
+        assert(not commandsSince(before,'/nav id 103 distance=300 lineofsight=off'),'never start hill detour')
+    end
+    freshPull();mob(103,'a blocked hill target',450,200,5,false)
+    tick(r,2000);tick(r);value('Navigation.Active','TRUE')
+    mob(104,'a visible farther target',475,200,5,true);scannable={103,104}
+    before=#mock.commands;tick(r,1100)
+    eq(r.monk.pullId,104,'abandon blocked route for visible NPC still beyond AA range')
+    assert(commandsSince(before,'/nav stop'),'stop hill detour before switching')
+    assert(not commandsSince(before,'/alt act 12345'),'do not fire until visible alternative is in range')
+
     freshPull();mob(103,'a goblin scout',450,200,5,false)
     before=#mock.commands;tick(r,2000);tick(r)
     assert(commandsSince(before,'/nav id 103 distance=300 lineofsight=off'),'LOS cannot override nav stopping distance')

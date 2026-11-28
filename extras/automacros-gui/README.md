@@ -521,10 +521,13 @@ partial NPC HP does not disqualify a living pull candidate. Valid targets
 must have an MQ2Nav path within the recommended maximum path distance of
 1000 units; this is no longer a user-adjustable setting.
 NPCs already within the ready pull ability's range and line of sight
-are preferred; actual path length ranks candidates within each tier.
+are preferred, followed by visible NPCs beyond ability range, then blocked
+approaches. Actual path length ranks candidates only within each tier, so
+a slightly farther visible mob wins over a shorter route around terrain.
 The GUI and log report candidate counts and rejection reasons. While
 navigating out, the monk rescans for a direct tag once per second and
-switches to a visible alternative. Targets inside 200 units or with blocked
+switches to a visible alternative even when it still requires approaching
+into AA range. Targets inside 200 units or with blocked
 line of sight within AA range are skipped. If LOS becomes blocked during
 an approach, the monk stops, temporarily rejects the target, and returns
 to camp before choosing another mob.
