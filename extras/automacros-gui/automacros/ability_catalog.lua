@@ -149,12 +149,12 @@ local function idle()
         not yes('Me.Stunned') and not yes('Me.Hovering') and not yes('Me.Zoning') and
         read('Me.State')~='FEIGN' and num('Me.Casting.ID')==0
 end
--- Publish the resolved *learned* sustained defense. DanNet observers can
+-- Publish the resolved *learned* sustained defense. Actors observers can
 -- query one exact rank rather than repeatedly expanding every RankName
 -- (which scans the client's AA and spell tables).
 function M.warDefenseName(r)
     local name=r:get({},'meleemit')
-    -- The outer DanNet query independently verifies CombatAbility[name].
+    -- The outer Actors query independently verifies CombatAbility[name].
     -- Keep the TLO callback pure; do not recurse into macro expansion.
     return present(name) and name or 'NULL'
 end

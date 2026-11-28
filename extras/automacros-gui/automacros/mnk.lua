@@ -311,7 +311,7 @@ end
 local function tankHoldingCamp(r,s,hostile,assist,tank)
     if not tank or not s.camp then return false end
     if npc(assist) and combatTargetInCamp(r,s,assist) then return true end
-    -- Recover even during a DanNet interruption when a local extended
+    -- Recover even during a Actors interruption when a local extended
     -- target is visibly fighting the living tank at the camp.
     for _,id in ipairs(hostile) do
         if npc(id) and combatTargetInCamp(r,s,id) and

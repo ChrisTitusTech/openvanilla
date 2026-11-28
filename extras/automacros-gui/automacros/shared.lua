@@ -1,3 +1,4 @@
+local Bus=require('automacros.transport')
 -- Generated from auto_subs.inc; original class selections retained.
 -- Native Lua functions, branches and loops with a shared MQ TLO adapter.
 local Camp=require('automacros.camp')
@@ -31,7 +32,7 @@ function M.bind_campcoords(r,...) return Camp.request(r,...) end
 function M.bind_campstatus(r) Camp.status(r) end
 function M.bind_groupcamphere(r) Camp.groupHere(r) end
 function M.bind_groupcampoff(r)
-    r:dispatch('campoff');r:command({},'/dggexecute /autolua campoff')
+    r:dispatch('campoff');Bus.broadcast(r,'campoff',{})
 end
 function M.bind_travelon(r,leader) return Travel.on(r,leader) end
 function M.bind_traveloff(r) Travel.off(r) end
@@ -97,9 +98,6 @@ function M.varsetup(r, ...)
     if r:condition(s, [=[${Me.Class.ShortName.Equal[BRD]} && ${Plugin[MQ2Twist].IsLoaded}]=]) then
         r:command(s, [=[/echo Auto-BRD controls its own songs. Stop/unload MQ2Twist before starting this macro.]=])
         r:command(s, [=[/endmacro]=])
-    end
-    if r:condition(s, [=[${Plugin[MQ2DanNet].IsLoaded}]=]) then
-        r:command(s, [=[/djoin automacros]=])
     end
     do return nil end
     -- ------------------------KissAssist Alias 9.2.4 Updates-----------------------
@@ -403,27 +401,13 @@ function M.bagmodrods(r, ...)
     end
     do return nil end
     -- ----------------------------------------------------------------------------
-    -- SUB: Local and optional DanNet notifications
+    -- SUB: Local and group Actors notifications
     -- ----------------------------------------------------------------------------
 end
 
 function M.autonotify(r, ...)
     local s = r:frame({{[=[message]=], [=[string]=]}}, ...)
-    -- DanNet echoes locally too. Check group membership first because
-    -- /dgtell with an unknown group falls back to all peers.
-    r:declare(s, [=[groupIndex int local 0]=])
-    if r:condition(s, [=[${Plugin[MQ2DanNet].IsLoaded}]=]) then
-        if r:condition(s, [=[${DanNet.JoinedCount}>0 && ${DanNet.PeerCount}>0]=]) then
-            for _i3 = r:number(s, [=[1]=]), r:number(s, [=[${DanNet.JoinedCount}]=]) do
-                r:set(s, [=[groupIndex]=], _i3)
-                if r:condition(s, [=[${DanNet.Joined[${groupIndex}].Equal[automacros]}]=]) then
-                    r:command(s, [=[/dgtell automacros ${message}]=])
-                    do return nil end
-                end
-            end
-        end
-    end
-    r:command(s, [=[/echo ${message}]=])
+    Bus.notice(r,r:get(s,'message'))
     do return nil end
 end
 

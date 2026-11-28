@@ -2,7 +2,7 @@
 -- Run from the Lua directory: luajit automacros/tests/test.lua
 package.path='./?.lua;./?/init.lua;'..package.path
 
-local mock={time=100000, commands={}, ini={}, events={}, binds={}, responses={}, stamps={}, class='CLR', character='Tums', values={}}
+local mock={time=100000, commands={}, ini={}, events={}, binds={}, responses={}, actorSends={}, actorSnapshots={}, class='CLR', character='Tums', values={}}
 local function n(v)
     if v=='TRUE' then return 1 end
     if v=='FALSE' or v=='NULL' then return 0 end
@@ -94,7 +94,7 @@ local function data(e)
     if e=='Target.Name' then return 'Zeakus' end
     if e=='Target.Type' then return 'PC' end
     if e=='Stick.Status' then return 'OFF' end
-    if e=='DanNet.JoinedCount' or e=='DanNet.PeerCount' then return '0' end
+    if e=='EverQuest.Server' then return 'erollisi' end
     if e:match('^Group.Member%[.*%]%.PctHPs$') then return '100' end
     if e:match('^Group.Member%[.*%]%.ID$') then return '123' end
     if e:match('^Group.Member%[.*%]%.Distance$') then return '200' end
@@ -113,18 +113,36 @@ local fake={configDir='/nonexistent/config',gettime=function() return mock.time 
         mock.commands[#mock.commands+1]=s
         local sec,key,val=s:match('^/ini "[^"]+" "([^"]+)" "([^"]+)" "(.*)"$')
         if sec then mock.ini[sec..'/'..key]=val end
-        local query=s:match('^/dquery %S+ %-q "(.-)" %-t ')
-        if query then mock.stamps[query]=mock.responses[query]~=nil and ((mock.stamps[query] or 0)+1) or 0 end
     end,doevents=function() end,flushevents=function() end,
     event=function(name,pattern,f) mock.events[name]={pattern=pattern,cb=f};return true end,
     bind=function(name,f) mock.binds[name]=f;return true end,
     exit=function() error('Mock exit') end,
-    TLO={DanNet=function(peer)
-        return {
-            QReceived=function(query) return function() return mock.stamps[query] or 0 end end,
-            Q=function(query) return function() return mock.responses[query] end end
-        }
-    end}}
+    TLO={}}
+-- Mock the public Actor API, preserving addressed messages, sender identity,
+-- callback routing and the payload table. Actual local handlers are exercised
+-- independently below; remote replies here model the game data fixtures.
+package.loaded.actors={register=function(_,handler)
+    local actor={handler=handler}
+    function actor:send(address,p,callback)
+        mock.actorSends[#mock.actorSends+1]={address=address,payload=p}
+        if not callback then return end
+        local reply
+        if p.kind=='buff' then
+            local v=mock.responses['Me.BuffDuration['..p.spell..'].Raw']
+            if v~=nil then reply={kind='buff',spell=p.spell,value=v} end
+        elseif p.kind=='ping' then reply={kind='ping',character=address.character}
+        elseif p.kind=='control' then reply={kind='ack',op=p.op}
+        elseif p.kind=='snapshot' then
+            local v=mock.actorSnapshots[address.character:lower()..'|'..p.query]
+            if v and v.connected and v.fields then reply={kind='snapshot',query=p.query,fields=v.fields} end
+        end
+        if reply then
+            reply.version=1;callback(0,{sender={character=address.character,server=address.server},content=reply})
+        else callback(-3,{}) end
+    end
+    function actor:unregister() self.closed=true end
+    return actor
+end}
 package.loaded.mq=fake
 local R=require('automacros.runtime')
 local shared=require('automacros.shared')
@@ -305,11 +323,12 @@ mock.values['Me.SpellReady[Promised Rehabilitation Rk. II]']='TRUE'
 local attempts=0
 local result='CAST_SUCCESS'
 r.funcs.spellqueue=function() attempts=attempts+1;return result end
+mock.values['Group.Members']='1';mock.values['Group.Member[1].Name']='Zeakus'
 mock.responses[q]='8500'
 r:call('promisedheal')
 eq(attempts,0,'active buff not recast')
 eq(r:get(s,'PromisedTimer'),105,'duration-based deferral')
-assert(r.messages[#r.messages]:find('source=DanNet',1,true))
+assert(r.messages[#r.messages]:find('source=Actors',1,true))
 mock.time=mock.time+11000
 mock.responses[q]='NULL'
 r:call('promisedheal')
@@ -323,7 +342,7 @@ r:call('promisedheal')
 eq(attempts,2,'offline fallback cast')
 eq(r:get(s,'PromisedTimer'),50,'failure cooldown')
 assert(r.messages[#r.messages]:find('source=cache',1,true))
-print('PASS DanNet active/absent/unavailable, success and failure cooldowns, timer and variable semantics')
+print('PASS Actors active/absent/unavailable, success and failure cooldowns, timer and variable semantics')
 
 for _,cmd in ipairs(mock.commands) do
     assert(not cmd:match('^/alias') and not cmd:match('^/noparse%s+/alias') and not cmd:match('^/squelch%s+/alias'),cmd)
@@ -339,15 +358,6 @@ fake.TLO.Me={
 }
 fake.TLO.Macro={Name=function() return 'auto_CLR.mac' end}
 fake.TLO.Plugin=function() return {IsLoaded=function() return true end} end
-fake.TLO.DanNet=setmetatable({
-    Name=function() return 'erollisi_tums' end,
-    PeerCount=function() return 4 end,
-},{__call=function(_,peer)
-    return {
-        QReceived=function(query) return function() return mock.stamps[query] or 0 end end,
-        Q=function(query) return function() return mock.responses[query] end end,
-    }
-end})
 local entry=assert(loadfile('automacros/init.lua'))
 local count=#mock.commands
 mock.class='MNK'
@@ -356,10 +366,11 @@ eq(#mock.commands,count,'unsupported class has no game commands')
 mock.class='CLR'
 entry()
 eq(#mock.commands,count,'existing macro guard')
-mock.responses['Me.CleanName']='Tums'
+local sends=#mock.actorSends
 entry('probe')
-eq(#mock.commands,count+1,'probe issues only one read-only query')
-assert(mock.commands[#mock.commands]:match('^/dquery'))
+eq(#mock.commands,count,'probe issues no game commands')
+eq(#mock.actorSends,sends+1,'probe issues one actor ping')
+eq(mock.actorSends[#mock.actorSends].payload.kind,'ping','read-only probe')
 print('PASS class dispatch, active macro guard and read-only probe')
 
 -- Main-tank role policy: role overrides current target, fallback is class and level aware.
@@ -832,38 +843,27 @@ mock.values['Me.GemTimer[Spiritual Remedy Rk. II].Raw']='3000'
 eq(Tank.monitorWait(policy,true),false,'no quick heal available means no preempt')
 print('PASS group-heal protection and no-available-heal guard')
 
--- Persistent read-only observer fixtures. Each publication has an independent
--- receive stamp and a changing wall-clock heartbeat, like the DanNet plugin.
+-- Fresh snapshot fixtures model typed Actor replies and dropped peers.
 local Obs=require('automacros.observer')
-local observations={}
+local Bus=require('automacros.transport')
 local function record(peer,query)
     local key=peer:lower()..'|'..query
-    observations[key]=observations[key] or {set=false,stamp=0,value=nil,connected=true}
-    return observations[key]
+    mock.actorSnapshots[key]=mock.actorSnapshots[key] or {connected=true}
+    return mock.actorSnapshots[key]
 end
 local function publish(peer,query,value)
-    local o=record(peer,query);o.set=true;o.stamp=o.stamp+1;o.value=value;o.connected=true
+    local o=record(peer,query);o.fields={};o.connected=true
+    for field in (value..'|'):gmatch('(.-)|') do o.fields[#o.fields+1]=field end
+    mock.time=mock.time+500
 end
-fake.TLO.DanNet=setmetatable({
-    Name=function() return 'erollisi_tums' end,
-    PeerCount=function() return 4 end,
-},{__call=function(_,peer)
-    return {
-        QReceived=function(query) return function() return mock.stamps[query] or 0 end end,
-        Q=function(query) return function() return mock.responses[query] end end,
-        OSet=function(query) return function() local o=record(peer,query);if o.connected then return o.set end end end,
-        OReceived=function(query) return function() local o=record(peer,query);if o.connected then return o.stamp end end end,
-        O=function(query) return function() local o=record(peer,query);if o.connected then return o.value end end end,
-    }
-end})
 local epoch=1795672000000
 mock.values['Time.MillisecondsSinceEpoch']=tostring(epoch)
 local testObs=R.new(shared,require('automacros.clr'),'Tums')
 testObs.log=function() end
+Bus.start(testObs)
+mock.values['Group.Members']=2;mock.values['Group.Member[1].Name']='Zeakus';mock.values['Group.Member[2].Name']='Dantea'
 Obs.ensure(testObs,'tankHP','Zeakus',Obs.hpQuery,123)
-local observeCmd=mock.commands[#mock.commands]
-assert(observeCmd:match('^/dobserve Zeakus '),observeCmd)
-assert(observeCmd:find('$\\{Me.PctHPs}',1,true),'remote nested expression must remain escaped')
+eq(mock.actorSends[#mock.actorSends].payload.query,Obs.hpQuery,'fixed typed query over Actors')
 eq(Obs.read(testObs,'tankHP'),nil,'before first response')
 publish('Zeakus',Obs.hpQuery,'autolua-hp|123|42|'..epoch)
 local payload=Obs.read(testObs,'tankHP')
@@ -876,6 +876,7 @@ eq(Obs.read(testObs,'tankHP'),nil,'wrong character identity discarded')
 publish('Zeakus',Obs.hpQuery,'autolua-hp|123|42|'..(epoch+3000))
 eq(tonumber(Obs.read(testObs,'tankHP')[3]),42,'unchanged HP with fresh heartbeat')
 record('Zeakus',Obs.hpQuery).connected=false
+mock.time=mock.time+500
 eq(Obs.read(testObs,'tankHP'),nil,'disconnected peer immediately falls back')
 record('Zeakus',Obs.hpQuery).connected=true
 Obs.ensure(testObs,'namedWarDefense','Zeakus',Obs.warDefenseQuery,123)
@@ -887,8 +888,6 @@ Obs.drop(testObs,'namedWarDefense')
 -- Travel uses simultaneous subscriptions of the same query on all peers.
 -- Their XTarget and invisibility snapshots must not evict one another.
 do
-    local prior=mock.values['DanNet.Peers']
-    mock.values['DanNet.Peers']='Zeakus|Dantea'
     publish('Zeakus',Obs.travelQuery,'autolua-travel|123|815|0|TRUE|'..(epoch+3000))
     publish('Dantea',Obs.travelQuery,'autolua-travel|111|815|0|FALSE|'..(epoch+3000))
     local before=#mock.commands
@@ -906,7 +905,6 @@ do
     publish('Zeakus',Obs.questQuery,'autolua-quests|WrongCharacter|501:2:2:3|'..(epoch+3000))
     eq(Obs.read(testObs,'quest:zeakus'),nil,'reject mismatched quest character identity')
     Obs.drop(testObs,'quest:zeakus')
-    mock.values['DanNet.Peers']=prior
 end
 -- A fresh tank focus is separate from its actual temporary taunt target.
 do
@@ -927,8 +925,8 @@ do
     Obs.drop(testObs,'killTarget');mock.values=saved
 end
 Obs.drop(testObs,'tankHP')
-assert(mock.commands[#mock.commands]:match(' %-drop$'))
-print('PASS DanNet heartbeat, escaped peer query, stale/wrong-ID/disconnect handling, scoped cleanup')
+eq(testObs.observations.tankHP,nil,'drop removes local observation')
+print('PASS Actors snapshots, stale/wrong-ID/disconnect handling, scoped cleanup')
 
 -- Direct tank HP is conservative and drives an earlier heal when the local
 -- spawn cache is lagging, but a stale reading cannot force a heal.
@@ -943,7 +941,7 @@ publish('Zeakus',Obs.hpQuery,'autolua-hp|123|42|'..(epoch+3000))
 chosen=nil
 eq(Tank.priorityHeal(policy,{}),true,'remote low HP triggers direct tank heal')
 eq(chosen[2],123,'direct HP healing target')
-assert(policy.messages[#policy.messages-1]:find('source=DanNet',1,true) or
+assert(policy.messages[#policy.messages-1]:find('source=Actors',1,true) or
        policy.messages[#policy.messages]:find('hp=42',1,true))
 mock.time=mock.time+3000
 mock.values['Time.MillisecondsSinceEpoch']=tostring(epoch+6000)
@@ -1005,7 +1003,7 @@ eq(#mock.commands,beforeCmd,'idle peer target is not an encounter')
 publish('Dantea',Obs.assistQuery,'autolua-assist|111|888|TRUE|1|'..(epoch+6000))
 War.tick(warObs)
 eq(mock.commands[#mock.commands],'/squelch /target id 888','direct assist target acquired')
-assert(warObs.messages[#warObs.messages]:find('source=dannet-assist',1,true))
+assert(warObs.messages[#warObs.messages]:find('source=actors-assist',1,true))
 print('PASS live assist observation requires active combat and validated NPC')
 
 -- Song logs contain the actual spell name and remaining duration.
@@ -1895,8 +1893,11 @@ for _,class in ipairs({'clr','brd','war','mnk'}) do
         eq(r.monk.camp.z,5.25,'monk pull anchor matches common Z')
     elseif class=='war' then campWar=r end
 end
+mock.values['Group.Members']='1';mock.values['Group.Member[1].Name']='Zeakus'
 campWar:dispatch('groupcamphere')
-eq(mock.commands[#mock.commands],'/dggexecute /autolua campcoords -1734.125 -1764.875 5.250 101','group broadcast exact coordinates to peers')
+local campMessage=mock.actorSends[#mock.actorSends].payload
+eq(campMessage.op,'campcoords','group broadcast typed coordinates')
+eq(campMessage.args[1],-1734.125,'group broadcast exact Y');eq(campMessage.args[2],-1764.875,'group broadcast exact X');eq(campMessage.args[3],5.25,'group broadcast exact Z');eq(campMessage.args[4],101,'group broadcast exact zone')
 eq(Camp.request(campWar,0,0,0,102),false,'do not apply coordinates from another zone')
 mock.values['Me.XTarget[1].ID']='99'
 Camp.request(campWar,-1735,-1765,6,101)
@@ -1959,7 +1960,7 @@ assert(not ok and tostring(err):find('Mock exit',1,true),'camp-off reload stops 
 eq(mock.commands[#mock.commands],'/timed 10 /lua run automacros','disabled camp does not carry an anchor')
 print('PASS four-class reload preserves camp coordinates and rejects stale-zone anchors')
 
--- Model the DanNet peer-only broadcast from every supported GUI. Start
+-- Model the Actors peer-only broadcast from every supported GUI. Start
 -- with ReturnToCamp off on every client and distinct receiver positions.
 mock.values['Zone.ID']='101';mock.values['Me.XTarget']='0';mock.values['Me.XTarget[1].ID']='0'
 local G=require('automacros.gui')
@@ -1970,17 +1971,17 @@ for i,origin in ipairs(group) do
     local y,x,z=-1700-i,-1750-i,5+i/8
     mock.values['Me.Y']=tostring(y);mock.values['Me.X']=tostring(x);mock.values['Me.Z']=tostring(z)
     origin.gui=G.new(origin,({'mnk','war','clr','brd'})[i]);origin.gui.ready=true
-    local before=#mock.commands
+    local before=#mock.actorSends
     origin.gui:queue('groupCampHere');origin:pump()
     local broadcast
-    for j=before+1,#mock.commands do
-        if mock.commands[j]:match('^/dggexecute /autolua campcoords ') then broadcast=mock.commands[j] end
+    for j=before+1,#mock.actorSends do
+        if mock.actorSends[j].payload.op=='campcoords' then broadcast=mock.actorSends[j].payload end
     end
     assert(broadcast,'each class GUI broadcasts group camp')
-    local by,bx,bz,bzone=broadcast:match('campcoords (%S+) (%S+) (%S+) (%S+)$')
+    local by,bx,bz,bzone=unpack(broadcast.args)
     mock.values['Me.Y']='-1600';mock.values['Me.X']='-1650';mock.values['Me.Z']='20'
     for _,client in ipairs(group) do
-        if client~=origin then client:dispatch('campcoords',by,bx,bz,bzone) end
+        if client~=origin then client:dispatch('campcoords',tostring(by),tostring(bx),tostring(bz),tostring(bzone)) end
         eq(client:get({},'ReturnToCamp'),1,'group camphere enables camp on every client')
         eq(client:get({},'AutoCampY'),y,'group camphere uses sender Y')
         eq(client:get({},'AutoCampX'),x,'group camphere uses sender X')
@@ -2011,6 +2012,7 @@ require('automacros.tests.test_campfire')(setup,mock,eq)
 require('automacros.tests.test_gui')(setup,mock,eq)
 require('automacros.tests.test_travel')(setup,mock,eq)
 require('automacros.tests.test_quests')(setup,mock,eq)
+require('automacros.tests.test_transport')(setup,mock,eq)
 
 require('automacros.tests.test_monk')(setup,mock,eq)
 

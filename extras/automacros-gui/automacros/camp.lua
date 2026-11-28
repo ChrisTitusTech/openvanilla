@@ -1,3 +1,4 @@
+local Bus=require('automacros.transport')
 -- Shared, exact XYZ camp anchors and nonblocking return movement.
 local mq=require('mq')
 local Campfire=require('automacros.campfire')
@@ -113,12 +114,12 @@ end
 function M.groupHere(r)
     local y,x,z=position();local zone=num('Zone.ID')
     if not (finite(y) and finite(x) and finite(z) and zone>0) then return end
-    -- Apply locally even if DanNet is unavailable. Use the same rounded
+    -- Apply locally even if Actors is unavailable. Use the same rounded
     -- coordinates on sender and peers; the peer-only command avoids a
     -- second local apply that could reset an active monk pull.
     y,x,z=tonumber(string.format('%.3f',y)),tonumber(string.format('%.3f',x)),tonumber(string.format('%.3f',z))
     if M.request(r,y,x,z,zone) then
-        r:command({},string.format('/dggexecute /autolua campcoords %.3f %.3f %.3f %d',y,x,z,zone))
+        Bus.broadcast(r,'campcoords',{y,x,z,zone})
     end
 end
 function M.returnTick(r)

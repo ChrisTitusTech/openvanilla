@@ -1,3 +1,4 @@
+local Bus=require('automacros.transport')
 -- Session-scoped group travel. The character starting travel is the leader;
 -- every receiving group member follows that character, never itself.
 local mq=require('mq')
@@ -68,7 +69,7 @@ function M.on(r,leader)
     return true
 end
 function M.groupOn(r)
-    if M.on(r,r.character) then cmd(r,'/dggexecute /autolua travelon '..r.character) end
+    if M.on(r,r.character) then Bus.broadcast(r,'travelon',{r.character}) end
 end
 local function finish(r,visible)
     local t=r.travel;r.travel=nil
@@ -80,7 +81,7 @@ local function finish(r,visible)
 end
 function M.off(r) finish(r,true) end
 function M.groupOff(r)
-    M.off(r);cmd(r,'/dggexecute /autolua traveloff')
+    M.off(r);Bus.broadcast(r,'traveloff',{})
 end
 function M.shutdown(r) if r.travel then finish(r,false);return true end end
 local function aa(r,name,fallback)

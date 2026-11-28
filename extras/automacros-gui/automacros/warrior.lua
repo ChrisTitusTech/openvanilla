@@ -438,7 +438,7 @@ function M.tick(r)
                     r:logAction('assist-local-invalid','Assist local target invalid id='..assistId..' using_peer_candidate='..observed)
                 end
                 assistId=observed
-                source='dannet-assist'
+                source='actors-assist'
             end
         end
     end

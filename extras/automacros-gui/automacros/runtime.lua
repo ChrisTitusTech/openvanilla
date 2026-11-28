@@ -3,6 +3,7 @@
 -- game TLOs and arithmetic, preserving the original spell-selection semantics.
 local mq = require('mq')
 local Obs = require('automacros.observer')
+local Bus = require('automacros.transport')
 local Camp = require('automacros.camp')
 local Travel = require('automacros.travel')
 local Quests = require('automacros.quests')
@@ -82,7 +83,7 @@ end
 
 function R.new(shared, class, character)
     local self=setmetatable({vars={}, funcs={}, aliases={}, binds={}, events={}, chat={},
-        queue={}, scheduled={}, last='NULL', running=true, queryResults={}, character=character,
+        queue={}, scheduled={}, last='NULL', running=true, character=character,
         counts={queries=0, queryTimeouts=0, castRequests=0}, logThrottle={}}, R)
     for _,module in ipairs({shared,class}) do
         for k,v in pairs(module) do
@@ -198,13 +199,6 @@ function R:resolve(s,expr)
         if kind=='find' then return tostring(v:lower():find(arg:lower(),1,true) or 0) end
         return mq.parse('${String['..v..'].'..member..'}')
     end
-    -- DanNet query results are cached by our native, bounded Lua request only.
-    local peer,field,query=expr:match('^[Dd]an[Nn]et%[(.-)%]%.(%w+)%[(.*)%]$')
-    if peer and (field:lower()=='qreceived' or field:lower()=='q') then
-        local result=self.queryResults[peer:lower()..'\0'..query]
-        if field:lower()=='qreceived' then return result and '1' or '0' end
-        return result and result.value or 'NULL'
-    end
     local disc=expr:match('^Me%.CombatAbilityReady%[(.*)%]$')
     if disc and self.warriorReady then return text(self.warriorReady(disc)) end
     local calc=expr:match('^[Mm]ath%.[Cc]alc%[(.*)%]$')
@@ -291,31 +285,14 @@ function R:invoke(s,name,arguments)
     return self:call(name,unpack(args(self:expand(s,arguments))))
 end
 
-function R:query(peer,query,timeout)
-    local key=peer:lower()..'\0'..query
-    self.queryResults[key]=nil
+function R:queryBuff(peer,spell,timeout)
     self.counts.queries=self.counts.queries+1
-    local function stamp()
-        local ok,value=pcall(function() return mq.TLO.DanNet(peer).QReceived(query)() end)
-        return ok and number(value) or 0
+    local result=Bus.buff(self,peer,spell,timeout)
+    if result==nil then
+        self.counts.queryTimeouts=self.counts.queryTimeouts+1
+        self:log('Actors buff query unavailable peer='..peer..' spell='..spell)
     end
-    local before=stamp()
-    local function received()
-        local current=stamp()
-        return current>0 and current~=before
-    end
-    -- The tank is local or a connected DanNet peer. This is a read-only query.
-    mq.cmd('/dquery '..peer..' -q "'..query..'" -t '..timeout)
-    mq.delay(math.max(100,math.min(2000,duration(timeout))),received)
-    if received() then
-        local ok,value=pcall(function() return mq.TLO.DanNet(peer).Q(query)() end)
-        if ok then
-            self.queryResults[key]={value=text(value)}
-            return
-        end
-    end
-    self.counts.queryTimeouts=self.counts.queryTimeouts+1
-    self:log('DanNet query unavailable peer='..peer..' query='..query)
+    return result
 end
 
 function R:stop(reload)
@@ -326,6 +303,7 @@ function R:stop(reload)
     Camp.shutdown(self)
     if self.funcs.onstop then self:call('onstop') end
     Obs.dropAll(self)
+    Bus.stop(self)
     self:log('Stopped')
     if reload then
         -- MQ's native timer survives this runtime. Schedule only after
@@ -381,7 +359,7 @@ function R:dispatch(name,...)
     end
     if name=='stop' then return self:stop() end
     if name=='status' then
-        print('[AutoLua] '..self.character..' DanNet queries='..self.counts.queries..' timeouts='..self.counts.queryTimeouts..' castRequests='..self.counts.castRequests)
+        print('[AutoLua] '..self.character..' Actors queries='..self.counts.queries..' timeouts='..self.counts.queryTimeouts..' castRequests='..self.counts.castRequests)
         return
     end
     if name=='help' then
@@ -431,10 +409,6 @@ function R:command(s,line)
     elseif cmd=='timed' then
         local t,command=rest:match('^(%S+)%s+(.+)$')
         self.scheduled[#self.scheduled+1]={due=mq.gettime()+duration(t),scope=s,command=command}
-    elseif cmd=='dquery' then
-        local a=args(rest)
-        assert(a[2]=='-q' and a[4]=='-t','Unsupported DanNet query shape')
-        self:query(a[1],a[3],a[5])
     elseif self.binds[cmd] then self:call(self.binds[cmd],unpack(args(rest)))
     elseif cmd=='if' or cmd=='call' or cmd=='goto' or cmd=='return' or cmd=='macro' or cmd=='delay' or cmd=='for' or cmd=='next' then
         error('Unconverted macro command: '..expanded)
@@ -453,6 +427,7 @@ function R:command(s,line)
 end
 
 function R:register()
+    Bus.start(self)
     for i,event in ipairs(self.events) do
         local name,pattern=event[1],event[2]
         assert(mq.event('autolua_'..name..'_'..i,pattern,function(...) self:enqueue('event_'..name,...) end),

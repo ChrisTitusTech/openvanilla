@@ -1,136 +1,84 @@
--- Read-only DanNet subscriptions, with a changing heartbeat and explicit identity.
--- DanNet normally sends values only when changed, so a plain HP subscription
--- cannot distinguish unchanged HP from a stalled connection.
+-- Native Actors snapshots. Fixed local TLO readers replace remote evaluation.
+-- Consumers retain the existing field layout and freshness/identity checks.
 local mq=require('mq')
-local M={}
-M.hpQuery='String[autolua-hp|${Me.ID}|${Me.PctHPs}|${Time.MillisecondsSinceEpoch}]'
-M.assistQuery='String[autolua-assist|${Me.ID}|${Target.ID}|${Me.Combat}|${Me.XTarget}|${Time.MillisecondsSinceEpoch}]'
-M.killQuery='String[autolua-kill|${Me.ID}|${Zone.ID}|${AutoLuaKillTarget}|${Time.MillisecondsSinceEpoch}]'
-M.travelQuery='String[autolua-travel|${Me.ID}|${Zone.ID}|${Me.XTarget}|${Me.Invis}|${Time.MillisecondsSinceEpoch}]'
-M.questQuery='String[autolua-quests|${Me.CleanName}|${AutoLuaQuestState}|${Time.MillisecondsSinceEpoch}]'
--- The warrior publishes its exact learned/selected sustained defense.
-M.warDefenseQuery='String[autolua-war-defense|${Me.ID}|${Me.CombatAbility[${AutoLuaWarDefense}]}|${Me.CombatAbilityReady[${AutoLuaWarDefense}]}|${Time.MillisecondsSinceEpoch}]'
-M.clrDefenseQuery='String[autolua-clr-defense|${Me.ID}|${Me.AltAbilityReady[Burst of Life]}|${Me.AltAbilityReady[Divine Arbitration]}|${Time.MillisecondsSinceEpoch}]'
-M.brdDefenseQuery='String[autolua-brd-defense|${Me.ID}|${Me.AltAbilityReady[Fierce Eye]}|${Me.AltAbilityReady[Quick Time]}|${Time.MillisecondsSinceEpoch}]'
-local function get(peer,method,query)
-    local ok,v=pcall(function()
-        return mq.TLO.DanNet(peer)[method](query)()
-    end)
-    if ok then return v end
-    return nil
-end
-local function escaped(query)
-    -- DanNet documents this escape for deferring nested TLOs to the peer.
-    return (query:gsub('%$%{', '$\\{'))
-end
-local function command(peer,query,drop)
-    mq.cmd('/dobserve '..peer..' -q "'..escaped(query)..'"'..(drop and ' -drop' or ''))
-end
-function M.drop(r,key)
-    local obs=r.observations and r.observations[key]
-    if not obs then return end
-    if get(obs.peer,'OSet',obs.query)==true then command(obs.peer,obs.query,true) end
-    r.observations[key]=nil
-end
-function M.dropAll(r)
-    if not r.observations then return end
-    for key in pairs(r.observations) do M.drop(r,key) end
-end
-function M.ensure(r,key,peer,query,expectedId,multiPeer)
-    r.observations=r.observations or {}
-    local identityValid
-    if query==M.questQuery then identityValid=type(expectedId)=='string' and expectedId:match('^[%w_%-]+$')
-    else identityValid=type(expectedId)=='number' and expectedId>0 end
-    if not peer or not peer:match('^[%w_%-]+$') or not identityValid then
-        M.drop(r,key);return
-    end
-    r.observerScanned=r.observerScanned or {}
-    if not multiPeer and not r.observerScanned[key] and mq.parse('${Plugin[MQ2DanNet].IsLoaded}')=='TRUE' then
-        r.observerScanned[key]=true
-        local own=peer:lower()
-        local peers=mq.parse('${DanNet.Peers}') or ''
-        for other in tostring(peers):gmatch('[^|]+') do
-            local short=other:lower()
-            local same=short==own or short:sub(-#own-1)=='_'..own
-            if not same and other:match('^[%w_%-]+$') and get(other,'OSet',query)==true then
-                command(other,query,true)
-                r:log('DanNet old AutoLua observation dropped purpose='..key..' peer='..other)
-            end
+local Bus=require('automacros.transport')
+local M={hpQuery='autolua-hp',assistQuery='autolua-assist',killQuery='autolua-kill',
+    travelQuery='autolua-travel',questQuery='autolua-quests',warDefenseQuery='autolua-war-defense',
+    clrDefenseQuery='autolua-clr-defense',brdDefenseQuery='autolua-brd-defense'}
+local sizes={[M.hpQuery]=4,[M.assistQuery]=6,[M.killQuery]=5,[M.travelQuery]=6,[M.questQuery]=4,
+    [M.warDefenseQuery]=5,[M.clrDefenseQuery]=5,[M.brdDefenseQuery]=5}
+local function read(e) return mq.parse('${'..e..'}') or 'NULL' end
+function M.snapshot(r,q)
+    if not sizes[q] or read('Me.Zoning')=='TRUE' or read('Me.Hovering')=='TRUE' then return end
+    local id=read('Me.ID');local epoch=read('Time.MillisecondsSinceEpoch')
+    if (tonumber(id) or 0)<=0 or not tonumber(epoch) then return end
+    local fields
+    if q==M.hpQuery then fields={q,id,read('Me.PctHPs'),epoch}
+    elseif q==M.assistQuery then fields={q,id,read('Target.ID'),read('Me.Combat'),read('Me.XTarget'),epoch}
+    elseif q==M.killQuery then fields={q,id,read('Zone.ID'),tostring(r.killTarget or 0),epoch}
+    elseif q==M.travelQuery then fields={q,id,read('Zone.ID'),read('Me.XTarget'),read('Me.Invis'),epoch}
+    elseif q==M.questQuery then fields={q,r.character,r.quests and r.quests.encoded or '?',epoch}
+    elseif q==M.warDefenseQuery then
+        local name=r:get({},'meleemit')
+        local learned,ready='0','FALSE'
+        if type(name)=='string' and name~='NULL' and name:match("^[%w '%-%.]+$") then
+            learned=read('Me.CombatAbility['..name..']');ready=read('Me.CombatAbilityReady['..name..']')
         end
-    end
-    local now=mq.gettime()
+        fields={q,id,learned,ready,epoch}
+    elseif q==M.clrDefenseQuery then fields={q,id,read('Me.AltAbilityReady[Burst of Life]'),read('Me.AltAbilityReady[Divine Arbitration]'),epoch}
+    elseif q==M.brdDefenseQuery then fields={q,id,read('Me.AltAbilityReady[Fierce Eye]'),read('Me.AltAbilityReady[Quick Time]'),epoch} end
+    return fields
+end
+function M.drop(r,key) if r.observations then r.observations[key]=nil end end
+function M.dropAll(r) r.observations={} end
+local function valid(o,parts)
+    if type(parts)~='table' or #parts~=sizes[o.query] or parts[1]~=o.query or not tonumber(parts[#parts]) then return false end
+    for _,v in ipairs(parts) do if type(v)~='string' then return false end end
+    return o.query==M.questQuery and parts[2]:lower()==o.expectedId:lower() or tonumber(parts[2])==o.expectedId
+end
+local function refresh(r,key,o,now)
+    if now<(o.nextCheck or 0) then return end
+    o.nextCheck=now+500
+    -- Only one outstanding request per purpose; never accumulate queries
+    -- to a stalled or disconnected client. Late replies are discarded.
+    if o.pending and now-o.pending<1500 then return end
+    o.serial=(o.serial or 0)+1;local serial=o.serial;o.pending=now
+    local sent=Bus.send(r,o.peer,{kind='snapshot',query=o.query},function(p)
+        if not r.observations or r.observations[key]~=o or o.serial~=serial then return end
+        o.pending=nil
+        if p and p.kind=='snapshot' and p.query==o.query and valid(o,p.fields) then
+            o.value=p.fields;o.seenAt=mq.gettime()
+        else o.value=nil;o.seenAt=nil end
+    end)
+    if not sent then o.pending=nil;o.value=nil;o.seenAt=nil end
+end
+function M.ensure(r,key,peer,query,expectedId)
+    r.observations=r.observations or {}
+    local identityValid=query==M.questQuery and type(expectedId)=='string' and expectedId:match('^[%w_%-]+$') or
+        query~=M.questQuery and type(expectedId)=='number' and expectedId>0
+    if not sizes[query] or type(peer)~='string' or not peer:match('^[%w_%-]+$') or not identityValid then M.drop(r,key);return end
     local o=r.observations[key]
-    if o and (o.peer~=peer or o.query~=query or o.expectedId~=expectedId) then
-        M.drop(r,key);o=nil
+    if not o or o.peer~=peer or o.query~=query or o.expectedId~=expectedId then
+        o={peer=peer,query=query,expectedId=expectedId};r.observations[key]=o
     end
-    if not o then
-        o={peer=peer,query=query,expectedId=expectedId,stamp=tonumber(get(peer,'OReceived',query)) or 0,nextCheck=0}
-        r.observations[key]=o
-    end
-    if now<o.nextCheck then return end
-    o.nextCheck=now+3000
-    if mq.parse('${Plugin[MQ2DanNet].IsLoaded}')~='TRUE' then return end
-    local exists=get(peer,'OSet',query)
-    if exists==nil then
-        o.seenAt=nil;o.value=nil;return
-    end
-    if exists==false or exists==0 then
-        o.seenAt=nil;o.value=nil
-        o.stamp=tonumber(get(peer,'OReceived',query)) or 0
-        command(peer,query,false)
-        r:log('DanNet observe requested purpose='..key..' peer='..peer)
-    end
+    refresh(r,key,o,mq.gettime())
 end
 function M.read(r,key)
-    local o=r.observations and r.observations[key]
-    if not o then return nil end
-    local stamp=tonumber(get(o.peer,'OReceived',o.query)) or 0
-    local now=mq.gettime()
-    if stamp<=0 then
-        if o.live then r:log('DanNet observation unavailable purpose='..key..' peer='..o.peer);o.live=false end
-        o.seenAt=nil;o.value=nil;return nil
-    end
-    if stamp~=o.stamp then
-        o.stamp=stamp
-        local value=get(o.peer,'O',o.query)
-        local parts={}
-        if type(value)=='string' then
-            for field in (value..'|'):gmatch('(.-)|') do parts[#parts+1]=field end
-        end
-        -- Identity protects against zoning and old data from a different spawn.
-        local valid=(o.query==M.hpQuery and parts[1]=='autolua-hp' and #parts==4) or
-                    (o.query==M.assistQuery and parts[1]=='autolua-assist' and #parts==6) or
-                    (o.query==M.killQuery and parts[1]=='autolua-kill' and #parts==5) or
-                    (o.query==M.travelQuery and parts[1]=='autolua-travel' and #parts==6) or
-                    (o.query==M.questQuery and parts[1]=='autolua-quests' and #parts==4) or
-                    (o.query==M.warDefenseQuery and parts[1]=='autolua-war-defense' and #parts==5) or
-                    (o.query==M.clrDefenseQuery and parts[1]=='autolua-clr-defense' and #parts==5) or
-                    (o.query==M.brdDefenseQuery and parts[1]=='autolua-brd-defense' and #parts==5)
-        local identityMatches=o.query==M.questQuery and parts[2] and parts[2]:lower()==o.expectedId:lower() or
-            tonumber(parts[2])==o.expectedId
-        if not valid or not identityMatches or not tonumber(parts[#parts]) then
-            o.value=nil;o.seenAt=nil;return nil
-        end
-        o.value=parts;o.seenAt=now
-    end
+    local o=r.observations and r.observations[key];if not o then return end
+    local now=mq.gettime();refresh(r,key,o,now)
     if o.value and o.seenAt then
         local age=now-o.seenAt
-        local epoch=tonumber(mq.parse('${Time.MillisecondsSinceEpoch}'))
-        local remoteEpoch=tonumber(o.value[#o.value])
+        local epoch,remoteEpoch=tonumber(read('Time.MillisecondsSinceEpoch')),tonumber(o.value[#o.value])
         if epoch and remoteEpoch then
             local delta=epoch-remoteEpoch
-            if delta < -2500 then return nil end
+            if delta < -2500 then return end
             age=math.max(age,delta)
         end
         if age<=2500 then
-            if not o.live then
-                o.live=true
-                r:log('DanNet observation live purpose='..key..' peer='..o.peer..' age_ms='..age)
-            end
+            if not o.live then o.live=true;r:log('Actors observation live purpose='..key..' peer='..o.peer..' age_ms='..age) end
             return o.value,age
         end
     end
-    if o.live then r:log('DanNet observation stale purpose='..key..' peer='..o.peer);o.live=false end
-    return nil
+    if o.live then o.live=false;r:log('Actors observation stale purpose='..key..' peer='..o.peer) end
 end
 return M

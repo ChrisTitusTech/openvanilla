@@ -63,7 +63,7 @@ local function tankHP(r,id)
     local payload,age=Obs.read(r,'tankHP')
     local direct=payload and payload[1]=='autolua-hp' and tonumber(payload[3]) or nil
     if direct and direct>0 and direct<=100 then
-        if direct<localHp then return direct,'DanNet',localHp,direct,age end
+        if direct<localHp then return direct,'Actors',localHp,direct,age end
         return localHp,'local',localHp,direct
     end
     return localHp,'local',localHp,nil
@@ -244,7 +244,7 @@ function M.monitorWait(r,canPreempt)
     end
     -- A stale-low remote sample can drive conservative healing, but never
     -- preempts a cast unless the direct heartbeat is especially fresh.
-    if source=='DanNet' and (age or 9999)>1500 and localHp>40 then return false end
+    if source=='Actors' and (age or 9999)>1500 and localHp>40 then return false end
     local cast=r.activeCast
     local hard=hardEncounter(r)
     if not canPreempt or not cast or hp>(hard and 65 or 40) or num(r,'Cast.Timing')<=1000 or cast.targetId<=0 then return false end

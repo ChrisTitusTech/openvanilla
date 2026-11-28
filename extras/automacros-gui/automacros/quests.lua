@@ -1,3 +1,4 @@
+local Bus=require('automacros.transport')
 -- Read-only quest journal snapshots and group comparison. Dialogue is
 -- mirrored only by the existing, user-controlled MQ2GroupInfo toggle.
 local mq=require('mq')
@@ -159,7 +160,7 @@ function M.setMimic(r,on)
         q.acquireId=nil;q.acquireKind=nil;q.mimicOwned=true
         -- Only the character enabling mimic is the sender. No peer should
         -- independently mirror dialogue back into the group.
-        r:command({},'/dggexecute /autolua mimicoff')
+        Bus.broadcast(r,'mimicoff',{})
         r:command({},'/groupinfo mimicme on')
         q.mimic=true;q.nextScan=0
     else

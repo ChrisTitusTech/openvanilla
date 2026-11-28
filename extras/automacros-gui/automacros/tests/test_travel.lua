@@ -44,7 +44,8 @@ return function(setup,mock,eq)
         leader.gui=G.new(leader,classes[origin]);leader.gui.ready=true
         local before=#mock.commands
         leader.gui:queue('travelOn');leader:pump()
-        assert(issued(before,'/dggexecute /autolua travelon '..names[origin]),'send travel to group peers')
+        eq(mock.actorSends[#mock.actorSends].payload.op,'travelon','send travel to group peers')
+        eq(mock.actorSends[#mock.actorSends].payload.args[1],names[origin],'actor travel sender is leader')
         assert(not issued(before,'/afollow spawn '..(100+origin)),'leader never follows self')
         for i,r in ipairs(clients) do
             player(i)
@@ -61,7 +62,7 @@ return function(setup,mock,eq)
         end
         player(origin);before=#mock.commands
         leader.gui:queue('travelOff');leader:pump()
-        assert(issued(before,'/dggexecute /autolua traveloff'),'broadcast travel off to peers')
+        eq(mock.actorSends[#mock.actorSends].payload.op,'traveloff','broadcast travel off to peers')
         assert(issued(before,'/makemevisible'),'leader removes invisibility')
         for i,r in ipairs(clients) do
             player(i);before=#mock.commands

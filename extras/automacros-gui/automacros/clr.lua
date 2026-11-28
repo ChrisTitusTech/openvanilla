@@ -789,10 +789,8 @@ end
 function M.promisedheal(r, ...)
     local s = r:frame({}, ...)
     r:declare(s, [=[result string local CAST_UNKNOWN]=])
-    r:declare(s, [=[buffQuery string local Me.BuffDuration[${promheal}].Raw]=])
     r:declare(s, [=[buffSource string local cache]=])
     r:declare(s, [=[remaining int local 0]=])
-    r:declare(s, [=[remoteValue string local NULL]=])
     if r:condition(s, [=[${PromisedTimer}!=0]=]) then
         do return nil end
     end
@@ -801,12 +799,11 @@ function M.promisedheal(r, ...)
     if r:condition(s, [=[${tankid}==${Me.ID}]=]) then
         r:assign(s, [=[buffSource self]=], false)
         r:assign(s, [=[remaining ${Me.BuffDuration[${promheal}].Raw}]=], false)
-    elseif r:condition(s, [=[${Plugin[MQ2DanNet].IsLoaded}]=]) then
-        r:command(s, [=[/dquery ${tankname} -q "${buffQuery}" -t 1s]=])
-        if r:condition(s, [=[${DanNet[${tankname}].QReceived[${buffQuery}]}>0]=]) then
-            r:assign(s, [=[remoteValue ${DanNet[${tankname}].Q[${buffQuery}]}]=], false)
-            r:assign(s, [=[remaining ${Int[${remoteValue}]}]=], false)
-            r:assign(s, [=[buffSource DanNet]=], false)
+    else
+        local value=r:queryBuff(r:get(s,'tankname'),r:get(s,'promheal'),1000)
+        if value~=nil then
+            r:set(s,'remaining',tonumber(value) or 0)
+            r:set(s,'buffSource','Actors')
         end
     end
     -- Use the cache only if a fresh direct response was unavailable.

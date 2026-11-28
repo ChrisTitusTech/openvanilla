@@ -138,6 +138,21 @@ the camp, and the warrior, cleric and bard return with XYZ-aware navigation
 when outside their camp radii. Camp anchors are session-scoped except for a
 same-zone Reload AutoLua restart.
 
+### Group communication
+
+AutoLua uses MacroQuest's built-in Lua Actors mailbox for inter-client
+communication. Each running character serves fixed, read-only state requests
+for health, assist/kill targets, defensive readiness, travel and quests.
+Replies are structured Lua tables, validated by peer character, server,
+spawn ID (where applicable) and freshness; stale or unavailable data falls
+back to local information or waits rather than assuming success. The same
+mailbox delivers typed, group-scoped camp and travel commands and notices.
+No incoming message is evaluated as arbitrary MQ command or TLO text.
+All participating characters must run the updated AutoLua; the MacroQuest
+launcher must remain running for Actors routing. MQ2GroupInfo's native
+Mimic Mode still uses its configured DanNet dialogue commands; leave
+MQ2DanNet loaded if using that plugin's mimic control.
+
 ### Quests
 
 The Quests section reads the actual EverQuest task journal. It uses the
@@ -145,7 +160,7 @@ selected journal quest when available, and a picker when several quests
 are active. It displays the current required objective and count.
 
 **Quest Mode** compares the host's selected quest ID, current objective
-and progress with fresh read-only DanNet snapshots from each group PC
+and progress with fresh read-only Actors snapshots from each group PC
 running AutoLua. Matching members show green **READY**; missing quests,
 different steps/counts or unavailable data show red **MISSING**. Turning
 Quest Mode Off hides the whole party tracker, but keeps the current quest
@@ -174,7 +189,7 @@ to appear in their zone and resume follow using the new spawn ID.
 The bard stops ordinary songs and requests learned **Selo's Sonata** first,
 then **Shauri's Sonorous Clouding** when ready for group invisibility.
 While traveling, the bard monitors every living same-zone group character's
-invisibility and XTargets via fresh DanNet observations. If anyone loses
+invisibility and XTargets via fresh Actors observations. If anyone loses
 invisibility, it refreshes Clouding once the group has no XTargets and the
 AA is ready. Unknown or stale observations delay the refresh.
 Normal rotations are paused during travel to avoid breaking invisibility.
@@ -198,7 +213,7 @@ group tank is dead. Endurance recovery sits below the configured threshold
 even when no camp is set, and incidental aura maintenance cannot delay rest.
 
 **Wait for named-pull defensive
-AAs** uses fresh, identity-checked DanNet observations to hold a named
+AAs** uses fresh, identity-checked Actors observations to hold a named
 pull until the warrior's sustained defense, at least one cleric emergency
 heal, and at least one bard group-support AA are ready for present classes.
 `/autolua namedstatus` reports each class's readiness. Ordinary pulls
@@ -233,7 +248,7 @@ XTarget and there are no untracked NPCs in those areas.
 
 The warrior selects the lowest-HP living encounter NPC and holds it once
 damage is underway. It publishes a stable kill-target heartbeat through
-DanNet, independent of its actual target during short add-taunt detours.
+Actors, independent of its actual target during short add-taunt detours.
 The monk and bard follow the validated tank focus instead of splitting
 damage. Attack and stick are stopped before off-target threat checks;
 area damage disciplines are not used to break mezzed adds. The bard

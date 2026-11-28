@@ -14,13 +14,14 @@ if mode == 'probe' then
     print('[AutoLua] Probe: '..name..' class='..class)
     print('[AutoLua] Config directory: '..mq.configDir)
     print('[AutoLua] Lua and TLO access OK; gems='..tostring(mq.TLO.Me.NumGems()))
-    if mq.TLO.Plugin('MQ2DanNet').IsLoaded() then
-        print('[AutoLua] DanNet peers='..tostring(mq.TLO.DanNet.PeerCount()))
-        local r=R.new(require('automacros.shared'),require('automacros.'..class),name)
-        local peer=mq.TLO.DanNet.Name()
-        r:query(peer,'Me.CleanName','5')
-        local result=r.queryResults[peer:lower()..'\0Me.CleanName']
-        print('[AutoLua] DanNet self read: '..(result and result.value or 'unavailable'))
+    local Bus=require('automacros.transport')
+    local r=R.new(require('automacros.shared'),require('automacros.'..class),name)
+    if Bus.start(r) then
+        local result,done
+        Bus.send(r,name,{kind='ping'},function(p) result=p and p.character;done=true end)
+        mq.delay(2000,function() return done==true end)
+        print('[AutoLua] Actors self read: '..(result or 'unavailable'))
+        Bus.stop(r)
     end
     return
 end
@@ -46,6 +47,7 @@ print('[AutoLua] Starting '..class:upper()..'; /autolua gui | /autolua help | /a
 -- LuaJIT supports yielding from pcall/xpcall; any unexpected error is logged.
 local ok,err=xpcall(function() r:call('main') end,debug.traceback)
 if not ok then
+    require('automacros.transport').stop(r)
     if r.funcs.onstop then pcall(function() r:call('onstop') end) end
     r:log('ERROR '..tostring(err))
     print('[AutoLua] ERROR '..tostring(err))
