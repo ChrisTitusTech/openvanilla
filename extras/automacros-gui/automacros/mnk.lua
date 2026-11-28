@@ -10,8 +10,6 @@ local M = {events={{'pullfadecast','#1# begins casting Chokidai Fade.'},
     {'pullfadeend','The mystical power fades.'}}, binds={pullon='bind_pullon', pulloff='bind_pulloff',
     pullstatus='bind_pullstatus', pullradius='bind_pullradius',namedstatus='bind_namedstatus'}, chat={}}
 
-local minPullDistance=200
-local pullStopBuffer=25 -- Allow for movement between pulses.
 local maxPullPath=1000 -- Recommended maximum MQ2Nav path length, in units.
 local settings = {
     {'acverbose','int',0}, {'UseMelee','int',1}, {'ReturnToCamp','int',0},
@@ -19,7 +17,7 @@ local settings = {
     {'FollowToonName','string','NULL'}, {'UseFellowship','int',0},
     {'InstantRelease','int',0}, {'AutoPull','int',0},
     {'PullRadius','int',350}, {'PullZRadius','int',90},
-    {'PullTimeout','int',15},
+    {'PullTimeout','int',15}, {'PullMinDistance','int',150},
     {'PullMinHP','int',80}, {'PullMinEndurance','int',50},
     {'PullMinHealerMana','int',50}, {'PullMinTankEndurance','int',30},
     {'PullExcludeNames','string','__MIGRATE__'},
@@ -32,6 +30,7 @@ local function yes(expr) return read(expr)=='TRUE' end
 local function sitting() return yes('Me.Sitting') or read('Me.State')=='SIT' end
 local function cfg(r,key) return r:get({},key) end
 local function clamp(v,low,high) return math.max(low,math.min(high,v)) end
+local function minPullDistance(r) return clamp(tonumber(cfg(r,'PullMinDistance')) or 150,0,1000) end
 local function command(r,line) r:command({},line) end
 local function now() return mq.gettime() end
 local function state(r)
@@ -360,28 +359,28 @@ local function groupReady(r)
     if players>0 then return false,'Waiting: non-party player within 1000 units' end
     return true
 end
-local function pullMethod()
+local function pullMethod(r)
     local aa='Me.AltAbility[Distant Strike]'
     local aaReady='Me.AltAbilityReady[Distant Strike]'
     if yes(aaReady) then
         local id=num(aa..'.ID')
         local range=num(aa..'.Spell.MyRange')
         if range<=0 then range=num(aa..'.Spell.Range') end
-        if id>0 and range>=minPullDistance then
+        if id>0 and range>0 and range>=minPullDistance(r) then
             return {name='Distant Strike',range=range,
                 command='/alt act '..id,ready=aaReady,castTime=num(aa..'.Spell.MyCastTime.Raw')}
         end
     end
 end
-local function canTag(id,method)
+local function canTag(r,id,method)
     if not method or not npc(id) then return false end
     local dist=tonumber(read(spawn(id)..'.Distance3D'))
-    return dist and dist>=minPullDistance and dist<=method.range
+    return dist and dist>=minPullDistance(r) and dist<=method.range
         and yes(spawn(id)..'.LineOfSight')
 end
 -- Visibility takes precedence even before the NPC is in AA range.
-local function pullPriority(id,method)
-    if canTag(id,method) then return 2 end
+local function pullPriority(r,id,method)
+    if canTag(r,id,method) then return 2 end
     return yes(spawn(id)..'.LineOfSight') and 1 or 0
 end
 local function candidateReason(r,s,id)
@@ -488,14 +487,14 @@ local function selectTarget(r,s,method)
             elseif path>maxPullPath then reason='path too long' end
         end
         local dist=tonumber(read(spawn(id)..'.Distance3D'))
-        if not reason and (not dist or dist<minPullDistance) then reason='inside safe pull distance' end
+        if not reason and (not dist or dist<minPullDistance(r)) then reason='inside safe pull distance' end
         if not reason and method and dist<=method.range and not yes(spawn(id)..'.LineOfSight') then
             reason='blocked line of sight'
         end
         if not reason then
             -- Ready tags first, then visible approaches, then blocked routes.
             -- Compare path lengths only within the same visibility tier.
-            local priority=pullPriority(id,method)
+            local priority=pullPriority(r,id,method)
             if not best or priority>bestPriority or (priority==bestPriority and
                 (path<bestPath or (path==bestPath and id<best))) then
                 best,bestPath,bestPriority=id,path,priority
@@ -584,7 +583,7 @@ local function requestTag(r,s,method,t)
     if yes('Navigation.Active') or yes('Me.Moving') then status(r,s,'Waiting for movement to stop before tagging');return end
     if s.abilityPending or num('Me.Casting.ID')>0 then status(r,s,'Waiting for current ability before tagging');return end
     if not yes(method.ready) then status(r,s,'Waiting for '..method.name..' readiness');return end
-    if not canTag(s.pullId,method) then return end
+    if not canTag(r,s.pullId,method) then return end
     if crowdedTarget(s.pullId) then rejectCrowded(r,s);return end
     if s.faceId~=s.pullId then command(r,'/face fast');s.faceId=s.pullId end
     local ping=math.max(0,num('EverQuest.Ping'))
@@ -1436,7 +1435,7 @@ function M.classmainloop(r)
             status(r,s,'Waiting for Chokidai Fade to wear off before retagging')
             return
         end
-        if not pullMethod() then status(r,s,'Waiting for pull ability to reacquire XTarget');return end
+        if not pullMethod(r) then status(r,s,'Waiting for pull ability to reacquire XTarget');return end
         if sitting() then
             if t>=(s.nextRestCommand or 0) then command(r,'/stand');s.nextRestCommand=t+500 end
             return
@@ -1521,15 +1520,15 @@ function M.classmainloop(r)
         end
         local namedReady,namedReason=M.namedPullReady(r,s.pullId)
         if not namedReady then returnHome(r,s,namedReason);return end
-        local method=pullMethod()
+        local method=pullMethod(r)
         local dist=tonumber(read(spawn(s.pullId)..'.Distance3D'))
-        if not dist or dist<minPullDistance then
-            reject(r,s,'Pull target inside 200-unit safety distance');return
+        if not dist or dist<minPullDistance(r) then
+            reject(r,s,'Pull target inside '..minPullDistance(r)..'-unit minimum pull distance');return
         end
         if not method then
             stopNav(r,s);status(r,s,'Waiting for Distant Strike');return
         end
-        local taggable=canTag(s.pullId,method)
+        local taggable=canTag(r,s.pullId,method)
         -- LOS must not override the navigation stopping distance.
         if dist<=method.range and not yes(spawn(s.pullId)..'.LineOfSight') then
             reject(r,s,'Pull target has blocked line of sight');return
@@ -1537,7 +1536,7 @@ function M.classmainloop(r)
         if not taggable and t>=(s.nextRescan or 0) then
             s.nextRescan=t+1000
             local id,path,priority=selectTarget(r,s,method)
-            local currentPriority=pullPriority(s.pullId,method)
+            local currentPriority=pullPriority(r,s.pullId,method)
             if id and id~=s.pullId and priority>currentPriority then
                 stopNav(r,s);setPullTarget(r,s,id,path);return
             end
@@ -1550,7 +1549,7 @@ function M.classmainloop(r)
             requestTag(r,s,method,t)
         elseif not s.navOwned or (not yes('Navigation.Active') and t-(s.navStarted or 0)>1000) then
             if yes('Navigation.Active') and not s.navOwned then status(r,s,'Waiting for navigation to stop');return end
-            local range=math.max(minPullDistance+pullStopBuffer,math.floor(method.range))
+            local range=math.floor(method.range) -- Prefer the full AA range, regardless of the minimum.
             if s.navOwned then
                 reject(r,s,'Navigation ended without a safe visible tag position');return
             end
@@ -1574,9 +1573,9 @@ function M.classmainloop(r)
         if not ready then returnHome(r,s,reason);return end
         if assist then returnHome(r,s,'Group already fighting');return end
         if t<(s.nextAction or 0) or (s.action and s.action.aggroGrace and t<s.action.aggroGrace) then return end
-        local method=pullMethod()
+        local method=pullMethod(r)
         if not method then return end
-        if not canTag(s.pullId,method) then
+        if not canTag(r,s.pullId,method) then
             reject(r,s,'Pull target moved outside safe range or line of sight');return
         end
         -- Retry without closing distance until XTarget confirmation or timeout.
@@ -1642,7 +1641,7 @@ function M.classmainloop(r)
     if num('Me.Casting.ID')>0 then return end
     local ready,reason=groupReady(r)
     if not ready then status(r,s,reason);s.nextPull=t+1000;return end
-    local method=pullMethod()
+    local method=pullMethod(r)
     if not method then status(r,s,'Waiting for Distant Strike');s.nextPull=t+1000;return end
     local id,path=selectTarget(r,s,method)
     if not id then status(r,s,s.scanSummary or 'No eligible reachable NPC in pull radius');s.nextPull=t+1000;return end

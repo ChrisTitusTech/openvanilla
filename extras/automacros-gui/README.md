@@ -527,7 +527,7 @@ a slightly farther visible mob wins over a shorter route around terrain.
 The GUI and log report candidate counts and rejection reasons. While
 navigating out, the monk rescans for a direct tag once per second and
 switches to a visible alternative even when it still requires approaching
-into AA range. Targets inside 200 units or with blocked
+into AA range. Targets inside the configured minimum pull distance or with blocked
 line of sight within AA range are skipped. If LOS becomes blocked during
 an approach, the monk stops, temporarily rejects the target, and returns
 to camp before choosing another mob.
@@ -535,11 +535,14 @@ to camp before choosing another mob.
 The monk uses **Distant Strike** and waits for its cooldown instead of
 falling back to short-range Throw Stone. It uses the AA's full
 client-reported range (300 units for the observed rank) and only fires
-between 200 units and that maximum, with clear spawn LOS and movement
+between the configured minimum and that maximum, with clear spawn LOS and movement
 stopped. Navigation uses `lineofsight=off` so blocked LOS cannot override
 the stopping distance; AutoLua checks LOS itself before every tag.
-Approaches never request a stopping distance below 225 units, providing
-a buffer at the 200-unit safety boundary. A navigation arrival without a
+The **Minimum pull distance (units)** control defaults to 150 and accepts
+0-1000. Lower it to permit closer pulls; 0 disables the distance floor.
+Changes apply immediately and persist in the character INI as
+`General/PullMinDistance`. Keep it within Distant Strike's reported maximum
+range to allow pulls. Approaches still aim to stop at full AA range. A navigation arrival without a
 safe tag position aborts the pull rather than tightening the approach.
 It resolves the actual AA ID, confirms its target and ability activation
 using casting/cooldown state, and retries from the same safe position until

@@ -21,6 +21,7 @@ local classes = {
         {'MonkUseAbilities', 'Monk combat and recovery abilities', 'toggle'},
         {'MonkAutoFD', 'Emergency feign death', 'toggle'},
         {'MonkEmergencyFDHP', 'Emergency feign HP (%)', 'number', 20, 70},
+        {'PullMinDistance', 'Minimum pull distance (units)', 'number', 0, 1000},
         {'PullRadius', 'Pull radius (units)', 'number', 50, 10000},
         {'PullZRadius', 'Vertical pull radius (units)', 'number', 10, 350},
         {'PullTimeout', 'Pull activation timeout (seconds)', 'number', 5, 60},
