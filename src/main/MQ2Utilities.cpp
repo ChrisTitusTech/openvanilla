@@ -6097,228 +6097,58 @@ bool IsActiveAA(const char* pSpellName)
 	return false;
 }
 
-struct Personal_Loot
+#if HAS_ADVANCED_LOOT
+// The UI list can be sorted or compacted independently of the backing item
+// array. Resolve the current row by its native data, then use the actual cell
+// window instead of walking sibling windows in assumed array order.
+static CXWnd* GetAdvLootListCell(const char* listName, DWORD listIndex, DWORD column)
 {
-	CButtonWnd* NPC_Name = nullptr;
-	CButtonWnd* Item = nullptr;
-	CButtonWnd* Loot = nullptr;
-	CButtonWnd* Leave = nullptr;
-	CButtonWnd* AN = nullptr;
-	CButtonWnd* AG = nullptr;
-	CButtonWnd* Never = nullptr;
-};
+	if (!pAdvancedLootWnd)
+		return nullptr;
+	if (CListWnd* list = static_cast<CListWnd*>(pAdvancedLootWnd->GetChildItem(listName)))
+	{
+		for (int row = 0; row < list->ItemsArray.Count; ++row)
+		{
+			if (list->GetItemData(row) == listIndex)
+			{
+				CXWnd* window = list->GetItemWnd(row, column);
+				return window && window->IsEnabled() ? window : nullptr;
+			}
+		}
+	}
+	return nullptr;
+}
+#endif
 
 CXWnd* GetAdvLootPersonalListItem(DWORD ListIndex, DWORD type)
 {
 #if HAS_ADVANCED_LOOT
-	if (CListWnd* clist = (CListWnd*)pAdvancedLootWnd->GetChildItem("ADLW_PLLList"))
-	{
-		Personal_Loot pPAdvLoot;
-		bool bFound = false;
-		int listindex = -1;
-
-		CXWnd* pFirstWnd = clist->GetFirstChildWnd();
-		CXWnd* pNextWnd = pFirstWnd;
-
-		for (int i = 0; i < clist->ItemsArray.Count; i++)
-		{
-			if (pNextWnd)
-			{
-				pPAdvLoot.NPC_Name = (CButtonWnd*)pNextWnd->GetFirstChildWnd();
-				pNextWnd = pNextWnd->GetNextSiblingWnd();
-				pPAdvLoot.Item = (CButtonWnd*)pNextWnd->GetFirstChildWnd();
-				pNextWnd = pNextWnd->GetNextSiblingWnd();
-				pPAdvLoot.Loot = (CButtonWnd*)pNextWnd->GetFirstChildWnd();
-				pNextWnd = pNextWnd->GetNextSiblingWnd();
-				pPAdvLoot.Leave = (CButtonWnd*)pNextWnd->GetFirstChildWnd();
-				pNextWnd = pNextWnd->GetNextSiblingWnd();
-				pPAdvLoot.Never = (CButtonWnd*)pNextWnd->GetFirstChildWnd();
-				pNextWnd = pNextWnd->GetNextSiblingWnd();
-				pPAdvLoot.AN = (CButtonWnd*)pNextWnd->GetFirstChildWnd();
-				pNextWnd = pNextWnd->GetNextSiblingWnd();
-				pPAdvLoot.AG = (CButtonWnd*)pNextWnd->GetFirstChildWnd();
-
-				if (pNextWnd && pNextWnd->GetNextSiblingWnd())
-				{
-					pNextWnd = pNextWnd->GetNextSiblingWnd();
-				}
-			}
-
-			if (ListIndex == i)
-			{
-				bFound = true;
-				break;
-			}
-		}
-
-		if (bFound)
-		{
-			CXWnd* ptr = nullptr;
-
-			switch (type)
-			{
-			case 0:
-				ptr = pPAdvLoot.NPC_Name;
-				break;
-			case 1:
-				ptr = pPAdvLoot.Item;
-				break;
-			case 2:
-				ptr = pPAdvLoot.Loot;
-				break;
-			case 3:
-				ptr = pPAdvLoot.Leave;
-				break;
-			case 4:
-				ptr = pPAdvLoot.Never;
-				break;
-			case 5:
-				ptr = pPAdvLoot.AN;
-				break;
-			case 6:
-				ptr = pPAdvLoot.AG;
-				break;
-			}
-
-			return ptr;
-		}
-	}
+	if (type <= 6)
+		return GetAdvLootListCell("ADLW_PLLList", ListIndex, type);
 #endif
-
 	return nullptr;
 }
-
-struct Shared_Loot
-{
-	CButtonWnd* NPC_Name = nullptr;
-	CButtonWnd* Item = nullptr;
-	CButtonWnd* Status = nullptr;
-	CButtonWnd* Action = nullptr;
-	CButtonWnd* Manage = nullptr;
-	CButtonWnd* AutoRoll = nullptr;
-	CButtonWnd* ND = nullptr;
-	CButtonWnd* GD = nullptr;
-	CButtonWnd* NO = nullptr;
-	CButtonWnd* AN = nullptr;
-	CButtonWnd* AG = nullptr;
-	CButtonWnd* NV = nullptr;
-};
 
 CXWnd* GetAdvLootSharedListItem(DWORD ListIndex, DWORD type)
 {
 #if HAS_ADVANCED_LOOT
-	if (CListWnd* clist = (CListWnd*)pAdvancedLootWnd->GetChildItem("ADLW_CLLList"))
-	{
-		Shared_Loot pSAdvLoot;
-		bool bFound = false;
-
-		CXWnd* pFirstWnd = clist->GetFirstChildWnd();
-		CXWnd* pNextWnd = pFirstWnd;
-
-		for (int i = 0; i < clist->ItemsArray.Count; i++)
-		{
-			if (pNextWnd)
-			{
-				pSAdvLoot.NPC_Name = (CButtonWnd*)pNextWnd->GetFirstChildWnd();
-				pNextWnd = pNextWnd->GetNextSiblingWnd();
-				pSAdvLoot.Item = (CButtonWnd*)pNextWnd->GetFirstChildWnd();
-				pNextWnd = pNextWnd->GetNextSiblingWnd();
-				pSAdvLoot.Status = (CButtonWnd*)pNextWnd->GetFirstChildWnd();
-				pNextWnd = pNextWnd->GetNextSiblingWnd();
-				pSAdvLoot.Action = (CButtonWnd*)pNextWnd->GetFirstChildWnd();
-				pNextWnd = pNextWnd->GetNextSiblingWnd();
-				pSAdvLoot.Manage = (CButtonWnd*)pNextWnd->GetFirstChildWnd();
-				pNextWnd = pNextWnd->GetNextSiblingWnd();
-				pSAdvLoot.AN = (CButtonWnd*)pNextWnd->GetFirstChildWnd();
-				pNextWnd = pNextWnd->GetNextSiblingWnd();
-				pSAdvLoot.AG = (CButtonWnd*)pNextWnd->GetFirstChildWnd();
-				pNextWnd = pNextWnd->GetNextSiblingWnd();
-				pSAdvLoot.AutoRoll = (CButtonWnd*)pNextWnd->GetFirstChildWnd();
-				pNextWnd = pNextWnd->GetNextSiblingWnd();
-				pSAdvLoot.NV = (CButtonWnd*)pNextWnd->GetFirstChildWnd();
-				pNextWnd = pNextWnd->GetNextSiblingWnd();
-				pSAdvLoot.ND = (CButtonWnd*)pNextWnd->GetFirstChildWnd();
-				pNextWnd = pNextWnd->GetNextSiblingWnd();
-				pSAdvLoot.GD = (CButtonWnd*)pNextWnd->GetFirstChildWnd();
-				pNextWnd = pNextWnd->GetNextSiblingWnd();
-				pSAdvLoot.NO = (CButtonWnd*)pNextWnd->GetFirstChildWnd();
-
-				if (pNextWnd && pNextWnd->GetNextSiblingWnd())
-				{
-					pNextWnd = pNextWnd->GetNextSiblingWnd();
-				}
-			}
-			if (ListIndex == i)
-			{
-				bFound = true;
-				break;
-			}
-		}
-
-		// NPC_Name,Item,Status,Action,Manage,AN,AG,AutoRoll,NV,ND,GD,NO
-		if (bFound)
-		{
-			CXWnd* ptr = nullptr;
-			switch (type)
-			{
-			case 0:
-				ptr = pSAdvLoot.NPC_Name;
-				break;
-			case 1:
-				ptr = pSAdvLoot.Item;
-				break;
-			case 2:
-				ptr = pSAdvLoot.Status;
-				break;
-			case 3:
-				ptr = pSAdvLoot.Action;
-				break;
-			case 4:
-				ptr = pSAdvLoot.Manage;
-				break;
-			case 5:
-				ptr = pSAdvLoot.AN;
-				break;
-			case 6:
-				ptr = pSAdvLoot.AG;
-				break;
-			case 7:
-				ptr = pSAdvLoot.AutoRoll;
-				break;
-			case 8:
-				ptr = pSAdvLoot.NV;
-				break;
-			case 9:
-				ptr = pSAdvLoot.ND;
-				break;
-			case 10:
-				ptr = pSAdvLoot.GD;
-				break;
-			case 11:
-				ptr = pSAdvLoot.NO;
-				break;
-			case 12: // root
-				ptr = pSAdvLoot.Item;
-				break;
-			}
-
-			return ptr;
-		}
-	}
+	if (type == 12) // root: legacy alias for the item cell
+		type = 1;
+	if (type <= 11)
+		return GetAdvLootListCell("ADLW_CLLList", ListIndex, type);
 #endif
-
 	return nullptr;
 }
 
 bool LootInProgress(CAdvancedLootWnd* pAdvLoot, CListWnd* pPersonalList, CListWnd* pSharedList)
 {
 #if HAS_ADVANCED_LOOT
-	if (pPersonalList)
+	if (pPersonalList && pAdvLoot->pPLootList)
 	{
 		for (int i = 0; i < pPersonalList->ItemsArray.Count; i++)
 		{
 			int listindex = (int)pPersonalList->GetItemData(i);
-			if (listindex != -1)
+			if (listindex >= 0 && listindex < pAdvLoot->pPLootList->Items.GetSize())
 			{
 				AdvancedLootItem& lootItem = pAdvLoot->pPLootList->Items[listindex];
 				if (lootItem.PLootInProgress || lootItem.CLootInProgress)
@@ -6329,12 +6159,12 @@ bool LootInProgress(CAdvancedLootWnd* pAdvLoot, CListWnd* pPersonalList, CListWn
 		}
 	}
 
-	if (pSharedList)
+	if (pSharedList && pAdvLoot->pCLootList)
 	{
 		for (int i = 0; i < pSharedList->ItemsArray.Count; i++)
 		{
 			int listindex = (int)pSharedList->GetItemData(i);
-			if (listindex != -1)
+			if (listindex >= 0 && listindex < pAdvLoot->pCLootList->Items.GetSize())
 			{
 				AdvancedLootItem& lootItem = pAdvLoot->pCLootList->Items[listindex];
 				if (lootItem.PLootInProgress || lootItem.CLootInProgress)

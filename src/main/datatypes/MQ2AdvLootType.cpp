@@ -32,7 +32,9 @@ enum class AdvLootTypeMembers
 	PWantCount,
 	SWantCount,
 	LootInProgress,
-	Filter
+	Filter,
+	PRowCount,
+	SRowCount,
 };
 
 MQ2AdvLootType::MQ2AdvLootType() : MQ2Type("advloot")
@@ -45,6 +47,8 @@ MQ2AdvLootType::MQ2AdvLootType() : MQ2Type("advloot")
 	ScopedTypeMember(AdvLootTypeMembers, SWantCount);
 	ScopedTypeMember(AdvLootTypeMembers, LootInProgress);
 	ScopedTypeMember(AdvLootTypeMembers, Filter);
+	ScopedTypeMember(AdvLootTypeMembers, PRowCount);
+	ScopedTypeMember(AdvLootTypeMembers, SRowCount);
 }
 
 bool MQ2AdvLootType::GetMember(MQVarPtr VarPtr, const char* Member, char* Index, MQTypeVar& Dest)
@@ -59,7 +63,14 @@ bool MQ2AdvLootType::GetMember(MQVarPtr VarPtr, const char* Member, char* Index,
 	switch (static_cast<AdvLootTypeMembers>(pMember->ID))
 	{
 	case AdvLootTypeMembers::PCount:
-		Dest.Int = pAdvancedLootWnd->pPLootList->Items.GetSize();
+		Dest.Int = pAdvancedLootWnd->pPLootList ? pAdvancedLootWnd->pPLootList->Items.GetSize() : 0;
+		Dest.Type = pIntType;
+		return true;
+
+	case AdvLootTypeMembers::PRowCount:
+		Dest.Int = 0;
+		if (CListWnd* list = static_cast<CListWnd*>(pAdvancedLootWnd->GetChildItem("ADLW_PLLList")))
+			Dest.Int = list->ItemsArray.Count;
 		Dest.Type = pIntType;
 		return true;
 
@@ -68,11 +79,13 @@ bool MQ2AdvLootType::GetMember(MQVarPtr VarPtr, const char* Member, char* Index,
 		{
 			index--;
 			if (index < 0)
-				index = 0;
+				return false;
 			if (CListWnd* clist = (CListWnd*)pAdvancedLootWnd->GetChildItem("ADLW_PLLList"))
 			{
+				if (index >= clist->ItemsArray.Count)
+					return false;
 				int listindex = (int)clist->GetItemData(index);
-				if (pAdvancedLootWnd->pPLootList && listindex != -1)
+				if (pAdvancedLootWnd->pPLootList && listindex >= 0 && listindex < pAdvancedLootWnd->pPLootList->Items.GetSize())
 				{
 					Dest.Type = pAdvLootItemType;
 					Dest.DWord = listindex;
@@ -84,7 +97,14 @@ bool MQ2AdvLootType::GetMember(MQVarPtr VarPtr, const char* Member, char* Index,
 		return false;
 
 	case AdvLootTypeMembers::SCount:
-		Dest.Int = pAdvancedLootWnd->pCLootList->Items.GetSize();
+		Dest.Int = pAdvancedLootWnd->pCLootList ? pAdvancedLootWnd->pCLootList->Items.GetSize() : 0;
+		Dest.Type = pIntType;
+		return true;
+
+	case AdvLootTypeMembers::SRowCount:
+		Dest.Int = 0;
+		if (CListWnd* list = static_cast<CListWnd*>(pAdvancedLootWnd->GetChildItem("ADLW_CLLList")))
+			Dest.Int = list->ItemsArray.Count;
 		Dest.Type = pIntType;
 		return true;
 
@@ -93,12 +113,14 @@ bool MQ2AdvLootType::GetMember(MQVarPtr VarPtr, const char* Member, char* Index,
 		{
 			index--;
 			if (index < 0)
-				index = 0;
+				return false;
 
 			if (CListWnd* clist = (CListWnd*)pAdvancedLootWnd->GetChildItem("ADLW_CLLList"))
 			{
+				if (index >= clist->ItemsArray.Count)
+					return false;
 				int listindex = (int)clist->GetItemData(index);
-				if (pAdvancedLootWnd->pCLootList && listindex != -1)
+				if (pAdvancedLootWnd->pCLootList && listindex >= 0 && listindex < pAdvancedLootWnd->pCLootList->Items.GetSize())
 				{
 					Dest.Type = pAdvLootItemType;
 					Dest.DWord = listindex;
@@ -119,7 +141,7 @@ bool MQ2AdvLootType::GetMember(MQVarPtr VarPtr, const char* Member, char* Index,
 			for (int i = 0; i < clist->ItemsArray.Count; i++)
 			{
 				int listindex = (int)clist->GetItemData(i);
-				if (pAdvancedLootWnd->pPLootList && listindex != -1)
+				if (pAdvancedLootWnd->pPLootList && listindex >= 0 && listindex < pAdvancedLootWnd->pPLootList->Items.GetSize())
 				{
 					const AdvancedLootItem& item = pAdvancedLootWnd->pPLootList->Items[listindex];
 					if (item.AlwaysNeed || item.AlwaysGreed || item.Need || item.Greed)
@@ -140,7 +162,7 @@ bool MQ2AdvLootType::GetMember(MQVarPtr VarPtr, const char* Member, char* Index,
 			for (int i = 0; i < clist->ItemsArray.Count; i++)
 			{
 				int listindex = (int)clist->GetItemData(i);
-				if (pAdvancedLootWnd->pCLootList && listindex != -1)
+				if (pAdvancedLootWnd->pCLootList && listindex >= 0 && listindex < pAdvancedLootWnd->pCLootList->Items.GetSize())
 				{
 					const AdvancedLootItem& item = pAdvancedLootWnd->pCLootList->Items[listindex];
 					if (item.AlwaysNeed || item.AlwaysGreed || item.Need || item.Greed)
@@ -158,7 +180,7 @@ bool MQ2AdvLootType::GetMember(MQVarPtr VarPtr, const char* Member, char* Index,
 
 		if (CListWnd* pPersonalList = (CListWnd*)pAdvancedLootWnd->GetChildItem("ADLW_PLLList"))
 		{
-			if (pAdvancedLootWnd->pCLootList)
+			if (pAdvancedLootWnd->pPLootList && pAdvancedLootWnd->pCLootList)
 			{
 				CListWnd* pSharedList = (CListWnd*)pAdvancedLootWnd->pCLootList->SharedLootList;
 				Dest.Set(LootInProgress(pAdvancedLootWnd, pPersonalList, pSharedList));
@@ -214,6 +236,15 @@ enum class AdvLootItemMembers
 	NoDrop,
 	FreeGrab,
 	Status,
+	Stackable,
+	MaxStack,
+	LootID,
+	CorpseID,
+	CorpseName,
+	DetailCount,
+	TotalQuantity,
+	State,
+	ActivelyManaged,
 };
 
 MQ2AdvLootItemType::MQ2AdvLootItemType() : MQ2Type("advlootitem")
@@ -234,6 +265,15 @@ MQ2AdvLootItemType::MQ2AdvLootItemType() : MQ2Type("advlootitem")
 	ScopedTypeMember(AdvLootItemMembers, NoDrop);
 	ScopedTypeMember(AdvLootItemMembers, FreeGrab);
 	ScopedTypeMember(AdvLootItemMembers, Status);
+	ScopedTypeMember(AdvLootItemMembers, Stackable);
+	ScopedTypeMember(AdvLootItemMembers, MaxStack);
+	ScopedTypeMember(AdvLootItemMembers, LootID);
+	ScopedTypeMember(AdvLootItemMembers, CorpseID);
+	ScopedTypeMember(AdvLootItemMembers, CorpseName);
+	ScopedTypeMember(AdvLootItemMembers, DetailCount);
+	ScopedTypeMember(AdvLootItemMembers, TotalQuantity);
+	ScopedTypeMember(AdvLootItemMembers, State);
+	ScopedTypeMember(AdvLootItemMembers, ActivelyManaged);
 }
 
 bool MQ2AdvLootItemType::GetMember(MQVarPtr VarPtr, const char* Member, char* Index, MQTypeVar& Dest)
@@ -254,7 +294,7 @@ bool MQ2AdvLootItemType::GetMember(MQVarPtr VarPtr, const char* Member, char* In
 		return false;
 
 	int lootIndex = VarPtr.DWord;
-	if (lootIndex >= itemList->Items.GetSize())
+	if (lootIndex < 0 || lootIndex >= itemList->Items.GetSize())
 		return false;
 	const AdvancedLootItem& item = itemList->Items[lootIndex];
 
@@ -292,6 +332,56 @@ bool MQ2AdvLootItemType::GetMember(MQVarPtr VarPtr, const char* Member, char* In
 		{
 			Dest.DWord = item.LootDetails[0].StackCount;
 		}
+		return true;
+
+	case AdvLootItemMembers::Stackable:
+		Dest.Set(item.bStackable);
+		Dest.Type = pBoolType;
+		return true;
+
+	case AdvLootItemMembers::MaxStack:
+		Dest.Int = item.MaxStack;
+		Dest.Type = pIntType;
+		return true;
+
+	case AdvLootItemMembers::LootID:
+		Dest.DWord = item.LootID;
+		Dest.Type = pIntType;
+		return true;
+
+	case AdvLootItemMembers::CorpseID:
+		Dest.DWord = item.LootDetails.IsEmpty() ? 0 : item.LootDetails[0].CorpseID;
+		Dest.Type = pIntType;
+		return true;
+
+	case AdvLootItemMembers::CorpseName:
+		if (item.LootDetails.IsEmpty())
+			return false;
+		strcpy_s(DataTypeTemp, item.LootDetails[0].Name);
+		Dest.Ptr = DataTypeTemp;
+		Dest.Type = pStringType;
+		return true;
+
+	case AdvLootItemMembers::DetailCount:
+		Dest.Int = item.LootDetails.GetSize();
+		Dest.Type = pIntType;
+		return true;
+
+	case AdvLootItemMembers::TotalQuantity:
+		Dest.Int = 0;
+		for (const auto& detail : item.LootDetails)
+			Dest.Int += (std::max)(1, static_cast<int>(detail.StackCount));
+		Dest.Type = pIntType;
+		return true;
+
+	case AdvLootItemMembers::ActivelyManaged:
+		Dest.Set(item.ActivelyManaged);
+		Dest.Type = pBoolType;
+		return true;
+
+	case AdvLootItemMembers::State:
+		Dest.Int = static_cast<int>(item.State);
+		Dest.Type = pIntType;
 		return true;
 
 	case AdvLootItemMembers::Corpse:
@@ -389,6 +479,8 @@ bool MQ2AdvLootItemType::GetMember(MQVarPtr VarPtr, const char* Member, char* In
 
 bool MQ2AdvLootItemType::ToString(MQVarPtr VarPtr, char* Destination)
 {
+	if (!pAdvancedLootWnd)
+		return false;
 	if (VarPtr.HighPart != static_cast<int>(ListType::CList)
 		&& VarPtr.HighPart != static_cast<int>(ListType::PList))
 		return false;
@@ -403,7 +495,7 @@ bool MQ2AdvLootItemType::ToString(MQVarPtr VarPtr, char* Destination)
 		return false;
 
 	int lootIndex = VarPtr.DWord;
-	if (lootIndex >= itemList->Items.GetSize())
+	if (lootIndex < 0 || lootIndex >= itemList->Items.GetSize())
 		return false;
 
 	const AdvancedLootItem& item = itemList->Items[lootIndex];

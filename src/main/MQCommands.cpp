@@ -4629,8 +4629,10 @@ void AdvLootCmd(PlayerClient* pChar, const char* szLine)
 						}
 					}
 
+					if (index < 0 || index >= pPersonalList->ItemsArray.Count)
+						return;
 					int listindex = (int)pPersonalList->GetItemData(index);
-					if (pAdvancedLootWnd && pAdvancedLootWnd->pPLootList && listindex != -1)
+					if (pAdvancedLootWnd->pPLootList && listindex >= 0 && listindex < pAdvancedLootWnd->pPLootList->Items.GetSize())
 					{
 						if (!_stricmp(szAction, "loot"))
 						{
@@ -4758,8 +4760,10 @@ void AdvLootCmd(PlayerClient* pChar, const char* szLine)
 				{
 					if (pSharedList)
 					{
+						if (index < 0 || index >= pSharedList->ItemsArray.Count || !pAdvancedLootWnd->pCLootList)
+							return;
 						int listindex = (int)pSharedList->GetItemData(index);
-						if (listindex != -1)
+						if (listindex >= 0 && listindex < pAdvancedLootWnd->pCLootList->Items.GetSize())
 						{
 							AdvancedLootItem& item = pAdvancedLootWnd->pCLootList->Items[listindex];
 
