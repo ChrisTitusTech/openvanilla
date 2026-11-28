@@ -758,7 +758,7 @@ function LNS_UI.renderHelpWindow()
     if drawHelp then
         fontScale = ImGui.SliderFloat("Font Scale", fontScale, 1, 2)
         ImGui.SetWindowFontScale(fontScale)
-        ImGui.TextWrapped('Loot N Scoot is a plugin for MQ2 that automates looting, selling, banking, and tributing items on EverQuest Live with Advanced Loot disabled.')
+        ImGui.TextWrapped('Loot N Scoot is a plugin for MQ2 that automates looting, selling, banking, and tributing items on EverQuest Live using native Advanced Loot or traditional corpse looting.')
         ImGui.Separator()
         if ImGui.CollapsingHeader('Commands:##LNSHelp') then
             ImGui.SeparatorText("Startup Commands")
