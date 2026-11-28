@@ -79,6 +79,9 @@ return function(setup,mock,eq)
     end
     mock.values['Spell[Blocked Aria].Stacks[2]']='FALSE';mock.values['Spell[Ready March].Stacks[2]']='TRUE'
     before=#mock.commands;bard:call('songqueue','Blocked Aria');eq(#mock.commands,before,'blocked song does not stop or cast')
+    mock.values['Me.BuffDuration[=Blocked Aria].Raw']='4500'
+    eq(Buffs.songAllowed('Blocked Aria'),true,'exact expiring song can refresh even when Stacks reports false')
+    mock.values['Me.BuffDuration[=Blocked Aria].Raw']='0'
     local chosen;bard.funcs.songqueue=function(_,name) chosen=name end
     eq(Bard.scheduleCombat(bard,true),true,'other stackable song remains eligible')
     eq(chosen,'Ready March','blocked core song cannot monopolize rotation')

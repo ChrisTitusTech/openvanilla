@@ -54,6 +54,11 @@ function M.songAllowed(spell)
     if not present(spell) then return false end
     local p=prefix(spell)
     if read(p..'.Beneficial')~='TRUE' or num(p..'.Duration.TotalSeconds')<=0 then return true end
+    -- FindAffectSlot may reject the currently active identical song even
+    -- with a duration argument. An exact-rank song already on us is safe
+    -- to refresh inside the same two-tick window, not a stronger rank.
+    local remaining=num('Me.BuffDuration[='..spell..'].Raw')
+    if remaining>0 and remaining<=12000 then return true end
     return read(p..'.Stacks[2]')~='FALSE'
 end
 
