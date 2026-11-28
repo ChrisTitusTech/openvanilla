@@ -10,6 +10,8 @@ local M = {events={{'pullfadecast','#1# begins casting Chokidai Fade.'},
     {'pullfadeend','The mystical power fades.'}}, binds={pullon='bind_pullon', pulloff='bind_pulloff',
     pullstatus='bind_pullstatus', pullradius='bind_pullradius',namedstatus='bind_namedstatus'}, chat={}}
 
+local minPullDistance=200
+local pullStopBuffer=25 -- Allow for movement between pulses.
 local maxPullPath=1000 -- Recommended maximum MQ2Nav path length, in units.
 local settings = {
     {'acverbose','int',0}, {'UseMelee','int',1}, {'ReturnToCamp','int',0},
@@ -153,7 +155,7 @@ end
 local function reset(r,s,message)
     stopNav(r,s);stopCombat(r,s)
     s.phase='idle';s.pullId=nil;s.pullName=nil;s.nextPull=now()+1000;s.nextCrowdCheck=nil;s.reacquireAttempts=nil;s.reacquireDeadline=nil
-    s.action=nil;s.engageDeadline=nil;s.approachLimit=nil;s.navApproachRange=nil;s.waitMobId=nil;s.pausedAt=nil;s.feign=nil;s.restOwned=nil;s.nextRestCommand=nil
+    s.action=nil;s.engageDeadline=nil;s.navApproachRange=nil;s.waitMobId=nil;s.pausedAt=nil;s.feign=nil;s.restOwned=nil;s.nextRestCommand=nil
     s.pullTagAt=nil;s.pullFadeCast=nil;s.pullFadeAt=nil;s.pullFadeEnded=nil;s.abortPullUntil=nil;s.abilityPending=nil
     s.campPickupUntil=nil
     if message then status(r,s,message) end
@@ -199,7 +201,7 @@ local function startNav(r,s,dest,range)
     end
     if not pathExists(dest) then return false end
     if sitting() then command(r,'/stand') end
-    command(r,'/nav '..dest..' distance='..range..(dest:sub(1,3)=='id ' and ' lineofsight=on' or ''))
+    command(r,'/nav '..dest..' distance='..range..(dest:sub(1,3)=='id ' and ' lineofsight=off' or ''))
     s.navOwned=true;s.navStarted=now()
     return true
 end
@@ -207,7 +209,7 @@ local function returnHome(r,s,reason,waitMobId)
     stopNav(r,s);stopCombat(r,s)
     s.phase='returning';s.nextNav=0;s.waitMobId=waitMobId;s.returnDeadline=now()+120000
     s.returnPos=position('Me');s.returnProgressAt=now()
-    s.action=nil;s.engageDeadline=nil;s.approachLimit=nil;s.navApproachRange=nil
+    s.action=nil;s.engageDeadline=nil;s.navApproachRange=nil
     s.campPickupUntil=nil
     status(r,s,'Returning to camp: '..reason)
 end
@@ -365,25 +367,16 @@ local function pullMethod()
         local id=num(aa..'.ID')
         local range=num(aa..'.Spell.MyRange')
         if range<=0 then range=num(aa..'.Spell.Range') end
-        if id>0 and range>0 then
+        if id>0 and range>=minPullDistance then
             return {name='Distant Strike',range=range,
                 command='/alt act '..id,ready=aaReady,castTime=num(aa..'.Spell.MyCastTime.Raw')}
         end
     end
-    local stoneReady='Me.CombatAbilityReady[Throw Stone]'
-    if yes(stoneReady) then
-        local range=num('Spell[Throw Stone].MyRange')
-        if range<=0 then range=num('Spell[Throw Stone].Range') end
-        if range>0 then
-            return {name='Throw Stone',range=math.max(10,math.floor(range-5)),
-                command='/doability "Throw Stone"',ready=stoneReady,castTime=num('Spell[Throw Stone].MyCastTime.Raw')}
-        end
-    end
 end
-local function canTag(id,method,limit)
+local function canTag(id,method)
     if not method or not npc(id) then return false end
     local dist=tonumber(read(spawn(id)..'.Distance3D'))
-    return dist and dist>=0 and dist<=math.min(method.range,limit or method.range)
+    return dist and dist>=minPullDistance and dist<=method.range
         and yes(spawn(id)..'.LineOfSight')
 end
 local function candidateReason(r,s,id)
@@ -489,6 +482,11 @@ local function selectTarget(r,s,method)
             if path<=0 then reason='no nav path'
             elseif path>maxPullPath then reason='path too long' end
         end
+        local dist=tonumber(read(spawn(id)..'.Distance3D'))
+        if not reason and (not dist or dist<minPullDistance) then reason='inside safe pull distance' end
+        if not reason and method and dist<=method.range and not yes(spawn(id)..'.LineOfSight') then
+            reason='blocked line of sight'
+        end
         if not reason then
             -- Prefer a tag from here over walking into range, but retain
             -- reachable-path checks and shortest-path ranking within each tier.
@@ -534,7 +532,7 @@ local function reject(r,s,reason)
 end
 local function setPullTarget(r,s,id,path)
     s.pullId=id;s.pullName=tostring(read(spawn(id)..'.CleanName'))
-    s.pathLength=path;s.nextRescan=now()+5000;s.faceId=nil;s.navApproachRange=nil;s.nextCrowdCheck=nil
+    s.pathLength=path;s.nextRescan=now()+1000;s.faceId=nil;s.navApproachRange=nil;s.nextCrowdCheck=nil
     s.pullTagAt=nil;s.pullFadeCast=nil;s.pullFadeAt=nil;s.pullFadeEnded=nil
     s.reacquireAttempts=0;s.reacquireDeadline=nil
     status(r,s,string.format('Pulling %s (ID %d, path %.0f)',s.pullName,id,path or 0))
@@ -566,7 +564,7 @@ local function beginReacquire(r,s,id,reason)
     end
     s.pullId=id;s.pullName=tostring(read(spawn(id)..'.CleanName'))
     s.waitMobId=id;s.phase='reacquire';s.reacquireDeadline=now()+45000
-    s.action=nil;s.engageDeadline=nil;s.approachLimit=nil;s.navApproachRange=nil
+    s.action=nil;s.engageDeadline=nil;s.navApproachRange=nil
     s.nextCrowdCheck=nil;s.faceId=nil
     status(r,s,reason..'; holding position for '..s.pullName)
 end
@@ -581,6 +579,7 @@ local function requestTag(r,s,method,t)
     if yes('Navigation.Active') or yes('Me.Moving') then status(r,s,'Waiting for movement to stop before tagging');return end
     if s.abilityPending or num('Me.Casting.ID')>0 then status(r,s,'Waiting for current ability before tagging');return end
     if not yes(method.ready) then status(r,s,'Waiting for '..method.name..' readiness');return end
+    if not canTag(s.pullId,method) then return end
     if crowdedTarget(s.pullId) then rejectCrowded(r,s);return end
     if s.faceId~=s.pullId then command(r,'/face fast');s.faceId=s.pullId end
     local ping=math.max(0,num('EverQuest.Ping'))
@@ -1518,61 +1517,36 @@ function M.classmainloop(r)
         local namedReady,namedReason=M.namedPullReady(r,s.pullId)
         if not namedReady then returnHome(r,s,namedReason);return end
         local method=pullMethod()
-        -- A failed short-range fallback must not restrict Distant Strike
-        -- when its cooldown finishes while we are still approaching.
-        if method and s.action and s.approachLimit and s.action.name~=method.name then
-            s.approachLimit=nil;s.navApproachRange=nil
+        local dist=tonumber(read(spawn(s.pullId)..'.Distance3D'))
+        if not dist or dist<minPullDistance then
+            reject(r,s,'Pull target inside 200-unit safety distance');return
         end
-        local taggable=canTag(s.pullId,method,s.approachLimit)
-        if not taggable and s.navOwned and yes('Navigation.Active') and not s.engageDeadline and t>=(s.nextRescan or 0) then
-            s.nextRescan=t+5000
+        if not method then
+            stopNav(r,s);status(r,s,'Waiting for Distant Strike');return
+        end
+        local taggable=canTag(s.pullId,method)
+        -- LOS must not override the navigation stopping distance.
+        if dist<=method.range and not yes(spawn(s.pullId)..'.LineOfSight') then
+            reject(r,s,'Pull target has blocked line of sight');return
+        end
+        if not taggable and t>=(s.nextRescan or 0) then
+            s.nextRescan=t+1000
             local id,path,direct=selectTarget(r,s,method)
-            local current=num('Navigation.PathLength[id '..s.pullId..']')
-            if id and id~=s.pullId and (direct or current<=0 or path+5<current) then
-                stopNav(r,s);setPullTarget(r,s,id,path)
-                return
+            if id and id~=s.pullId and direct then
+                stopNav(r,s);setPullTarget(r,s,id,path);return
             end
         end
         if t>=(s.nextCrowdCheck or 0) then
             s.nextCrowdCheck=t+1000
             if crowdedTarget(s.pullId) then rejectCrowded(r,s);return end
         end
-        -- A nav route can continue to point-blank range if LOS is blocked.
-        -- Refuse to enter a dense pack to tag a single target.
-        if campDistance(s)>cfg(r,'AutoCampRadius') and num(spawn(s.pullId)..'.Distance3D')<=60 and
-            num('SpawnCount[npc radius 45 zradius 25]')>=3 then
-            reject(r,s,'Unsafe crowded pull approach');return
-        end
         if taggable then
             requestTag(r,s,method,t)
         elseif not s.navOwned or (not yes('Navigation.Active') and t-(s.navStarted or 0)>1000) then
-            if not method then status(r,s,'Waiting for pull ability');return end
             if yes('Navigation.Active') and not s.navOwned then status(r,s,'Waiting for navigation to stop');return end
-            local range=math.floor(math.min(method.range,s.approachLimit or method.range))
+            local range=math.max(minPullDistance+pullStopBuffer,math.floor(method.range))
             if s.navOwned then
-                -- MQ2Nav can report arrival at a mesh-projected destination
-                -- even though the actual NPC does not satisfy our tag range
-                -- or line-of-sight checks. Don't repeat that same path.
-                s.navOwned=false
-                local previous=s.navApproachRange or range
-                r:log(string.format('Monk pull approach ended before tag: id=%d nav_range=%d distance=%.1f los=%s',
-                    s.pullId,previous,num(spawn(s.pullId)..'.Distance3D'),read(spawn(s.pullId)..'.LineOfSight')))
-                if previous<=10 then
-                    reject(r,s,'Navigation ended without a valid tag position');return
-                end
-                -- Stay near maximum AA range: retry in small steps from the
-                -- actual NPC distance rather than diving to half AA range.
-                local closer=previous/2
-                if method.name=='Distant Strike' then
-                    local dist=num(spawn(s.pullId)..'.Distance3D')
-                    local base=dist>0 and math.min(previous,dist) or previous
-                    closer=base-math.min(25,base/2)
-                end
-                range=math.min(range,math.max(10,math.floor(closer)))
-                status(r,s,'Approaching closer after early navigation arrival: '..range..' units')
-            elseif s.navApproachRange then
-                -- Preserve a tighter approach after a manual pause.
-                range=math.min(range,s.navApproachRange)
+                reject(r,s,'Navigation ended without a safe visible tag position');return
             end
             s.navApproachRange=range
             if not startNav(r,s,'id '..s.pullId,range) then reject(r,s,'No path to pull target') end
@@ -1596,16 +1570,11 @@ function M.classmainloop(r)
         if t<(s.nextAction or 0) or (s.action and s.action.aggroGrace and t<s.action.aggroGrace) then return end
         local method=pullMethod()
         if not method then return end
-        local sameMethod=s.action and s.action.name==method.name
-        if not sameMethod then s.approachLimit=nil;s.navApproachRange=nil end
-        if not canTag(s.pullId,method) or (sameMethod and s.action.reported and not s.approachLimit and
-            num(spawn(s.pullId)..'.Distance3D')>math.max(10,math.floor(method.range/2))) then
-            if sameMethod then s.approachLimit=math.max(10,math.floor(method.range/2)) end
-            s.phase='outbound'
-            status(r,s,'Repositioning closer for '..method.name)
-        else
-            requestTag(r,s,method,t)
+        if not canTag(s.pullId,method) then
+            reject(r,s,'Pull target moved outside safe range or line of sight');return
         end
+        -- Retry without closing distance until XTarget confirmation or timeout.
+        requestTag(r,s,method,t)
         return
     end
     local busyMovement=yes('Navigation.Active') or yes('MoveTo.Moving') or yes('Stick.Active') or yes('Me.Combat') or yes('Me.Moving')
@@ -1668,11 +1637,11 @@ function M.classmainloop(r)
     local ready,reason=groupReady(r)
     if not ready then status(r,s,reason);s.nextPull=t+1000;return end
     local method=pullMethod()
-    if not method then status(r,s,'Waiting for Distant Strike or Throw Stone');s.nextPull=t+1000;return end
+    if not method then status(r,s,'Waiting for Distant Strike');s.nextPull=t+1000;return end
     local id,path=selectTarget(r,s,method)
     if not id then status(r,s,s.scanSummary or 'No eligible reachable NPC in pull radius');s.nextPull=t+1000;return end
     s.phase='outbound';s.deadline=t+45000
-    s.action=nil;s.engageDeadline=nil;s.approachLimit=nil;s.waitMobId=nil
+    s.action=nil;s.engageDeadline=nil;s.waitMobId=nil
     setPullTarget(r,s,id,path)
 end
 

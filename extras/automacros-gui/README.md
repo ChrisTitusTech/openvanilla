@@ -523,28 +523,28 @@ must have an MQ2Nav path within the recommended maximum path distance of
 NPCs already within the ready pull ability's range and line of sight
 are preferred; actual path length ranks candidates within each tier.
 The GUI and log report candidate counts and rejection reasons. While
-navigating out, the monk rescans every five seconds and switches if a
-direct tag or materially shorter path becomes available, unless the
-current target is already in tag range and visible.
-If MQ2Nav reports arrival before the actual NPC is in tag range and line
-of sight, the monk tightens the navigation approach down to 10 units,
-rather than repeating an identical path. Distant Strike retries approach
-in steps of at most 25 units from the actual NPC distance or previous
-approach range, whichever is shorter. If that still fails, the target
-is temporarily skipped.
+navigating out, the monk rescans for a direct tag once per second and
+switches to a visible alternative. Targets inside 200 units or with blocked
+line of sight within AA range are skipped. If LOS becomes blocked during
+an approach, the monk stops, temporarily rejects the target, and returns
+to camp before choosing another mob.
 
-The monk uses **Distant Strike** when ready, falling back to **Throw Stone**.
-It uses the AA's full client-reported range (300 units for the observed
-rank), without shaving off eight units. It stops the moment the selected
-NPC is within that 3D range and has line of sight, waits for movement to
-stop, and tags without approaching farther. If Distant Strike becomes
-ready during a Throw Stone retry, its full range takes precedence.
+The monk uses **Distant Strike** and waits for its cooldown instead of
+falling back to short-range Throw Stone. It uses the AA's full
+client-reported range (300 units for the observed rank) and only fires
+between 200 units and that maximum, with clear spawn LOS and movement
+stopped. Navigation uses `lineofsight=off` so blocked LOS cannot override
+the stopping distance; AutoLua checks LOS itself before every tag.
+Approaches never request a stopping distance below 225 units, providing
+a buffer at the 200-unit safety boundary. A navigation arrival without a
+safe tag position aborts the pull rather than tightening the approach.
 It resolves the actual AA ID, confirms its target and ability activation
-using casting/cooldown state, and retries or moves closer until actual
-extended-target aggro is confirmed (default timeout 15 seconds). Combat
-state and the current hate meter alone do not initiate camp return.
+using casting/cooldown state, and retries from the same safe position until
+actual extended-target aggro is confirmed (default timeout 15 seconds).
+Unconfirmed activation never causes a closer approach. Combat state and
+the current hate meter alone do not initiate camp return.
 Confirmed activation gets a three-second aggro grace period before a
-fallback approach. If the last XTarget disappears during the return,
+retry. If the last XTarget disappears during the return,
 stop owned navigation immediately and hold position to reacquire the
 same NPC. For confirmed Chokidai Fade, wait until the effect clears
 before retagging. Resume the camp return only after an extended target
