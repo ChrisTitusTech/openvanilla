@@ -38,8 +38,6 @@ variable_watch(CMAKE_GENERATOR_PLATFORM _mq_linux_platform_watch)
 # flags, so leave <FLAGS> out of the NASM command line.
 set(CMAKE_ASM_NASM_COMPILE_OBJECT "<CMAKE_ASM_NASM_COMPILER> <DEFINES> <INCLUDES> -f win64 -o <OBJECT> <SOURCE>")
 enable_language(ASM_NASM)
-# The bundled SQLite Lua binding is C, not C++.
-enable_language(C)
 
 # fmt 10.2's FMT_STRING is not a constant expression under current clang (spdlog uses it in
 # SPDLOG_LOGGER_CATCH). Without consteval, format strings are checked at run time instead.
@@ -192,20 +190,3 @@ function(mq_linux_loader_template_parsing)
 endfunction()
 
 cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL mq_linux_loader_template_parsing)
-
-# Linux uses a static LuaJIT, so the LuaRocks DLLs cannot reliably import lua51.
-# Register the binding in MQ2Lua itself; leave generated project files untouched.
-function(mq_linux_lsqlite3)
-    if(NOT TARGET MQ2Lua)
-        return()
-    endif()
-    find_package(luajit REQUIRED)
-    find_package(unofficial-sqlite3 CONFIG REQUIRED)
-    add_library(mq_lsqlite3 STATIC "${CMAKE_SOURCE_DIR}/contrib/lsqlite3/lsqlite3.c")
-    target_compile_definitions(mq_lsqlite3 PRIVATE LSQLITE_VERSION="0.9.6" _CRT_SECURE_NO_WARNINGS)
-    target_link_libraries(mq_lsqlite3 PRIVATE luajit::luajit unofficial::sqlite3::sqlite3)
-    target_link_libraries(MQ2Lua PRIVATE mq_lsqlite3)
-    target_compile_definitions(MQ2Lua PRIVATE MQ_BUILTIN_LSQLITE3=1)
-endfunction()
-
-cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL mq_linux_lsqlite3)

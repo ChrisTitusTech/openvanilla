@@ -37,10 +37,6 @@
 #include <string>
 #include <fstream>
 
-#if defined(MQ_BUILTIN_LSQLITE3)
-extern "C" int luaopen_lsqlite3(lua_State* L);
-#endif
-
 PreSetup("MQ2Lua");
 PLUGIN_VERSION(0.1);
 
@@ -136,16 +132,6 @@ static void RegisterBuiltInModules()
 
 		return sol::make_object(s, sol::nil);
 	});
-
-#if defined(MQ_BUILTIN_LSQLITE3)
-	register_builtin("lsqlite3", [](const sol::this_state s)
-	{
-		luaopen_lsqlite3(s);
-		auto module = sol::stack::get<sol::object>(s, -1);
-		lua_pop(s, 1);
-		return module;
-	});
-#endif
 
 	register_builtin("actors", [](const sol::this_state s)
 	{

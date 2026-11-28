@@ -67,7 +67,6 @@ if [[ ! -f "$repo/extras/mydps/init.lua" ]]; then
     git -C "$repo" submodule update --init -- extras/mydps
 fi
 "$linux/link-mydps.sh" "$build_dir/bin/release/lua"
-"$linux/link-lootnscoot.sh" "$build_dir/bin/release/lua"
 
 # The converted Visual Studio projects don't stage plugin resource trees with
 # Ninja. Install the bundled defaults without replacing user-edited resources.

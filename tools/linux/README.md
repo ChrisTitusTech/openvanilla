@@ -167,11 +167,6 @@ tools/linux/build.sh            # output: build/linux-x64/bin/release
    The default launcher also ensures the link
    exists. Use `tools/linux/link-mydps.sh` to install it without recompiling
    MacroQuest; see the root README for in-game commands.
-6. Builds the lsqlite3 binding into MQ2Lua and links the adapted
-   [LootNScoot](../../extras/lootnscoot/LIVE.md) addon into `lua/lootnscoot`.
-   The launcher recreates the link without overwriting another installation.
-   Use `tools/linux/link-lootnscoot.sh` to restore only the link; a rebuilt
-   MQ2Lua is required for SQLite support.
 
 ### Clang compatibility fixes
 
