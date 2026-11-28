@@ -22,6 +22,7 @@ return function(setup,mock,eq)
                 slot=slot+1;local e='Group.Member['..slot..']'
                 mock.values[e..'.ID']=tostring(100+j)
                 mock.values[e..'.Name']=name;mock.values[e..'.PctHPs']='100'
+                mock.values[e..'.Class.ShortName']=classes[j]:upper()
             end
         end
     end
@@ -76,6 +77,28 @@ return function(setup,mock,eq)
             local count=normal[i];r:call('classmainloop');eq(normal[i],count+1,'combat rotation resumes')
         end
     end
+    -- The cleric rotation is paused during travel, so the travel controller
+    -- itself must dismount before starting follow, including after zoning.
+    local cleric=clients[3];player(3)
+    mock.values['Me.Mount.ID']='999';mock.values['Me.XTarget']='1'
+    local before=#mock.commands;cleric:dispatch('travelon','Dantea')
+    eq(cleric.travel.phase,'pending','mounted cleric waits for combat')
+    assert(not issued(before,'/dismount'),'do not dismount during combat')
+    mock.values['Me.XTarget']='0';before=#mock.commands;cleric:call('classmainloop')
+    assert(issued(before,'/dismount'),'cleric dismounts upon entering travel')
+    assert(not issued(before,'/afollow spawn 101'),'wait for confirmed dismount before following')
+    before=#mock.commands;cleric:call('classmainloop')
+    assert(not issued(before,'/dismount'),'do not spam dismount')
+    mock.time=mock.time+1000;before=#mock.commands;cleric:call('classmainloop')
+    assert(issued(before,'/dismount'),'retry unconfirmed dismount')
+    mock.values['Me.Mount.ID']='0';before=#mock.commands;cleric:call('classmainloop')
+    assert(issued(before,'/afollow spawn 101'),'follow after dismount confirmed')
+    player(3,816);mock.time=mock.time+1000;mock.values['Me.Mount.ID']='999'
+    before=#mock.commands;cleric:call('classmainloop')
+    assert(issued(before,'/dismount'),'dismount after zoning if mounted again')
+    assert(not issued(before,'/afollow spawn 101'),'never begin travel follow while mounted')
+    cleric:dispatch('traveloff')
+
     -- Bard travel spells are the learned AAs, ordered speed then invis.
     local Obs=require('automacros.observer')
     local oldEnsure,oldRead,oldDrop=Obs.ensure,Obs.read,Obs.drop
@@ -94,11 +117,25 @@ return function(setup,mock,eq)
     mock.values["Me.AltAbilityReady[Selo's Sonata]"]='TRUE'
     mock.values["Me.AltAbility[Shauri's Sonorous Clouding].ID"]='9876'
     mock.values["Me.AltAbilityReady[Shauri's Sonorous Clouding]"]='TRUE'
-    local before=#mock.commands;bard:dispatch('travelon','Dantea')
+    before=#mock.commands;bard:dispatch('travelon','Dantea')
     assert(issued(before,'/stopsong'),'stop ordinary bard songs before travel buffs')
+    mock.values['Spawn[id 103].Mount.ID']='999'
     mock.time=mock.time+1500;before=#mock.commands;Travel.tick(bard)
+    assert(not issued(before,'/squelch /alt act 3704'),'wait for late mounted cleric before speed')
+    assert(not issued(before,'/squelch /alt act 9876'),'do not cloud before speed')
+    mock.values['Spawn[id 103].Mount.ID']='0'
+    mock.values['Me.Casting.ID']='1234';mock.values['Me.Casting.Name']='War March of Dekloaz'
+    mock.values['Me.Gem[War March of Dekloaz]']='2'
+    mock.time=mock.time+500;before=#mock.commands;bard:call('classmainloop')
+    assert(issued(before,'/stopsong') and issued(before,'/stopcast'),'cancel lingering ordinary song while travelling')
+    assert(not issued(before,'/squelch /alt act 3704'),'wait for song to clear before new AA')
+    mock.values['Me.Casting.ID']='0';before=#mock.commands;bard:call('classmainloop')
     assert(issued(before,'/squelch /alt act 3704'),'cast learned Selo AA first')
     assert(not issued(before,'/squelch /alt act 9876'),'do not cast Clouding in same pulse')
+    mock.values['Me.Casting.ID']='9876';mock.values['Me.Casting.Name']="Shauri's Sonorous Clouding"
+    before=#mock.commands;bard:call('classmainloop')
+    assert(not issued(before,'/stopsong') and not issued(before,'/stopcast'),'do not interrupt travel AA cast')
+    mock.values['Me.Casting.ID']='0'
     mock.time=mock.time+750;before=#mock.commands;Travel.tick(bard)
     assert(issued(before,'/squelch /alt act 9876'),'cast learned Clouding after speed')
     mock.values['Me.Invis']='TRUE';mock.time=mock.time+6000;before=#mock.commands;Travel.tick(bard)
@@ -108,10 +145,10 @@ return function(setup,mock,eq)
     mock.time=mock.time+1000;before=#mock.commands;Travel.tick(bard)
     assert(not issued(before,'/squelch /alt act 9876'),'visible member does not trigger recast while another peer has XTargets')
     observed['travel:zeakus'][4]='0'
-    local cleric=observed['travel:tums'];observed['travel:tums']=nil
+    local clericObservation=observed['travel:tums'];observed['travel:tums']=nil
     mock.time=mock.time+1000;before=#mock.commands;Travel.tick(bard)
     assert(not issued(before,'/squelch /alt act 9876'),'wait for fresh XTarget data from every living peer')
-    observed['travel:tums']=cleric
+    observed['travel:tums']=clericObservation
     mock.time=mock.time+1000;before=#mock.commands;Travel.tick(bard)
     assert(issued(before,'/squelch /alt act 9876'),'refresh Clouding when another member loses invis despite bard still invisible')
     bard:dispatch('traveloff')
@@ -144,5 +181,5 @@ return function(setup,mock,eq)
     eq(monk:get({},'AutoPull'),0,'do not enable a previously disabled puller')
     eq(Travel.on(monk,'Stranger'),false,'reject a non-group leader')
     mock.values=saved
-    print('PASS group travel from every class, persistent follow, bard AA sequencing, combat deferral and travel off')
+    print('PASS group travel from every class, persistent follow, cleric dismount, bard AA-only sequencing, combat deferral and travel off')
 end

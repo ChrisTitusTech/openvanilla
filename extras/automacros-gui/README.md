@@ -186,7 +186,9 @@ with persistent MQ2AdvPath `/afollow` rather than brief combat chase.
 The leader never follows itself. On zoning, followers wait for the leader
 to appear in their zone and resume follow using the new spawn ID.
 
-The bard stops ordinary songs and requests learned **Selo's Sonata** first,
+The cleric dismounts before following and stays off the mount during travel.
+The bard stops ordinary songs, including lingering memorized casts, and
+waits for the cleric to dismount before requesting learned **Selo's Sonata**,
 then **Shauri's Sonorous Clouding** when ready for group invisibility.
 While traveling, the bard monitors every living same-zone group character's
 invisibility and XTargets via fresh Actors observations. If anyone loses

@@ -92,6 +92,27 @@ local function aa(r,name,fallback)
     r:log('Travel buff requested: '..name..' id='..id)
     return true
 end
+local function mountedCleric()
+    for i=1,math.min(5,num('Group.Members')) do
+        local e='Group.Member['..i..']'
+        local id=num(e..'.ID')
+        if id>0 and read(e..'.Class.ShortName')=='CLR' and not yes(e..'.OtherZone') and
+            not yes(e..'.Offline') and not yes(e..'.Hovering') and num(e..'.PctHPs')>0 and
+            num('Spawn[id '..id..'].Mount.ID')>0 then return true end
+    end
+    return false
+end
+local function stopOrdinarySong(r,t,now)
+    if read('Me.Class.ShortName')~='BRD' or num('Me.Casting.ID')<=0 then return false end
+    local spell=read('Me.Casting.Name')
+    -- Only interrupt memorized songs, not a travel AA already casting.
+    if not spell or spell=='NULL' or num('Me.Gem['..spell..']')<=0 then return false end
+    if now>=(t.nextSongStop or 0) then
+        cmd(r,'/stopsong');cmd(r,'/stopcast')
+        t.nextSongStop=now+1000
+    end
+    return true
+end
 -- The bard can see other spawns' invisibility, but their XTarget lists
 -- must come from their own clients. Require fresh, same-zone observations
 -- from all living same-zone party PCs before refreshing group invisibility.
@@ -120,6 +141,12 @@ local function buffs(r,t,now)
     if t.buffStage=='selo' then
         -- Speed first, then group invisibility; do not break fresh invis
         -- by scheduling ordinary combat/downtime songs during travel.
+        -- A late cleric can still be finishing a cast when the leader
+        -- starts travel. Wait until the mount is actually gone.
+        if mountedCleric() then
+            r:logAction('travel-selo-wait','Travel Selo waiting for cleric to dismount')
+            t.buffAt=now+500;return
+        end
         aa(r,"Selo's Sonata",3704)
         t.buffStage='cloud';t.buffAt=now+750
     else
@@ -150,7 +177,17 @@ function M.tick(r)
         stopFollow(r);dropTravelObservations(r,t);t.observationKeys=nil
         t.zone=zone;t.followId=nil;t.nextFollow=0;t.buffStage='selo';t.buffAt=now+1500
     end
+    if stopOrdinarySong(r,t,now) then return true end
     if combat() then return true end
+    if read('Me.Class.ShortName')=='CLR' and num('Me.Mount.ID')>0 then
+        -- Travel bypasses the cleric rotation (including its normal
+        -- dismount checks). Do not follow or remount until travel ends.
+        if now>=(t.nextDismount or 0) then
+            cmd(r,'/dismount');t.nextDismount=now+1000
+            r:logAction('travel-dismount','Travel dismount requested')
+        end
+        return true
+    end
     if not yes('Me.Standing') then
         if now>=(t.nextStand or 0) then cmd(r,'/stand');t.nextStand=now+1000 end
         return true
