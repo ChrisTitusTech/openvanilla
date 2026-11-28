@@ -23,13 +23,19 @@ local function finite(n) return type(n)=='number' and n==n and math.abs(n)<10000
 local function control(r,p,sender)
     if same(sender,r.character) then return false end
     local op,a=p.op,p.args
+    -- Actors serializes an empty Lua table as nil. Accept that wire form
+    -- only for the explicitly supported argument-free controls.
+    if op=='campoff' or op=='traveloff' or op=='mimicoff' then
+        if a==nil or (type(a)=='table' and next(a)==nil) then
+            r:enqueue('@command',op);return true
+        end
+        return false
+    end
     if type(a)~='table' then return false end
     if op=='campcoords' and #a==4 and finite(a[1]) and finite(a[2]) and finite(a[3]) and finite(a[4]) and a[4]>0 and a[4]%1==0 then
         r:enqueue('@command',op,tostring(a[1]),tostring(a[2]),tostring(a[3]),tostring(a[4]));return true
     elseif op=='travelon' and #a==1 and same(a[1],sender) then
         r:enqueue('@command',op,sender);return true
-    elseif (op=='campoff' or op=='traveloff' or op=='mimicoff') and #a==0 then
-        r:enqueue('@command',op);return true
     end
     return false
 end

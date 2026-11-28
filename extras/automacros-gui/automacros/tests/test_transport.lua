@@ -32,6 +32,10 @@ return function(setup,mock,eq)
     eq(receive({kind='control',op='travelon',args={'Dantea'}}).kind,'unavailable','cannot impersonate travel leader')
     eq(receive({kind='control',op='campcoords',args={0/0,100,5,815}}).kind,'unavailable','malformed coordinates rejected')
     eq(receive({kind='control',op='not-a-command',args={}}).kind,'unavailable','unknown command rejected')
+    eq(receive({kind='control',op='campcoords'}).kind,'unavailable','coordinates remain required')
+    eq(receive({kind='control',op='travelon'}).kind,'unavailable','travel leader remains required')
+    eq(receive({kind='control',op='campoff',args='bad'}).kind,'unavailable','invalid camp off arguments rejected')
+    eq(receive({kind='control',op='campoff',args={1}}).kind,'unavailable','unexpected positional argument rejected')
     eq(#r.queue,0,'rejected messages leave runtime queue untouched')
     eq(receive(camp).kind,'ack','valid camp request acknowledged')
     eq(#r.queue,1,'actor handler enqueues instead of yielding')
@@ -56,7 +60,68 @@ return function(setup,mock,eq)
     mock.time=mock.time+600;Obs.read(r,'tankHP');Obs.drop(r,'tankHP');reply(callbacks[4],1)
     eq(Obs.read(r,'tankHP'),nil,'late response after observer removal ignored')
     r.actor.send=previous
+    for _,op in ipairs({'campoff','traveloff','mimicoff'}) do
+        eq(receive({kind='control',op=op}).kind,'ack',op..' accepts serialized empty arguments')
+        eq(receive({kind='control',op=op,args={}}).kind,'ack',op..' accepts explicit empty arguments')
+        eq(receive({kind='control',op=op,args={extra=true}}).kind,'unavailable','unexpected named argument rejected')
+    end
+    r:pump()
     local mailbox=r.actor;Bus.stop(r);eq(mailbox.closed,true,'unregister on teardown')
+
+    -- Deliver the real GUI broadcast through the receiving handler on all
+    -- four clients. Native Actors omits empty tables during serialization.
+    local G=require('automacros.gui')
+    local clients={}
+    local function roster(client)
+        mock.values['Group.Members']='3'
+        local slot=0
+        for name in pairs(clients) do
+            if name~=client.character then
+                slot=slot+1;mock.values['Group.Member['..slot..'].Name']=name
+            end
+        end
+    end
+    for name,class in pairs({Dantea='mnk',Zeakus='war',Tums='clr',Mildgyth='brd'}) do
+        local client=setup(class);client.character=name
+        client.gui=G.new(client,class);client.gui.ready=true
+        clients[name]=client
+    end
+    for _,origin in pairs(clients) do
+        for _,client in pairs(clients) do
+            client:dispatch('campcoords','200','100','5','815')
+            eq(client:get({},'ReturnToCamp'),1,'camp enabled before group off')
+        end
+        local delivered={}
+        local originalSend=origin.actor.send
+        function origin.actor:send(address,p,callback)
+            eq(p.op,'campoff','GUI broadcasts camp off')
+            eq(next(p.args),nil,'no arguments sent')
+            local peer=assert(clients[address.character]);assert(peer~=origin)
+            assert(not delivered[peer.character],'no duplicate peer delivery')
+            delivered[peer.character]=true
+            roster(peer)
+            peer.actor.handler({content={version=p.version,kind=p.kind,op=p.op},
+                sender={character=origin.character,server=address.server},reply=function(_,reply)
+                    eq(reply.kind,'ack','serialized camp off accepted by '..peer.character)
+                    roster(origin)
+                    callback(0,{sender={character=peer.character,server=address.server},content=reply})
+                end})
+            roster(origin)
+        end
+        roster(origin)
+        origin.gui:queue('groupCampOff');origin:pump()
+        origin.actor.send=originalSend
+        for name,client in pairs(clients) do
+            if client~=origin then assert(delivered[name],'camp off missing peer '..name) end
+            roster(client);client:pump()
+            eq(client:get({},'ReturnToCamp'),0,'camp off disables '..name)
+            eq(client.pendingCamp,nil,'camp off clears pending camp')
+            if client.monk then eq(client.monk.camp,nil,'camp off clears monk pull anchor') end
+            client:call('inichanges')
+            eq(mock.ini['General/ReturnToCamp'],'0','camp off persists on '..name)
+        end
+    end
     mock.values=saved
+    print('PASS Camp off from every class GUI reaches all four Actors clients and persists')
     print('PASS Actors validated group receiver, typed snapshots and controls, late reply rejection, lifecycle')
 end
