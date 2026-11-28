@@ -43,11 +43,9 @@ local function readRow(list, index)
 end
 
 local function eligible(row)
-    -- Shared selections are votes and must not be overwritten. Personal rows
-    -- are already awarded loot; their saved Need/Greed flags do not mean that
-    -- the item has been collected, so evaluate those rows using LNS rules.
-    return row and row.managed == false and (row.list == 'personal'
-        or (not row.selected and (row.status == 'ASKING' or row.status == 'CLICKROLL' or row.status == 'ROLLING')))
+    -- Respect choices already made in EQ, including its saved loot filters.
+    return row and row.managed == false and not row.selected and (row.list == 'personal'
+        or row.status == 'ASKING' or row.status == 'CLICKROLL' or row.status == 'ROLLING')
 end
 
 local function unchanged(row)
