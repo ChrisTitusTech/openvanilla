@@ -10,6 +10,11 @@ let latest = null;
 let receivedAt = 0;
 let connectionError = '';
 let fetching = false;
+const expandedCorpses = new Set();
+const timeOnly = value => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'Unknown' : date.toLocaleTimeString();
+};
 
 function render() {
   const elapsed = Math.max(0, (Date.now() - receivedAt) / 1000);
@@ -24,18 +29,22 @@ function render() {
   const badge = byId('connection');
   badge.textContent = connectionError ? 'Unavailable' : collectorStale ? 'Collector stale' : 'Connected';
   badge.className = `badge ${connectionError ? 'error' : collectorStale ? 'stale' : 'live'}`;
-  byId('snapshot').textContent = latest ? `Latest snapshot: ${dateTime(latest.updated_at)}` : 'Waiting for the first snapshot.';
+  byId('snapshot').textContent = latest ? `Snapshot ${timeOnly(latest.updated_at)}` : 'Waiting for data.';
+  byId('snapshot').title = latest ? dateTime(latest.updated_at) : '';
   const notice = byId('notice');
   notice.hidden = !connectionError && !collectorStale && characters.length > 0;
   notice.textContent = connectionError || (collectorStale ? 'The collector has stopped updating. Values below are the last known state.' : 'Collector is running. Waiting for character updates.');
+  const focusedKey = document.activeElement?.tagName === 'SUMMARY' ? document.activeElement.closest('.character')?.dataset.key : null;
   const cards = document.createDocumentFragment();
   for (const char of characters) {
     const card = byId('character-template').content.cloneNode(true);
     const isStale = Boolean(stale(char));
-    card.querySelector('article').classList.toggle('is-stale', isStale);
-    setText(card, '.server', char.server);
+    const key = JSON.stringify([char.server, char.character]);
+    const row = card.querySelector('.character');
+    row.dataset.key = key;
+    row.classList.toggle('is-stale', isStale);
     setText(card, '.name', char.character);
-    setText(card, '.identity', `Level ${char.level ?? '?'} ${char.class ?? ''}`);
+    setText(card, '.identity', `${char.level ?? '?'} ${char.class ?? ''} · ${char.server}`);
     setText(card, '.zone', char.zone ?? 'Unknown');
     setText(card, '.freshness', isStale ? 'Stale' : 'Live');
     card.querySelector('.freshness').classList.add(isStale ? 'stale' : 'live');
@@ -43,42 +52,55 @@ function render() {
       const value = char[key];
       const resource = document.createElement('div');
       resource.className = `resource ${css}`;
-      const top = document.createElement('div');
-      top.className = 'resource-top';
       const name = document.createElement('span');
-      name.textContent = label;
+      name.className = 'resource-label';
+      name.textContent = {hp: 'HP', mana: 'MP', endurance: 'END'}[css];
       const number = document.createElement('strong');
-      number.textContent = Number.isFinite(value) ? `${value}%` : 'Unknown';
-      top.append(name, number);
+      number.className = 'resource-value';
+      number.textContent = Number.isFinite(value) ? `${value}%` : '--';
       const meter = document.createElement('progress');
       meter.className = 'meter';
       meter.max = 100;
       meter.value = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0;
       meter.setAttribute('aria-label', `${label}: ${number.textContent}`);
-      resource.append(top, meter);
+      resource.append(name, meter, number);
       card.querySelector('.resources').append(resource);
     }
     setText(card, '.combat-status', char.combat_status ?? 'Unknown');
     card.querySelector('.combat-status').classList.toggle('combat-active', Boolean(char.in_combat));
     const target = char.target;
     setText(card, '.target', target ? `${target.name ?? 'Unknown'}${target.level ? ` (Lv ${target.level})` : ''}${Number.isFinite(target.hp_pct) ? ` / ${target.hp_pct}%` : ''}` : 'None');
-    for (const name of char.group ?? []) {
-      const chip = document.createElement('span');
-      chip.className = 'member';
-      chip.textContent = name;
-      card.querySelector('.group').append(chip);
-    }
-    setText(card, '.corpse-count', `Your corpses in zone: ${char.corpses_in_zone ?? 0}`);
+    setText(card, '.group', (char.group ?? []).join(', '));
+    const count = char.corpses_in_zone ?? 0;
+    const details = card.querySelector('.corpse-details');
+    details.hidden = count === 0;
+    card.querySelector('.corpse-zero').hidden = count > 0;
+    setText(card, '.corpse-count', String(count));
+    card.querySelector('.corpse-count').setAttribute('aria-label', `Your corpses in zone: ${count}; show locations`);
+    details.open = expandedCorpses.has(key);
+    details.addEventListener('toggle', () => {
+      if (details.open) expandedCorpses.add(key);
+      else expandedCorpses.delete(key);
+    });
     for (const corpse of char.corpses ?? []) {
       const item = document.createElement('li');
       const distance = Number.isFinite(corpse.distance) ? Math.round(corpse.distance) : '?';
       item.textContent = `ID ${corpse.id} / ${distance} away / X ${corpse.x ?? '?'}, Y ${corpse.y ?? '?'}, Z ${corpse.z ?? '?'}`;
       card.querySelector('.corpse-list').append(item);
     }
-    setText(card, '.timestamp', `${dateTime(char.updated_at)} / ${Math.floor(char.age_seconds + elapsed)}s ago`);
+    setText(card, '.timestamp', timeOnly(char.updated_at));
+    const timestamp = card.querySelector('.timestamp');
+    timestamp.dateTime = char.updated_at;
+    timestamp.title = dateTime(char.updated_at);
+    setText(card, '.age', `${Math.floor(char.age_seconds + elapsed)}s ago`);
     cards.append(card);
   }
   byId('characters').replaceChildren(cards);
+  if (focusedKey) {
+    for (const row of byId('characters').children) {
+      if (row.dataset.key === focusedKey) row.querySelector('summary')?.focus({preventScroll: true});
+    }
+  }
 }
 
 async function refresh() {

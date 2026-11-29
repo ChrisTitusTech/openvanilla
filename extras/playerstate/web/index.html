@@ -11,36 +11,39 @@
 </head>
 <body>
   <header class="masthead">
-    <div><p class="eyebrow">EVERQUEST / CHARACTER STATUS</p><h1>Party Watch<span>.</span></h1></div>
-    <div class="connection"><span id="connection" class="badge">Connecting</span><p>Updates every 10 seconds</p></div>
+    <h1>Party Watch<span>.</span></h1>
+    <section class="overview" aria-label="Party overview">
+      <span>Characters <strong id="total">--</strong></span>
+      <span>Fresh <strong id="fresh">--</strong></span>
+      <span>Combat <strong id="combat">--</strong></span>
+      <span>Corpses <strong id="corpses">--</strong></span>
+    </section>
+    <span id="connection" class="badge">Connecting</span>
+    <button id="refresh" type="button">Refresh</button>
   </header>
   <main>
-    <section class="overview" aria-label="Party overview">
-      <div><span class="label">Characters</span><strong id="total">--</strong></div>
-      <div><span class="label">Fresh updates</span><strong id="fresh">--</strong></div>
-      <div><span class="label">In combat</span><strong id="combat">--</strong></div>
-      <div><span class="label">Corpses reported</span><strong id="corpses">--</strong></div>
-    </section>
-    <div class="toolbar"><p id="snapshot">Waiting for the first snapshot.</p><button id="refresh" type="button">Refresh now</button></div>
-    <p id="notice" class="notice" role="status" aria-live="polite">Connecting to the collector...</p>
-    <section id="characters" class="characters" aria-label="Character status"></section>
+    <p id="notice" class="notice" role="status" aria-live="polite">Connecting...</p>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">Character status, updated every ten seconds</caption>
+        <thead><tr><th scope="col">Character</th><th scope="col">Zone</th><th scope="col">HP / Mana / End</th><th scope="col">Combat</th><th scope="col">Target</th><th scope="col">Group</th><th scope="col">Corpses</th><th scope="col">Updated</th></tr></thead>
+        <tbody id="characters"></tbody>
+      </table>
+    </div>
     <noscript><p class="notice">Enable JavaScript to load character status.</p></noscript>
   </main>
-  <footer>Read-only party telemetry <span>/</span> Times shown in your local timezone. Stale means no update for over 30 seconds.</footer>
+  <footer><span id="snapshot">Waiting for data.</span><span>Refresh 10s · Stale after 30s · Read-only</span></footer>
   <template id="character-template">
-    <article class="character">
-      <div class="card-top"><span class="server"></span><span class="badge freshness"></span></div>
-      <h2 class="name"></h2><p class="identity"></p>
-      <div class="location"><span class="label">ZONE</span><strong class="zone"></strong></div>
-      <div class="resources"></div>
-      <div class="details">
-        <div><span class="label">Combat status</span><strong class="combat-status"></strong></div>
-        <div><span class="label">Current target</span><strong class="target"></strong></div>
-      </div>
-      <div class="group-block"><span class="label">Group composition</span><div class="group"></div></div>
-      <div class="corpse-block"><span class="label corpse-count"></span><ul class="corpse-list"></ul></div>
-      <p class="timestamp"></p>
-    </article>
+    <tr class="character">
+      <th scope="row" class="character-cell"><div class="character-heading"><span class="name"></span><span class="badge freshness"></span></div><span class="identity"></span></th>
+      <td data-label="Zone" class="zone"></td>
+      <td data-label="Vitals"><div class="resources"></div></td>
+      <td data-label="Combat" class="combat-status"></td>
+      <td data-label="Target" class="target"></td>
+      <td data-label="Group" class="group"></td>
+      <td data-label="Corpses"><span class="corpse-zero">0</span><details class="corpse-details"><summary class="corpse-count"></summary><ul class="corpse-list"></ul></details></td>
+      <td data-label="Updated" class="updated"><time class="timestamp"></time><span class="age"></span></td>
+    </tr>
   </template>
 </body>
 </html>
