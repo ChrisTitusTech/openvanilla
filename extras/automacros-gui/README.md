@@ -141,7 +141,13 @@ immediately; any movement and monk pull-anchor reset wait until safe.
 A combat stick no longer disables
 the camp, and the warrior, cleric and bard return with XYZ-aware navigation
 when outside their camp radii. Camp anchors are session-scoped except for a
-same-zone Reload AutoLua restart.
+same-zone Reload AutoLua restart. Unchecking **Return to camp** pauses
+return movement and monk pulling while retaining the exact group camp
+coordinates, including across a same-zone reload. Rechecking resumes the
+saved destination rather than setting a new camp at the current position.
+**Auto melee** remains independent: the monk continues assisting nearby
+encounter mobs even when away from the saved camp. The explicit **Camp off**
+button still clears the monk pull anchor; **Set camp here** sets a new one.
 
 ### Group communication
 

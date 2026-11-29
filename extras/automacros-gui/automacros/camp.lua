@@ -24,13 +24,14 @@ function M.capture(r)
     local y,x,z=position()
     local zone=num('Zone.ID')
     if finite(y) and finite(x) and finite(z) and zone>0 then
-        M.stop(r);r.pendingCamp=nil;coordinates(r,y,x,z,zone)
+        M.stop(r);r.pendingCamp=nil;r.campReturnPaused=nil;coordinates(r,y,x,z,zone)
         Campfire.queue(r,{y=y,x=x,z=z,zone=zone})
         return true
     end
     return false
 end
 local function publish(r,p)
+    r.campReturnPaused=nil
     coordinates(r,p.y,p.x,p.z,p.zone)
     r:set({},'ReturnToCamp',1)
     r:set({},'FollowToonName','NULL');r:set({},'ChaseAssist',0)
@@ -62,22 +63,50 @@ function M.request(r,y,x,z,zone)
     r.pendingCamp=nil
     apply(r,p);return true
 end
--- Copy only an enabled, valid anchor into the one-shot reload arguments.
+-- The checkbox controls movement independently of the saved group anchor.
+-- Explicit Set Camp Here / Camp off commands retain their existing semantics.
+function M.setReturn(r,enabled)
+    if enabled then
+        local zone=r:get({},'AutoCampZone')
+        if zone~=num('Zone.ID') or not finite(r:get({},'AutoCampY')) or
+           not finite(r:get({},'AutoCampX')) or not finite(r:get({},'AutoCampZ')) then
+            r:call('bind_togglevariable','ReturnToCamp','1')
+            return
+        end
+        if r.monk and not r.monk.camp then
+            r:call('applycampanchor',r:get({},'AutoCampY'),r:get({},'AutoCampX'),r:get({},'AutoCampZ'),zone)
+        end
+    else
+        M.stop(r)
+        -- A published pending anchor remains the saved destination, but must
+        -- not re-enable movement after the user unchecks Return to camp.
+        if r.pendingCamp and r.monk then
+            r.monk.camp={y=r.pendingCamp.y,x=r.pendingCamp.x,z=r.pendingCamp.z,zone=r.pendingCamp.zone}
+        end
+        r.pendingCamp=nil
+        if r.funcs.pausereturntocamp then r:call('pausereturntocamp') end
+    end
+    r.campReturnPaused=not enabled or nil
+    r:set({},'ReturnToCamp',enabled and 1 or 0)
+    r:set({},'changetoini',1)
+end
+-- Preserve a valid anchor when return movement is enabled or paused by the checkbox.
 -- In particular, the monk's pull camp may differ from its current position.
 function M.reloadAnchor(r)
-    if r:get({},'ReturnToCamp')~=1 or yes('Me.Hovering') or yes('Me.Zoning') or yes('Me.Dead') then return end
+    if (r:get({},'ReturnToCamp')~=1 and not r.campReturnPaused) or yes('Me.Hovering') or yes('Me.Zoning') or yes('Me.Dead') then return end
     local p
     if r.pendingCamp then p=r.pendingCamp
     elseif r.monk then p=r.monk.camp
     else p={y=r:get({},'AutoCampY'),x=r:get({},'AutoCampX'),z=r:get({},'AutoCampZ'),zone=r:get({},'AutoCampZone')} end
     if p and finite(p.y) and finite(p.x) and finite(p.z) and p.zone and p.zone>0 and p.zone==num('Zone.ID') then
-        return {y=p.y,x=p.x,z=p.z,zone=p.zone}
+        return {y=p.y,x=p.x,z=p.z,zone=p.zone,enabled=r:get({},'ReturnToCamp')}
     end
 end
 function M.decodeReload(arg)
     if type(arg)~='string' then return end
-    local y,x,z,zone=arg:match('^camp=([^,]+),([^,]+),([^,]+),(%d+)$')
-    if y then return {y=y,x=x,z=z,zone=zone} end
+    local y,x,z,zone,enabled=arg:match('^camp=([^,]+),([^,]+),([^,]+),(%d+),([01])$')
+    if not y then y,x,z,zone=arg:match('^camp=([^,]+),([^,]+),([^,]+),(%d+)$') end
+    if y then return {y=y,x=x,z=z,zone=zone,enabled=tonumber(enabled) or 1} end
 end
 function M.restoreReload(r,p)
     -- Startup INI settings may still say camp on. Only a valid reload
@@ -89,7 +118,7 @@ function M.restoreReload(r,p)
     if not zone or zone<=0 or zone~=num('Zone.ID') or yes('Me.Hovering') or yes('Me.Zoning') or yes('Me.Dead') then
         r:log('Reload camp ignored: zone or character state changed');return
     end
-    M.request(r,p.y,p.x,p.z,zone)
+    if M.request(r,p.y,p.x,p.z,zone) and p.enabled==0 then M.setReturn(r,false) end
 end
 function M.beforePulse(r)
     if r.campMovement and (combat() or yes('Me.Zoning') or (r:get({},'ReturnToCamp') or 0)==0) then M.stop(r) end

@@ -436,6 +436,35 @@ return function(setup,mock,eq)
     value('Spawn[id 108].PctHPs',70);value('Target.Distance',10)
     before=#mock.commands;tick(r)
     assert(commandsSince(before,'/squelch /attack on'),'attack add when melee range confirmed')
+    -- The return checkbox pauses navigation without losing the group anchor
+    -- or disabling melee, including when fighting far from that anchor.
+    local savedCamp=r.monk.camp
+    local savedX,savedY,savedZ=r:get({},'AutoCampX'),r:get({},'AutoCampY'),r:get({},'AutoCampZ')
+    before=#mock.commands;r.gui:queue('ReturnToCamp',false);r:pump()
+    eq(r.monk.camp,savedCamp,'uncheck retains exact monk anchor')
+    eq(r:get({},'UseMelee'),1,'uncheck leaves auto melee enabled')
+    assert(not commandsSince(before,'/squelch /attack off'),'uncheck does not stop attack')
+    assert(not commandsSince(before,'/stick off'),'uncheck does not release melee stick')
+    local tankFighting=mock.values['Group.Member[1].Aggressive']
+    value('Group.Member[1].Aggressive','TRUE')
+    move(500,200,5);mob(108,'a nearby encounter mob',510,200,5,true)
+    value('Spawn[id 108].PctHPs',70);value('Target.Distance',10)
+    value('Me.Combat','FALSE');value('Stick.Active','FALSE');r.monk.combatId=nil
+    before=#mock.commands;tick(r,600)
+    assert(commandsSince(before,'/squelch /attack on'),'auto melee engages locally far from paused camp: '..tostring(r.monk.status)..' commands='..table.concat(mock.commands,'; ',before+1))
+    for i=before+1,#mock.commands do assert(not mock.commands[i]:match('^/nav '),'no camp return while unchecked') end
+    before=#mock.commands;r.gui:queue('UseMelee',false);r:pump();tick(r)
+    assert(commandsSince(before,'/squelch /attack off'),'auto melee checkbox still stops attack')
+    assert(not commandsSince(before,'/squelch /attack on'),'no melee when its own checkbox is off')
+    r.gui:queue('UseMelee',true);r:pump();tick(r);tick(r)
+    r.gui:queue('ReturnToCamp',true);r:pump()
+    eq(r.monk.camp,savedCamp,'recheck resumes same monk anchor without re-anchoring')
+    eq(r:get({},'AutoCampX'),savedX,'shared X retained')
+    eq(r:get({},'AutoCampY'),savedY,'shared Y retained')
+    eq(r:get({},'AutoCampZ'),savedZ,'shared Z retained')
+    mock.values['Group.Member[1].Aggressive']=tankFighting
+    move(145,200,5);mob(108,'a goblin add',155,200,5,true)
+    print('PASS Return to camp checkbox preserves anchor and independent auto melee')
     value('Spawn[id 108].Type','Corpse');value('Me.XTarget[9].ID',0);value('Me.XTarget',1)
     move(125,200,5)
     mob(103,'a goblin scout',112,200,5,true);value('Spawn[id 103].PctHPs',90)
@@ -663,6 +692,18 @@ return function(setup,mock,eq)
     assert(not commandsSince(before,'/doability "Throw Stone"'),'never fall back to unsafe short-range pull')
     value('Me.AltAbilityReady[Distant Strike]','TRUE');tick(r,2000)
     eq(r.monk.phase,'outbound','resume when Distant Strike ready')
+    freshPull();mob(103,'a pull target',450,200,5,true)
+    tick(r,2000);tick(r);value('Navigation.Active','TRUE')
+    local pullCamp=r.monk.camp
+    before=#mock.commands;r.gui:queue('ReturnToCamp',false);r:pump()
+    assert(commandsSince(before,'/nav stop'),'checkbox stops owned outbound navigation immediately')
+    eq(r.monk.camp,pullCamp,'cancelled pull retains group camp')
+    value('Navigation.Active','FALSE');before=#mock.commands;tick(r,2000)
+    eq(r.monk.phase,'idle','return off cancels active pull')
+    for i=before+1,#mock.commands do
+        assert(not mock.commands[i]:match('^/nav ') and mock.commands[i]~='/alt act 12345','no pulling or return movement while unchecked')
+    end
+    r.gui:queue('ReturnToCamp',true);r:pump()
     print('PASS monk 200-unit safety, LOS alternatives, bounded navigation and stationary tag retries')
 
     r:dispatch('pullradius','250');scannable=candidates

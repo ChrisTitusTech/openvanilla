@@ -172,7 +172,7 @@ function M.bind_togglevariable(r, ...)
         elseif r:condition(s, [=[${Command.Equal[ReturnToCamp]} && ${OnOff.Equal[off]}]=]) then
             r:command(s, [=[/echo Turning ALL Camp settings to OFF]=])
             r:command(s, [=[/docommand /varset ReturnToCamp 0]=])
-            r.pendingCamp=nil;Camp.stop(r)
+            r.pendingCamp=nil;r.campReturnPaused=nil;Camp.stop(r)
         end
         -- Chase Toon Toggle
         if r:condition(s, [=[${Command.Equal[ChaseAssist]} && ${OnOff.Equal[on]} &&${Target.Type.Equal[PC]}]=]) then

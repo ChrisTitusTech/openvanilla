@@ -313,6 +313,7 @@ function R:stop(reload)
             -- Prefix the coordinates so negative values cannot be parsed
             -- as command-line options by MQ's /lua run parser.
             restart=restart..string.format(' reload camp=%.6f,%.6f,%.6f,%d',anchor.y,anchor.x,anchor.z,anchor.zone)
+            if anchor.enabled==0 then restart=restart..',0' end
         end
         mq.cmd(restart)
     end

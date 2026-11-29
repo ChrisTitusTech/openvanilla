@@ -2,6 +2,7 @@
 -- commands and INI writes execute on the normal Lua runtime coroutine.
 local mq = require('mq')
 local Quests = require('automacros.quests')
+local Camp = require('automacros.camp')
 local G = {}
 G.__index = G
 
@@ -82,7 +83,9 @@ function G:apply(key, value)
             if type(value)~='boolean' then return end
             local wanted=value and 1 or 0
             if old==wanted then return end
-            if key=='usepromheals' or key=='DivineBuffOn' then
+            if key=='ReturnToCamp' then
+                Camp.setReturn(r,value)
+            elseif key=='usepromheals' or key=='DivineBuffOn' then
                 -- Preserve the legacy toggle's shared-gem allocation, including
                 -- the case where the other spell is not memorized.
                 local other=key=='usepromheals' and 'DivineBuff' or 'promheal'
@@ -292,10 +295,8 @@ function G:draw(imgui)
                 local t=self.r.travel
                 imgui.TextWrapped((t.phase=='pending' and 'Travel waiting for combat to clear | ' or 'Travel mode | ')..'Leader: '..t.leader)
             end
-            if self.r:get({},'ReturnToCamp')==1 then
-                imgui.Text(string.format('Camp Y %.1f X %.1f Z %.1f', self.r:get({},'AutoCampY') or 0,
-                    self.r:get({},'AutoCampX') or 0, self.r:get({},'AutoCampZ') or 0))
-            end
+            imgui.Text(string.format('Camp Y %.1f X %.1f Z %.1f', self.r:get({},'AutoCampY') or 0,
+                self.r:get({},'AutoCampX') or 0, self.r:get({},'AutoCampZ') or 0)..(self.r:get({},'ReturnToCamp')==1 and '' or ' (return paused)'))
             if self.r.pendingCamp then imgui.TextWrapped('Camp change accepted; return movement waits until safe.') end
             if imgui.Button('Set camp here') then self:queue('campHere') end
             imgui.SameLine()

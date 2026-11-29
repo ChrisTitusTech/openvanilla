@@ -2009,6 +2009,29 @@ for _,class in ipairs({'clr','brd','war','mnk'}) do
     eq(fresh.reloadCamp,nil,'reload anchor consumed once')
     if class=='mnk' then eq(fresh.monk.camp.x,-1764.875,'monk pull anchor restored') end
 end
+-- A paused checkbox survives reload without re-enabling return movement.
+for _,class in ipairs({'clr','brd','war','mnk'}) do
+    local paused=setup(class)
+    paused.gui=require('automacros.gui').new(paused,class);paused.gui.ready=true
+    paused:dispatch('campcoords','-1734.125','-1764.875','5.25','101')
+    paused.gui:queue('ReturnToCamp',false);paused:pump()
+    mock.values['Me.X']='-1600';mock.values['Me.Y']='-1600'
+    local anchor=assert(Camp.reloadAnchor(paused))
+    eq(anchor.enabled,0,'paused return state carried for '..class)
+    local ok,err=pcall(function() paused:stop(true) end)
+    assert(not ok and tostring(err):find('Mock exit',1,true))
+    eq(mock.commands[#mock.commands],restart..',0',class..' reload keeps paused camp argument')
+    local encoded=mock.commands[#mock.commands]:match(' reload (%S+)$')
+    local fresh=setup(class)
+    fresh.gui=require('automacros.gui').new(fresh,class);fresh.gui.ready=true
+    fresh.reloadCamp=assert(Camp.decodeReload(encoded))
+    fresh:pump()
+    eq(fresh:get({},'ReturnToCamp'),0,class..' reload stays unchecked')
+    eq(fresh:get({},'AutoCampX'),-1764.875,class..' reload retains saved X')
+    fresh.gui:queue('ReturnToCamp',true);fresh:pump()
+    eq(fresh:get({},'AutoCampX'),-1764.875,class..' recheck does not capture current position')
+    if class=='mnk' then eq(fresh.monk.camp.x,-1764.875,'paused monk camp restored') end
+end
 local stale=setup('mnk')
 mock.values['Zone.ID']='102'
 stale.reloadCamp={y=-1734.125,x=-1764.875,z=5.25,zone=101}

@@ -165,6 +165,15 @@ local function invalidateCamp(r,s,message)
         r:set({},'ReturnToCamp',0);r:set({},'changetoini',1)
     end
 end
+function M.pausereturntocamp(r)
+    local s=state(r)
+    stopNav(r,s)
+    -- Cancel pulling/returning without interrupting attack, stick or an
+    -- active combat ability. Keep the exact group camp for later resumption.
+    s.phase='idle';s.pullId=nil;s.pullName=nil;s.waitMobId=nil
+    s.action=nil;s.engageDeadline=nil;s.navApproachRange=nil;s.reacquireDeadline=nil
+    s.pullTagAt=nil;s.pullFadeCast=nil;s.pullFadeAt=nil;s.pullFadeEnded=nil;s.campPickupUntil=nil
+end
 local function rememberCamp(r,s)
     local p=position('Me')
     local zone=num('Zone.ID')
@@ -302,6 +311,9 @@ local function livingGroupTank()
 end
 local function combatTargetInCamp(r,s,id)
     local p=position(spawn(id))
+    if cfg(r,'ReturnToCamp')~=1 then
+        return distance(p,position('Me'))<=combatCampRadius(r)
+    end
     local d=distance(p,s.camp)
     if d<=combatCampRadius(r) then return true end
     -- The warrior may have intercepted an add farther out. Assist a damaged
@@ -1077,7 +1089,7 @@ end
 -- bard/warrior; trained monk abilities are scheduled after engagement.
 local function engageCombat(r,s,hostile,assist)
     if cfg(r,'UseMelee')~=1 or not s.camp or yes('Navigation.Active') then return end
-    if not s.combatId and campDistance(s)>cfg(r,'AutoCampRadius')+50 then return end
+    if cfg(r,'ReturnToCamp')==1 and not s.combatId and campDistance(s)>cfg(r,'AutoCampRadius')+50 then return end
     local function valid(id)
         if not npc(id) or trap(id) then return false end
         local e=spawn(id)
@@ -1285,7 +1297,7 @@ function M.classmainloop(r)
         invalidateCamp(r,s,'Zone or respawn changed; set a new camp')
         return
     end
-    if cfg(r,'ReturnToCamp')~=1 and s.camp then invalidateCamp(r,s,'Camp disabled') end
+    if cfg(r,'ReturnToCamp')~=1 and s.camp and s.phase~='idle' then M.pausereturntocamp(r) end
     local hostile,hate=hostiles()
     local assist=assistTarget(r)
     hate=aggroSnapshot(hate,assist);s.maxAggro=hate.max
@@ -1419,6 +1431,14 @@ function M.classmainloop(r)
             status(r,s,'Waiting for tank to take aggro')
             return
         end
+    end
+    if cfg(r,'ReturnToCamp')~=1 then
+        if (engaged or assist) and engageCombat(r,s,hostile,assist) then
+            status(r,s,'Fighting extended target; return to camp off')
+        else
+            status(r,s,'Return to camp off; camp location retained')
+        end
+        return
     end
     if cfg(r,'AutoPull')~=1 and (s.phase=='outbound' or s.phase=='awaitAggro' or s.phase=='reacquire') then
         returnHome(r,s,'Auto pull disabled')
