@@ -56,15 +56,19 @@ function M.request(r,y,x,z,zone)
     local p={y=y,x=x,z=z,zone=zone}
     if combat() or yes('Me.Hovering') or yes('Me.Zoning') then
         -- Show the new group anchor and enable camp immediately, while
-        -- leaving the active encounter/monk pull state alone until safe.
-        if not yes('Me.Hovering') and not yes('Me.Zoning') then publish(r,p) end
+        -- initializing a missing monk anchor without resetting combat.
+        -- Existing anchors and active pull state stay intact until safe.
+        if not yes('Me.Hovering') and not yes('Me.Zoning') then
+            publish(r,p)
+            if r.funcs.applycampanchor then r:call('applycampanchor',y,x,z,zone,true) end
+        end
         r.pendingCamp=p;r:log('Camp anchor queued until combat/zoning clears');return true
     end
     r.pendingCamp=nil
     apply(r,p);return true
 end
 -- The checkbox controls movement independently of the saved group anchor.
--- Explicit Set Camp Here / Camp off commands retain their existing semantics.
+-- Explicit Set Group Camp Here / Camp off commands retain their existing semantics.
 function M.setReturn(r,enabled)
     if enabled then
         local zone=r:get({},'AutoCampZone')

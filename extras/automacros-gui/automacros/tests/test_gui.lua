@@ -68,7 +68,7 @@ return function(setup,mock,eq)
             end,
         })
         eq(ended,1,'visible window End')
-        assert(buttons['Set camp here'] and buttons['Set Group Camp Here'] and buttons['Camp off'] and
+        assert(not buttons['Set camp here'] and buttons['Set Group Camp Here'] and buttons['Camp off'] and
             buttons['Travel Mode On'] and buttons['Travel Mode Off'] and not buttons['Back off'] and
             not buttons['Follow target'] and not buttons['Stop following'],'movement shows new group camp and travel controls')
         eq(r:get({},'UseMelee'),1,'checkbox only enqueues')
@@ -85,7 +85,8 @@ return function(setup,mock,eq)
         gui:queue('AutoCampRadius',101)
         r:pump()
         eq(r:get({},'AutoCampRadius'),45,'out-of-range radius ignored')
-        gui:queue('campHere')
+        mock.values['Me.Y']='200';mock.values['Me.X']='100';mock.values['Me.Z']='5';mock.values['Zone.ID']='101'
+        gui:queue('groupCampHere')
         r:pump()
         eq(r:get({},'ReturnToCamp'),1,'camp toggle on')
         eq(mock.ini['General/ReturnToCamp'],'1','camp saved')

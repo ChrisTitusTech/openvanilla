@@ -34,7 +34,7 @@ local function minPullDistance(r) return clamp(tonumber(cfg(r,'PullMinDistance')
 local function command(r,line) r:command({},line) end
 local function now() return mq.gettime() end
 local function state(r)
-    if not r.monk then r.monk={phase='idle',status='Set camp here first',rejected={},nextPull=0} end
+    if not r.monk then r.monk={phase='idle',status='Set Group Camp Here first',rejected={},nextPull=0} end
     return r.monk
 end
 -- Keep one character INI entry. Percent-encode punctuation that could
@@ -188,8 +188,14 @@ local function rememberCamp(r,s)
     r:set({},'ChaseAssist',0)
     status(r,s,string.format('Camp set at %.1f, %.1f, %.1f',p.y,p.x,p.z))
 end
-function M.applycampanchor(r,y,x,z,zone)
+function M.applycampanchor(r,y,x,z,zone,deferred)
     local s=state(r)
+    -- A first camp must allow assisting the current encounter immediately.
+    -- Preserve active combat/pull state until the queued change is safe.
+    if deferred then
+        if not s.camp then s.camp={x=x,y=y,z=z,zone=zone} end
+        return
+    end
     reset(r,s)
     s.camp={x=x,y=y,z=z,zone=zone};s.rejected={};s.lostPulls={}
     status(r,s,string.format('Camp set at %.3f, %.3f, %.3f',y,x,z))
@@ -1355,7 +1361,7 @@ function M.classmainloop(r)
             if read('Me.CombatState')~='DEBUFFED' and yes('Me.Standing') and t>=(s.nextRestCommand or 0) then
                 command(r,'/sit');s.restOwned=true;s.nextRestCommand=t+500
             end
-        else status(r,s,'Set camp here first') end
+        else status(r,s,'Set Group Camp Here first') end
         return
     end
     -- A return route is valid only while there is an actual encounter.

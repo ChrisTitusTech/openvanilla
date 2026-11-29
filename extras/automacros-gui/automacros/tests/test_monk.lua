@@ -100,7 +100,7 @@ return function(setup,mock,eq)
     r:dispatch('pullon')
     local before=#mock.commands
     tick(r,2000)
-    eq(r.monk.status,'Set camp here first','no automatic pull without camp')
+    eq(r.monk.status,'Set Group Camp Here first','no automatic pull without camp')
     eq(#mock.commands,before,'no movement without camp')
     value('Mercenary.State','DEAD');before=#mock.commands;tick(r)
     assert(commandsSince(before,'/notify MMGW_ManageWnd MMGW_SuspendButton LeftMouseUp'),'revive owned dead merc while idle')
@@ -143,7 +143,7 @@ return function(setup,mock,eq)
     assert(labels['Auto pull'] and labels['Return to camp'] and labels['Auto melee']
         and labels['Monk combat and recovery abilities'] and labels['Emergency feign death'],'monk config controls rendered')
     assert(buttons['Set Group Camp Here'] and buttons['Camp off'] and buttons['Travel Mode On'] and buttons['Travel Mode Off']
-        and not buttons['Back off'] and not buttons['Follow target'],'monk movement shows new travel controls')
+        and not buttons['Set camp here'] and not buttons['Back off'] and not buttons['Follow target'],'monk movement shows new travel controls')
     r.gui:queue('MonkUseAbilities',false);r:pump()
     eq(mock.ini['General/MonkUseAbilities'],'0','ability toggle saved')
     r.gui:queue('MonkUseAbilities',true);r:pump()
@@ -439,6 +439,22 @@ return function(setup,mock,eq)
     value('Spawn[id 108].PctHPs',70);value('Target.Distance',10)
     before=#mock.commands;tick(r)
     assert(commandsSince(before,'/squelch /attack on'),'attack add when melee range confirmed')
+    -- Setting the first group camp during an encounter must permit melee
+    -- immediately, without the local-only button or waiting for XTargets to clear.
+    local oldCamp=r.monk.camp
+    local oldX,oldY,oldZ=r:get({},'AutoCampX'),r:get({},'AutoCampY'),r:get({},'AutoCampZ')
+    r.monk.camp=nil;r:set({},'ReturnToCamp',0)
+    before=#mock.commands;r.gui:queue('groupCampHere');r:pump()
+    assert(r.pendingCamp,'combat camp change still defers movement reset')
+    eq(r.monk.camp.x,115,'group camp initializes sender monk during combat')
+    eq(r.monk.combatId,108,'group camp preserves active engagement')
+    assert(not commandsSince(before,'/squelch /attack off'),'first group camp does not stop attack')
+    assert(not commandsSince(before,'/stick off'),'first group camp does not release stick')
+    value('Me.Combat','FALSE');value('Stick.Active','FALSE');r.monk.combatId=nil
+    before=#mock.commands;tick(r,2000)
+    assert(commandsSince(before,'/squelch /attack on'),'first group camp permits monk melee before combat clears')
+    r.pendingCamp=nil;r.monk.camp=oldCamp
+    r:set({},'AutoCampX',oldX);r:set({},'AutoCampY',oldY);r:set({},'AutoCampZ',oldZ)
     -- The return checkbox pauses navigation without losing the group anchor
     -- or disabling melee, including when fighting far from that anchor.
     local savedCamp=r.monk.camp

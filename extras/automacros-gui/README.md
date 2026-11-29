@@ -132,12 +132,13 @@ broadcast one set of coordinates from any game client:
 ```
 
 Wait for all clients to finish initialization before setting the coordinates.
-The **Set group camp here** GUI button sets the current character's camp
+The **Set Group Camp Here** GUI button sets the current character's camp
 and sends the same coordinates and zone ID to other AutoLua group members.
-It enables Return to camp on every receiving character, even if it was off.
-**Group camp off** disables all members' camps. Local **Set camp here**
-remains independent. An update during combat is reflected in the GUI
-immediately; any movement and monk pull-anchor reset wait until safe.
+It enables Return to camp on every character, including the sender, even if
+it was off. **Camp off** disables all members' camps. An update during combat
+is reflected in the GUI
+immediately and initializes a missing monk combat anchor; any movement and
+existing monk pull-anchor reset wait until safe.
 A combat stick no longer disables
 the camp, and the warrior, cleric and bard return with XYZ-aware navigation
 when outside their camp radii. Camp anchors are session-scoped except for a
@@ -149,7 +150,7 @@ saved destination rather than setting a new camp at the current position.
 encounter mobs even when away from the saved camp. With **Return to camp**
 checked, both the monk and its melee target must be inside the configured
 camp radius. Crossing that boundary stops owned attack and stick movement. The explicit **Camp off**
-button still clears the monk pull anchor; **Set camp here** sets a new one.
+button still clears the monk pull anchor; **Set Group Camp Here** sets a new one for everyone.
 
 ### Group communication
 
@@ -197,8 +198,8 @@ leave it enabled on each character to share DPS in the **Party** tab.
 
 ### Group travel
 
-The Movement controls have two rows: **Set camp here** (local), **Set Group
-Camp Here** and **Camp off** (group-wide), then **Travel Mode On** and
+The Movement controls have two rows: **Set Group Camp Here**
+and **Camp off** (group-wide), then **Travel Mode On** and
 **Travel Mode Off**. Click Travel Mode On on whichever character you want
 to drive. The group disables new pulls immediately, finishes any ongoing
 encounter, clears camp and old movement, and follows the driving character
@@ -529,7 +530,7 @@ The new native Lua class module is selected automatically on a monk by
 `/lua run automacros`. It does not require a legacy `auto_MNK.mac`.
 
 1. Move the monk to the desired camp with the group and click
-   **Set camp here** (or use `/autolua camphere`).
+   **Set Group Camp Here** (or use `/autolua groupcamphere`).
 2. On the monk's GUI, optionally add NPC names or name fragments to the
    **Excluded NPC names** list and adjust the pull radius (default 350
    units) and camp radius (default 30 units). Use **Remove** beside a name

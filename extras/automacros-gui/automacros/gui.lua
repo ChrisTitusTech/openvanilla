@@ -125,8 +125,6 @@ function G:apply(key, value)
         if key~='NoCures' and key~='AutoAssistAt' then
             r:set({},'changetoini',1)
         end
-    elseif key=='campHere' then
-        r:call('bind_togglevariable','ReturnToCamp','1')
     elseif key=='groupCampHere' then
         r:dispatch('groupcamphere')
     elseif key=='groupCampOff' then
@@ -298,8 +296,6 @@ function G:draw(imgui)
             imgui.Text(string.format('Camp Y %.1f X %.1f Z %.1f', self.r:get({},'AutoCampY') or 0,
                 self.r:get({},'AutoCampX') or 0, self.r:get({},'AutoCampZ') or 0)..(self.r:get({},'ReturnToCamp')==1 and '' or ' (return paused)'))
             if self.r.pendingCamp then imgui.TextWrapped('Camp change accepted; return movement waits until safe.') end
-            if imgui.Button('Set camp here') then self:queue('campHere') end
-            imgui.SameLine()
             if imgui.Button('Set Group Camp Here') then self:queue('groupCampHere') end
             imgui.SameLine()
             if imgui.Button('Camp off') then self:queue('groupCampOff') end
@@ -313,12 +309,12 @@ function G:draw(imgui)
                 for _,field in ipairs(classes[self.class]) do self:drawField(imgui,field) end
                 if self.class=='mnk' then
                     self:drawExclusions(imgui)
-                    imgui.TextWrapped(self.r.monk and self.r.monk.status or 'Set camp here first.')
+                    imgui.TextWrapped(self.r.monk and self.r.monk.status or 'Set Group Camp Here first.')
                     if self.r.monk and self.r.monk.lastAbility then
                         imgui.TextWrapped('Last confirmed ability: '..self.r.monk.lastAbility)
                     end
                     imgui.TextWrapped('Burns: named targets or 3+ mobs in camp.')
-                    imgui.TextWrapped('Set camp here, then enable Auto pull. MQ2Nav needs a loaded zone mesh. MQ2Melee stays disabled while AutoLua is running.')
+                    imgui.TextWrapped('Set Group Camp Here, then enable Auto pull. MQ2Nav needs a loaded zone mesh. MQ2Melee stays disabled while AutoLua is running.')
                 else
                     imgui.TextWrapped('Bring your own spells applies to spell setup on restart.')
                 end
