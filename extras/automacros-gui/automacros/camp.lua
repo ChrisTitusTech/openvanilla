@@ -180,7 +180,9 @@ function M.returnTick(r)
         if active then return end
         r.campMovement=nil
     end
-    if dist<=(r:get({},'AutoCampRadius') or 30) or dist>400 then return end
+    -- Combat pursuit radius must not leave the group spread out after a fight.
+    local returnRadius=math.min(20,r:get({},'AutoCampRadius') or 30)
+    if dist<=returnRadius or dist>400 then return end
     if yes('Navigation.Active') or yes('MoveTo.Moving') or yes('Me.Moving') then return end
     if num('Me.Casting.ID')>0 then
         if read('Me.Class.ShortName')=='BRD' and (r:get({},'castready') or 0)==0 then r:command({},'/stopcast') end

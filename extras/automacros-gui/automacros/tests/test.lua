@@ -2046,6 +2046,20 @@ mock.values['Me.XTarget[1].ID']='99'
 Camp.beforePulse(campWar)
 eq(mock.commands[#mock.commands],'/nav stop','combat interrupts owned camp return')
 
+for _,class in ipairs({'clr','war','brd'}) do
+    local r=setup(class)
+    r:dispatch('campcoords','100','200','5','101')
+    mock.values['Me.XTarget[1].ID']='0';mock.values['Me.XTarget']='0'
+    mock.values['Me.X']='200';mock.values['Me.Y']='120';mock.values['Me.Z']='5'
+    local before=#mock.commands
+    Camp.returnTick(r)
+    eq(#mock.commands,before,class..' stays within 20 units')
+    mock.values['Me.Y']='121'
+    Camp.returnTick(r)
+    eq(mock.commands[#mock.commands],'/nav loc 100.000 200.000 5.000 distance=5',class..' returns beyond 20 units')
+    Camp.stop(r)
+end
+
 -- Reload arguments carry the old anchor, not the character's new startup
 -- position. The same path restores both the shared and monk camp state.
 mock.values['Me.XTarget[1].ID']='0';mock.values['Me.XTarget']='0'
