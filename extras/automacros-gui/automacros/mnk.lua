@@ -631,7 +631,7 @@ local function observeAction(r,s,t)
     local a=s.action
     if not a or a.confirmed then return end
     if read(a.ready)=='FALSE' or num('Me.Casting.ID')>0 then
-        a.confirmed=true;a.aggroGrace=t+3000
+        a.confirmed=true;a.aggroGrace=t+2000
         r:log('Monk pull activation confirmed: '..a.name..' target='..s.pullId)
         status(r,s,'Activated '..a.name..'; waiting for aggro')
     elseif t>=a.confirmAt and not a.reported then
@@ -1699,6 +1699,21 @@ function M.classmainloop(r)
     if not method then status(r,s,'Waiting for Distant Strike');s.nextPull=t+1000;return end
     local id,path=selectTarget(r,s,method)
     if not id then status(r,s,s.scanSummary or 'No eligible reachable NPC in pull radius');s.nextPull=t+1000;return end
+    local selo=math.max(num("Me.BuffDuration[=Selo's Accelerando].Raw"),
+        num("Me.BuffDuration[=Selo's Accelerato].Raw"),num("Me.BuffDuration[=Selo's Sonata].Raw"))
+    if selo<30000 then
+        for i=1,math.min(5,num('Group.Members')) do
+            local e='Group.Member['..i..']'
+            if read(e..'.Class.ShortName')=='BRD' and num(e..'.ID')>0 and
+                not yes(e..'.Offline') and not yes(e..'.OtherZone') then
+                if t>=(s.nextSeloRequest or 0) then
+                    require('automacros.transport').send(r,read(e..'.Name'),{kind='control',op='pullselo'})
+                    s.nextSeloRequest=t+5000
+                end
+                status(r,s,'Waiting for bard Selo refresh before pulling');return
+            end
+        end
+    end
     s.phase='outbound';s.deadline=t+45000;s.tripDeadline=t+120000
     s.action=nil;s.engageDeadline=nil;s.waitMobId=nil
     setPullTarget(r,s,id,path)

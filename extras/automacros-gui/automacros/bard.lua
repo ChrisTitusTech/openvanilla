@@ -41,7 +41,8 @@ function M.selo(r)
         local ms=tonumber(read(r,'Me.BuffDuration[='..effect..'].Raw')) or 0
         if ms>remaining then remaining,active=ms,effect end
     end
-    if remaining>3000 then
+    local pullRefresh=now<(r.pullSeloUntil or 0)
+    if remaining>3000 and not pullRefresh then
         -- Recheck periodically, rather than sleeping until the original
         -- expiration: a dispel, zone or canceled buff can remove it early.
         r.seloNext=now+math.min(5000,math.max(1000,remaining-3000))
@@ -56,6 +57,7 @@ function M.selo(r)
         return false
     end
     -- Bound failed attempts and allow the server time to populate the buff.
+    r.pullSeloUntil=nil
     r.seloNext=now+15000
     r.seloObserved=nil
     r:command({},'/squelch /alt act 3704')

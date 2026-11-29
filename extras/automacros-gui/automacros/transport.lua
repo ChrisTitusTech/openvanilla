@@ -22,6 +22,11 @@ end
 local function finite(n) return type(n)=='number' and n==n and math.abs(n)<10000000 end
 local function control(r,p,sender)
     if same(sender,r.character) then return false end
+    if p.op=='pullselo' and read('Me.Class.ShortName')=='BRD' and
+        (p.args==nil or (type(p.args)=='table' and next(p.args)==nil)) then
+        r.pullSeloUntil=mq.gettime()+10000;r.seloNext=0
+        return true
+    end
     local op,a=p.op,p.args
     -- Actors serializes an empty Lua table as nil. Accept that wire form
     -- only for the explicitly supported argument-free controls.
