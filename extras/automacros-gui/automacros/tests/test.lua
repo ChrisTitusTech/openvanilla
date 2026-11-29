@@ -2055,7 +2055,15 @@ for _,class in ipairs({'clr','war','brd'}) do
     Camp.returnTick(r)
     eq(#mock.commands,before,class..' stays within 20 units')
     mock.values['Me.Y']='121'
+    if class=='brd' then
+        mock.values['Me.Class.ShortName']='BRD';mock.values['Me.Casting.ID']='123'
+        r:set({},'castready',0)
+    end
     Camp.returnTick(r)
+    if class=='brd' then
+        eq(mock.commands[#mock.commands-1],'/stopcast','interrupt ordinary song and navigate in same pulse')
+        mock.values['Me.Casting.ID']='0';mock.values['Me.Class.ShortName']='NULL'
+    end
     eq(mock.commands[#mock.commands],'/nav loc 100.000 200.000 5.000 distance=5',class..' returns beyond 20 units')
     Camp.stop(r)
 end

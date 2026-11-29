@@ -3,6 +3,7 @@
 local Bard = require('automacros.bard')
 local Catalog = require('automacros.ability_catalog')
 local Buffs = require('automacros.buffs')
+local Camp = require('automacros.camp')
 local M = {}
 M.events = {{'mezfailure','Your target cannot be mesmerized#*#'}, {'mezfailure','#1# is immune to mesmerization#*#'},
     {'mezbroken','#1# has been awakened by #2#.'}, {'slowfailure','Your target is immune to changes in its attack speed#*#'}}
@@ -50,6 +51,10 @@ end
 function M.classmainloop(r, ...)
     if Bard.defense(r) then return end
     local focus,list=Bard.updateFocus(r)
+    if #list==0 then
+        Camp.returnTick(r)
+        if r.campMovement then return end
+    end
     if #list>0 then
         if Bard.control(r,focus,list) then return end
         if Bard.engageFocus(r,focus) then return end
