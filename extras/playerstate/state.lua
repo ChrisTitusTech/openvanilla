@@ -1,10 +1,14 @@
 local json = require('playerstate.json')
 local M = {}
+-- The local spawn can be the corpse while hovering after death.
+local function characterName(name)
+    return type(name)=='string' and name:gsub("'[sS] [cC][oO][rR][pP][sS][eE]$", '') or name
+end
 
 function M.sample(mq, now)
     if mq.TLO.MacroQuest.GameState() ~= 'INGAME' then return nil end
     local me = mq.TLO.Me
-    local name, server = me.CleanName(), mq.TLO.EverQuest.Server()
+    local name, server = characterName(me.CleanName()), mq.TLO.EverQuest.Server()
     if not name or not server or not me.ID() or me.ID() == 0 then return nil end
     local group = {name}
     for i = 1, mq.TLO.Group.Members() or 0 do
@@ -49,6 +53,13 @@ function M.collector()
         receive = function(state, now)
             if type(state) ~= 'table' or type(state.character) ~= 'string'
                 or type(state.server) ~= 'string' then return end
+            local name=characterName(state.character)
+            if name=='' then return end
+            if name~=state.character then
+                local copy={}
+                for k,v in pairs(state) do copy[k]=v end
+                state=copy;state.character=name
+            end
             state.received_at_epoch = now
             characters[state.server .. ':' .. state.character] = state
         end,

@@ -146,3 +146,21 @@ assert(owner == third and third.writes == 1)
 third.stop('stop'); tick(third)
 assert(owner == nil)
 print('playerstate sampling, ownership, grouping, nulls, isolation and stale-state checks passed')
+
+-- Hovering exposes a corpse name; keep the living character identity.
+me.CleanName=node("Tank's corpse")
+local dead=state.sample(mq,200)
+assert(dead.character=='Tank')
+local deaths=state.collector()
+deaths.receive(sample,199)
+deaths.receive(dead,200)
+assert(#deaths.snapshot(200).characters==1)
+-- Older publishers must not create a second corpse card either.
+local legacy={}
+for k,v in pairs(dead) do legacy[k]=v end
+legacy.character="Tank's corpse"
+deaths.receive(legacy,201)
+assert(#deaths.snapshot(201).characters==1)
+assert(deaths.snapshot(201).characters[1].character=='Tank')
+assert(legacy.character=="Tank's corpse")
+print('PASS stable character identity during death')
