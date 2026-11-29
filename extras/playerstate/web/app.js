@@ -45,6 +45,12 @@ function render() {
     row.classList.toggle('is-stale', isStale);
     setText(card, '.name', char.character);
     setText(card, '.identity', `${char.level ?? '?'} ${char.class ?? ''} · ${char.server}`);
+    const xp = Number.isFinite(char.xp_pct) ? Math.min(100, Math.max(0, char.xp_pct)) : null;
+    const xpText = xp === null ? '--' : `${xp.toFixed(1)}%`;
+    setText(card, '.xp-value', xpText);
+    const xpMeter = card.querySelector('.xp-meter');
+    xpMeter.value = xp ?? 0;
+    xpMeter.setAttribute('aria-label', `Level experience: ${xpText}`);
     setText(card, '.zone', char.zone ?? 'Unknown');
     setText(card, '.freshness', isStale ? 'Stale' : 'Live');
     card.querySelector('.freshness').classList.add(isStale ? 'stale' : 'live');

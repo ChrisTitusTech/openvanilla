@@ -536,8 +536,9 @@ manual intervention. The new collector rebuilds the character list as updates
 arrive, normally within another ten seconds. A collector that is still running
 retains its role while zoning or at character select.
 
-Every ten seconds, characters publish name, server, class, level, zone, HP/mana/
-endurance percentages, group member names (including self and mercenaries),
+Every ten seconds, characters publish name, server, class, level, level XP
+percentage, zone, HP/mana/endurance percentages, group member names (including
+self and mercenaries),
 combat state, target details, their corpses in the current zone (count, IDs,
 coordinates and distance), and a UTC timestamp. Corpse results cover spawns
 known to the client. No target is represented by JSON `null`. The exporter reads

@@ -33,6 +33,7 @@ function M.sample(mq, now)
     local combat = me.CombatState()
     return {
         character = name, server = server, class = me.Class.Name(), level = me.Level(),
+        xp_pct = me.PctExp(),
         zone = mq.TLO.Zone.Name(), zone_short = mq.TLO.Zone.ShortName(),
         zone_id = mq.TLO.Zone.ID(), hp_pct = me.PctHPs(), mana_pct = me.PctMana(),
         endurance_pct = me.PctEndurance(), group = group, combat_status = combat,
@@ -61,7 +62,7 @@ function M.collector()
                 copy.group = json.array(state.group)
                 copy.corpses = json.array(state.corpses)
                 copy.target = state.target or json.null
-                for _, key in ipairs({'hp_pct', 'mana_pct', 'endurance_pct'}) do
+                for _, key in ipairs({'hp_pct', 'mana_pct', 'endurance_pct', 'xp_pct'}) do
                     if copy[key] == nil then copy[key] = json.null end
                 end
                 result[#result + 1] = copy

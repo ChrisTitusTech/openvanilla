@@ -17,6 +17,7 @@ me.Class = {Name = node('Warrior')}
 me.CombatState = node('COMBAT')
 me.PctMana = node(nil)
 me.PctEndurance = node(80)
+me.PctExp = node(42.75)
 local mq = {TLO = {
     MacroQuest = {GameState = function() return game_state end},
     EverQuest = {Server = node('test')}, Me = me, Target = target,
@@ -29,6 +30,7 @@ local mq = {TLO = {
 }}
 local sample = state.sample(mq, 100)
 assert(sample.character == 'Tank' and sample.in_combat)
+assert(sample.xp_pct == 42.75)
 assert(#sample.group == 3 and sample.group[3] == 'Merc')
 assert(sample.target.id == 20)
 assert(sample.corpses_in_zone == 2 and sample.corpses[2].id == 12)
@@ -36,6 +38,7 @@ local collector = state.collector()
 collector.receive(sample, 100)
 local snapshot = collector.snapshot(130)
 assert(not snapshot.characters[1].stale)
+assert(snapshot.characters[1].xp_pct == 42.75)
 assert(collector.snapshot(131).characters[1].stale)
 assert(snapshot.characters[1].stale == false) -- old snapshots remain stable
 local second = state.sample(mq, 101)
@@ -47,12 +50,14 @@ target.ID = node(0)
 mq.TLO.Group.Members = node(0)
 corpses = {}
 me.CombatState = node('RESTING')
+me.PctExp = node(nil)
 sample = state.sample(mq, 103)
 collector.receive(sample, 103)
 local encoded = json.encode(collector.snapshot(103))
 assert(encoded:find('"target":null', 1, true))
 assert(encoded:find('"corpses":[]', 1, true))
 assert(encoded:find('"mana_pct":null', 1, true))
+assert(encoded:find('"xp_pct":null', 1, true))
 assert(not sample.in_combat and #sample.group == 1)
 game_state = 'CHARSELECT'
 assert(state.sample(mq, 104) == nil)
