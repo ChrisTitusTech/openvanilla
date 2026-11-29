@@ -18,7 +18,9 @@ const timeOnly = value => {
 
 function render() {
   const elapsed = Math.max(0, (Date.now() - receivedAt) / 1000);
-  const characters = latest?.characters ?? [];
+  // Old collectors may retain corpse identities indefinitely as stale rows.
+  const characters = (latest?.characters ?? []).filter(char =>
+    !/'s corpse$/i.test(char.character ?? ''));
   const collectorStale = !latest || latest.stale || latest.age_seconds + elapsed > 30;
   const stale = char => connectionError || collectorStale || char.stale || char.age_seconds + elapsed > 30;
   const fresh = characters.filter(char => !stale(char));
