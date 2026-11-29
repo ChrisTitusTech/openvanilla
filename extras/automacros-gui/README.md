@@ -208,6 +208,12 @@ invisibility and XTargets via fresh Actors observations. If anyone loses
 invisibility, it refreshes Clouding once the group has no XTargets and the
 AA is ready. Unknown or stale observations delay the refresh.
 Normal rotations are paused during travel to avoid breaking invisibility.
+Active travel also continuously disables auto-attack and combat stick, even
+when XTargets appear, and temporarily suspends MQ2Melee. Travel Off restores
+the plugin's previous enabled state and resumes normal XTarget combat when
+Auto melee is enabled. A monk with return movement off can fight nearby
+encounter mobs without setting a new camp; enabled return movement retains
+the strict inside-camp combat boundary.
 Travel Mode Off stops follow and uses `/makemevisible` on every client,
 then restores the prior monk auto-pull preference; no new pulls occur until
 camp is set. Set Group Camp Here establishes the destination camp (and also

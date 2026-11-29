@@ -1082,7 +1082,8 @@ end
 -- Basic camp combat uses the same attack and stick primitives as the
 -- bard/warrior; trained monk abilities are scheduled after engagement.
 local function engageCombat(r,s,hostile,assist)
-    if cfg(r,'UseMelee')~=1 or not s.camp or yes('Navigation.Active') then return end
+    if cfg(r,'UseMelee')~=1 or yes('Navigation.Active') or
+        (cfg(r,'ReturnToCamp')==1 and not s.camp) then return end
     if cfg(r,'ReturnToCamp')==1 and campDistance(s)>cfg(r,'AutoCampRadius') then
         stopCombat(r,s);return
     end
@@ -1339,7 +1340,7 @@ function M.classmainloop(r)
         return
     end
     if s.restOwned and not sitting() and yes('Me.Standing') and t>=(s.nextRestCommand or 0) then s.restOwned=nil end
-    if not s.camp then
+    if not s.camp and (cfg(r,'ReturnToCamp')==1 or not engaged and not assist) then
         -- Out-of-combat recovery is useful after a death or before camp is
         -- established, too. Do not require an active pull or camp to sit.
         local endu=num('Me.PctEndurance')
@@ -1434,7 +1435,7 @@ function M.classmainloop(r)
         if (engaged or assist) and engageCombat(r,s,hostile,assist) then
             status(r,s,'Fighting extended target; return to camp off')
         else
-            status(r,s,'Return to camp off; camp location retained')
+            status(r,s,s.camp and 'Return to camp off; camp location retained' or 'Return to camp off')
         end
         return
     end

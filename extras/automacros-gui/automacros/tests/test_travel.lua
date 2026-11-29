@@ -30,8 +30,9 @@ return function(setup,mock,eq)
         for i=before+1,#mock.commands do if mock.commands[i]==line then return true end end
         return false
     end
-    local normal={}
+    local normal,original={},{}
     for i,r in ipairs(clients) do
+        original[i]=r.funcs.classmainloop
         normal[i]=0;r.funcs.classmainloop=function() normal[i]=normal[i]+1 end
     end
     -- Every class may lead. The sender applies locally and the peer
@@ -76,6 +77,40 @@ return function(setup,mock,eq)
             if r.monk then eq(r:get({},'AutoPull'),1,'restore prior monk pull preference') end
             local count=normal[i];r:call('classmainloop');eq(normal[i],count+1,'combat rotation resumes')
         end
+    end
+    -- Active travel suppresses late attack/stick from any source. Plugin
+    -- state is restored on exit, independently of the Auto melee preference.
+    for i,r in ipairs(clients) do
+        player(i);r:set({},'UseMelee',1)
+        mock.values['Melee.Enable']='TRUE'
+        local before=#mock.commands;r:dispatch('travelon',r.character)
+        assert(issued(before,'/melee off'),'disable combat plugin when entering travel')
+        mock.values['Melee.Enable']='FALSE'
+        mock.values['Me.XTarget']='1';mock.values['Me.XTarget[1].ID']='900'
+        mock.values['Me.Combat']='TRUE';mock.values['Stick.Active']='TRUE';mock.values['Stick.Status']='ON'
+        mock.time=mock.time+300;before=#mock.commands
+        local count=normal[i];r:call('classmainloop')
+        assert(issued(before,'/squelch /attack off'),'suppress new auto-attack despite XTarget')
+        assert(issued(before,'/stick off'),'stop combat stick despite XTarget')
+        eq(normal[i],count,'combat does not escape active travel')
+        eq(r:get({},'UseMelee'),1,'travel does not change Auto melee preference')
+        mock.time=mock.time+300;mock.values['Melee.Enable']='TRUE';mock.values['Melee.Combat']='TRUE'
+        before=#mock.commands;r:call('classmainloop')
+        assert(issued(before,'/melee reset') and issued(before,'/melee off'),'disable a plugin re-enabled during travel')
+        assert(issued(before,'/squelch /attack off'),'suppress repeated late attack')
+        mock.values['Melee.Enable']='FALSE';mock.values['Me.Combat']='FALSE'
+        mock.values['Me.XTarget']='0';mock.values['Me.XTarget[1].ID']='0'
+        mock.values['Stick.Active']='FALSE';mock.values['Stick.Status']='OFF'
+        r:dispatch('travelon',names[i==1 and 2 or 1])
+        mock.values['Me.XTarget']='1';mock.values['Me.XTarget[1].ID']='900'
+        before=#mock.commands;r:dispatch('traveloff')
+        assert(issued(before,'/melee on'),'restore originally enabled plugin after travel')
+        local resumed=normal[i];before=#mock.commands;r:call('classmainloop')
+        eq(normal[i],resumed+1,'XTarget combat resumes after explicit travel off')
+        assert(not issued(before,'/squelch /attack off'),'travel suppression no longer runs after off')
+        player(i);mock.values['Melee.Enable']='FALSE';r:dispatch('travelon',r.character)
+        before=#mock.commands;r:dispatch('traveloff')
+        assert(not issued(before,'/melee on'),'leave originally disabled plugin disabled')
     end
     -- The cleric rotation is paused during travel, so the travel controller
     -- itself must dismount before starting follow, including after zoning.
@@ -180,6 +215,27 @@ return function(setup,mock,eq)
     monk:dispatch('traveloff')
     eq(monk:get({},'AutoPull'),0,'do not enable a previously disabled puller')
     eq(Travel.on(monk,'Stranger'),false,'reject a non-group leader')
+    -- Use the real monk rotation: travel removes its pull camp, but travel
+    -- off must still engage a nearby XTarget when return and Auto melee allow it.
+    player(1);monk.funcs.classmainloop=original[1]
+    monk:set({},'UseMelee',1);monk:set({},'MonkUseAbilities',0);monk:set({},'AutoAssistAt',100)
+    mock.values['Melee.Enable']='FALSE';monk:dispatch('travelon',monk.character)
+    mock.values['Me.XTarget']='1';mock.values['Me.XTarget[1].ID']='900'
+    mock.values['Me.XTarget[1].Type']='NPC';mock.values['Me.XTarget[1].TargetType']='Auto Hater'
+    for k,v in pairs({ID=900,Type='NPC',Targetable='TRUE',CleanName='a travel encounter',PctHPs=70,LineOfSight='TRUE',X=105,Y=200,Z=5,Distance3D=5}) do
+        mock.values['Spawn[id 900].'..k]=tostring(v)
+    end
+    mock.values['Target.ID']='900';mock.values['Target.MaxRangeTo']='20'
+    mock.values['Me.CombatState']='COMBAT';mock.values['Me.PctEndurance']='100'
+    mock.values['Group.Member[1].Aggressive']='TRUE'
+    before=#mock.commands;monk:call('classmainloop')
+    assert(not issued(before,'/squelch /attack on'),'real monk does not engage travel XTarget')
+    monk:dispatch('traveloff');before=#mock.commands;monk:call('classmainloop')
+    eq(monk.monk.camp,nil,'travel off does not need a new camp for local combat')
+    assert(issued(before,'/squelch /attack on'),'real monk attacks nearby XTarget immediately after travel off')
+    monk:set({},'UseMelee',0);mock.values['Me.Combat']='FALSE'
+    before=#mock.commands;monk:call('classmainloop')
+    assert(not issued(before,'/squelch /attack on'),'Auto melee off still prevents post-travel attack')
     mock.values=saved
     print('PASS group travel from every class, persistent follow, cleric dismount, bard AA-only sequencing, combat deferral and travel off')
 end

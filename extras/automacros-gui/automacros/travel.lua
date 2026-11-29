@@ -32,12 +32,29 @@ end
 local function dropTravelObservations(r,t)
     for key in pairs(t and t.observationKeys or {}) do Obs.drop(r,key) end
 end
+local function suppressCombat(r,t)
+    local now=mq.gettime()
+    if yes('Plugin[MQ2Melee].IsLoaded') and yes('Melee.Enable') and now>=(t.nextMeleeStop or 0) then
+        if yes('Melee.Combat') then cmd(r,'/melee reset') end
+        cmd(r,'/melee off');t.nextMeleeStop=now+250
+        r:logAction('travel-melee-off','Travel disabled MQ2Melee combat automation')
+    end
+    -- Other plugins, assist settings or keys can switch attack back on.
+    -- Recheck throughout travel, including when an XTarget appears.
+    if yes('Me.Combat') and now>=(t.nextAttackStop or 0) then
+        cmd(r,'/squelch /attack off');t.nextAttackStop=now+250
+        r:logAction('travel-attack-off','Travel suppressed auto-attack')
+    end
+    if (yes('Stick.Active') or read('Stick.Status')=='ON') and now>=(t.nextStickStop or 0) then
+        cmd(r,'/stick off');t.nextStickStop=now+250
+    end
+end
 local function start(r,t)
+    if t.meleeWasEnabled==nil then t.meleeWasEnabled=yes('Melee.Enable') end
     r:dispatch('campoff');Camp.shutdown(r);clearFollow(r)
     if yes('Navigation.Active') then cmd(r,'/nav stop') end
     if yes('MoveTo.Moving') then cmd(r,'/moveto off') end
-    if yes('Stick.Active') or read('Stick.Status')=='ON' then cmd(r,'/stick off') end
-    if yes('Me.Combat') then cmd(r,'/squelch /attack off') end
+    suppressCombat(r,t)
     stopFollow(r)
     if read('Me.Class.ShortName')=='BRD' then
         cmd(r,'/stopsong')
@@ -61,7 +78,7 @@ function M.on(r,leader)
     local old=r.travel
     if old and same(old.leader,leader) then return true end
     local autoPull=old and old.autoPull or r:get({},'AutoPull')
-    r.travel={leader=leader,phase='pending',autoPull=autoPull}
+    r.travel={leader=leader,phase='pending',autoPull=autoPull,meleeWasEnabled=old and old.meleeWasEnabled}
     if autoPull~=nil then r:set({},'AutoPull',0);r:set({},'changetoini',1) end
     if old then dropTravelObservations(r,old);if old.phase=='active' then stopFollow(r) end end
     r:log('Travel mode requested: leader='..leader)
@@ -76,6 +93,9 @@ local function finish(r,visible)
     dropTravelObservations(r,t)
     stopFollow(r);clearFollow(r)
     if t and t.autoPull~=nil then r:set({},'AutoPull',t.autoPull);r:set({},'changetoini',1) end
+    if t and t.meleeWasEnabled and yes('Plugin[MQ2Melee].IsLoaded') and not yes('Melee.Enable') then
+        cmd(r,'/melee on')
+    end
     if visible then cmd(r,'/makemevisible') end
     if t then r:log('Travel mode off') end
 end
@@ -172,6 +192,7 @@ function M.tick(r)
         M.off(r);return false
     end
     if yes('Me.Zoning') or yes('Me.Hovering') or yes('Me.Dead') or read('Me.State')=='FEIGN' or yes('Me.Feigning') then return true end
+    suppressCombat(r,t)
     local zone=num('Zone.ID');local now=mq.gettime()
     if zone~=t.zone then
         stopFollow(r);dropTravelObservations(r,t);t.observationKeys=nil
