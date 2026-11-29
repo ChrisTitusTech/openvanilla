@@ -146,7 +146,9 @@ return movement and monk pulling while retaining the exact group camp
 coordinates, including across a same-zone reload. Rechecking resumes the
 saved destination rather than setting a new camp at the current position.
 **Auto melee** remains independent: the monk continues assisting nearby
-encounter mobs even when away from the saved camp. The explicit **Camp off**
+encounter mobs even when away from the saved camp. With **Return to camp**
+checked, both the monk and its melee target must be inside the configured
+camp radius. Crossing that boundary stops owned attack and stick movement. The explicit **Camp off**
 button still clears the monk pull anchor; **Set camp here** sets a new one.
 
 ### Group communication

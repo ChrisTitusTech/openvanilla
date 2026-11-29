@@ -314,13 +314,7 @@ local function combatTargetInCamp(r,s,id)
     if cfg(r,'ReturnToCamp')~=1 then
         return distance(p,position('Me'))<=combatCampRadius(r)
     end
-    local d=distance(p,s.camp)
-    if d<=combatCampRadius(r) then return true end
-    -- The warrior may have intercepted an add farther out. Assist a damaged
-    -- extended target near the living tank, but never chase distant roamers.
-    if d>cfg(r,'AutoCampRadius')+50 or num(spawn(id)..'.PctHPs')>=100 then return false end
-    local tank=groupTank()
-    return tank and distance(p,position(spawn(tank.id)))<=35 or false
+    return distance(p,s.camp)<=cfg(r,'AutoCampRadius')
 end
 local function tankHoldingCamp(r,s,hostile,assist,tank)
     if not tank or not s.camp then return false end
@@ -1089,7 +1083,9 @@ end
 -- bard/warrior; trained monk abilities are scheduled after engagement.
 local function engageCombat(r,s,hostile,assist)
     if cfg(r,'UseMelee')~=1 or not s.camp or yes('Navigation.Active') then return end
-    if cfg(r,'ReturnToCamp')==1 and not s.combatId and campDistance(s)>cfg(r,'AutoCampRadius')+50 then return end
+    if cfg(r,'ReturnToCamp')==1 and campDistance(s)>cfg(r,'AutoCampRadius') then
+        stopCombat(r,s);return
+    end
     local function valid(id)
         if not npc(id) or trap(id) then return false end
         local e=spawn(id)
@@ -1099,7 +1095,7 @@ local function engageCombat(r,s,hostile,assist)
             ((hp>0 and hp<=threshold) or (hp==0 and threshold==100)) and
             combatTargetInCamp(r,s,id)
     end
-    if s.combatId and valid(assist) and assist~=s.combatId then stopCombat(r,s) end
+    if s.combatId and (not valid(s.combatId) or (valid(assist) and assist~=s.combatId)) then stopCombat(r,s) end
     local id=(valid(assist) and assist or nil) or s.combatId
     local lowest=101
     if not id then
@@ -1170,7 +1166,9 @@ local function maintainCombat(r,s,hostile,assist)
     if not s.combatId then return end
     local listed=s.combatId==assist
     for _,id in ipairs(hostile) do if id==s.combatId then listed=true;break end end
-    if cfg(r,'UseMelee')~=1 or not listed or not npc(s.combatId) or num('Target.ID')~=s.combatId then
+    local outsideCamp=cfg(r,'ReturnToCamp')==1 and
+        (campDistance(s)>cfg(r,'AutoCampRadius') or not combatTargetInCamp(r,s,s.combatId))
+    if outsideCamp or cfg(r,'UseMelee')~=1 or not listed or not npc(s.combatId) or num('Target.ID')~=s.combatId then
         stopCombat(r,s)
     end
 end
