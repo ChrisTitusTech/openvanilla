@@ -66,6 +66,7 @@ done
 [[ -f "$mq_dir/MacroQuest.exe" ]] || die "MacroQuest.exe not found in: $mq_dir (run tools/linux/build.sh)"
 if [[ "$mq_dir" -ef "$repo/build/linux-x64/bin/release" ]]; then
     "$repo/tools/linux/link-autolua.sh" "$mq_dir/lua" || die "could not link the tracked AutoLua scripts"
+    "$repo/tools/linux/link-playerstate.sh" "$mq_dir/lua" || die "could not link the playerstate addon"
     "$repo/tools/linux/link-mydps.sh" "$mq_dir/lua" || die "could not link the pinned MyDPS addon"
 fi
 (( ${#tags[@]} > 0 )) || die "TAGS is empty"

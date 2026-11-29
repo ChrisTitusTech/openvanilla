@@ -513,6 +513,45 @@ Open the **Party** tab of DPS Report to see current or last battle DPS
 shared via Actors (enabled by default). `/mydps history on` opens the report
 if hidden; `/mydps exit` stops the addon. No DanNet announcement is needed.
 
+### Character state outside the game
+
+The build and launcher link `extras/playerstate` into `lua/playerstate`.
+For an existing build, install the link without rebuilding:
+
+```bash
+tools/linux/link-playerstate.sh
+```
+
+Run `/lua run playerstate collector` on **one** character and
+`/lua run playerstate` on each other character. MQ2Lua and the MacroQuest
+launcher must be running for Actors communication. The collector also publishes
+its own state. A file lock prevents two collectors from writing the same output.
+Use `/playerstate stop` to stop a publisher or collector. To move the collector,
+stop it first, then restart the script in collector mode on the new character.
+
+Every ten seconds, characters publish name, server, class, level, zone, HP/mana/
+endurance percentages, group member names (including self and mercenaries),
+combat state, target details, their corpses in the current zone (count, IDs,
+coordinates and distance), and a UTC timestamp. Corpse results cover spawns
+known to the client. No target is represented by JSON `null`. The exporter reads
+state only and does not send game commands. It pauses publishing outside INGAME.
+
+The collector atomically replaces `config/playerstate.json`. From Linux:
+
+```bash
+python3 tools/linux/playerstate.py
+python3 tools/linux/playerstate.py --watch
+python3 tools/linux/playerstate.py --json
+```
+
+The reader honors `MQ_DIR`, or accepts `--file /path/to/playerstate.json`.
+Both missing character updates and a stopped collector become stale after
+30 seconds; the reader recalculates age even when the JSON stops changing.
+Disconnected characters remain visible as stale until the collector restarts.
+Exit codes: `0` for fresh nonempty data, `1` for a read/schema error, `2` for
+stale or empty data. These commands work without interacting with a game window;
+the Lua scripts must be started in the clients first.
+
 ## 5. Keep the build and settings up to date
 
 When EverQuest patches, update the game through Steam and make sure the
