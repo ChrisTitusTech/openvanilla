@@ -785,9 +785,9 @@ end
 local function campPickup(r,s,hostile,assist,t)
     local id=s.waitMobId
     if s.phase~='waitingMob' or not s.camp or t>=(s.waitMobDeadline or 0) or
-        campDistance(s)>cfg(r,'AutoCampRadius') or cfg(r,'MonkUseAbilities')~=1 or
-        not npc(id) or trap(id) or #hostile>=3 or (assist and assist~=id) or s.combatId or
-        yes('Me.Combat') or yes('Stick.Active') or not yes('Me.Standing') or stunned() or
+        campDistance(s)>math.min(12,cfg(r,'AutoCampRadius')) or cfg(r,'MonkUseAbilities')~=1 or
+        not npc(id) or trap(id) or #hostile>=3 or (assist and assist~=id) or
+        not yes('Me.Standing') or stunned() or
         num('Me.Casting.ID')>0 then return false end
     local listed=false
     for _,other in ipairs(hostile) do
