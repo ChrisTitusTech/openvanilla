@@ -13,23 +13,47 @@ local function desired(label)
     for _,s in ipairs(show) do if label==s then return 'Show' end end
     for _,s in ipairs(hide) do if label:find(s,1,true) then return 'Hide' end end
 end
+local report
+local function waitFor(test,message)
+    mq.delay(2000,test)
+    assert(test(),message)
+end
 local function select(id,index)
     assert(index>0,'Missing selection for '..id)
     mq.cmdf('/notify OptionsWindow %s listselect %d',id,index)
-    mq.delay(150)
+    waitFor(function() return num(child(id)..'.SelectedIndex')==index end,'Selection timed out: '..id)
 end
 local function main()
-    if read('Window[OptionsWindow].Open')~='TRUE' then mq.cmd('/keypress alt+o');mq.delay(500) end
-    assert(num(list..'.ID')>0,'Modern chat controls unavailable; open Options > Chat.')
+    if read('Window[OptionsWindow].Open')~='TRUE' then mq.cmd('/keypress alt+o');waitFor(function() return read('Window[OptionsWindow].Open')=='TRUE' end,'Options did not open') end
+    assert(read(list..'.ScreenID')=='ONP_ChatSettingsList','Modern chat controls unavailable; open Options > Chat.')
     local all=num(child('ONP_ChatFilterCombobox')..'.List[=All]')
     select('ONP_ChatFilterCombobox',all)
     local count=num(list..'.Items');assert(count>0,'No chat filters found.')
-    local report=assert(io.open(mq.configDir..'/setfilters-last-run.tsv','w'))
+    local name=read('Me.CleanName'):gsub('[^%w_-]','_')
+    local path=mq.configDir..'/setfilters-'..name..'-'..os.date('%Y%m%d-%H%M%S')..'.tsv'
+    local suffix=0
+    while true do
+        local existing=io.open(path,'r')
+        if not existing then break end
+        existing:close();suffix=suffix+1
+        path=mq.configDir..'/setfilters-'..name..'-'..os.date('%Y%m%d-%H%M%S')..'-'..suffix..'.tsv'
+    end
+    report=assert(io.open(path,'w'))
+    say('Report: '..path)
+    local labels={}
+    for i=1,count do labels[i]=read(list..'.List['..i..',1]') end
+    local function stable()
+        assert(read('Window[OptionsWindow].Open')=='TRUE','Options closed during run.')
+        assert(num(child('ONP_ChatFilterCombobox')..'.SelectedIndex')==all,'Filter category changed.')
+        assert(num(list..'.Items')==count,'Filter list changed.')
+        for i=1,count do assert(read(list..'.List['..i..',1]')==labels[i],'Filter rows changed.') end
+    end
     report:write('Filter\tBefore\tRequested\tAfter\tResult\n')
     local applied,failed,unchanged=0,0,0
     local mercSeen=false
     for i=1,count do
-        local label=read(list..'.List['..i..',1]')
+        stable()
+        local label=labels[i]
         local want=desired(label)
         if label:lower():find('mercenary',1,true) then mercSeen=true end
         assert(read('Window[OptionsWindow].Open')=='TRUE','Options closed during run; rerun to finish.')
@@ -37,8 +61,13 @@ local function main()
         if want then
             local before=read(list..'.List['..i..',3]')
             select('ONP_ChatSettingsList',i)
+            stable()
             local option=num(combo..'.List[='..want..']')
-            if option>0 then select('ONP_FilterComboBox',option) end
+            if option>0 then
+                select('ONP_FilterComboBox',option)
+                mq.delay(2000,function() return read(list..'.List['..i..',3]'):lower()==want:lower() end)
+            end
+            stable()
             local after=read(list..'.List['..i..',3]')
             local ok=option>0 and after:lower()==want:lower()
             report:write(table.concat({label,before,want,after,ok and 'OK' or 'FAILED'},'\t'),'\n');report:flush()
@@ -48,10 +77,11 @@ local function main()
             report:write(table.concat({label,read(list..'.List['..i..',3]'),'UNCHANGED',read(list..'.List['..i..',3]'),'SKIPPED'},'\t'),'\n')
         end
     end
-    report:close()
+    report:close();report=nil
     if not mercSeen then failed=failed+1;say('FAILED: no mercenary filter found; check the All category and UI.') end
     if applied==0 then say('WARNING: no settings were verified.') end
-    say(string.format('Verified %d filters; %d failures; %d unrecognized filters preserved. Report: %s/setfilters-last-run.tsv',applied,failed,unchanged,mq.configDir))
+    say(string.format('Verified %d filters; %d failures; %d unrecognized filters preserved. Report: %s',applied,failed,unchanged,path))
 end
 local ok,err=pcall(main)
+if report then report:write('ABORTED\t'..tostring(err):gsub('[\t\r\n]',' ')..'\n');report:close() end
 if not ok then say('Stopped: '..tostring(err)) end
