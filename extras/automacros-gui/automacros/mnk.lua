@@ -477,6 +477,12 @@ local function scanIds(r,s)
     end
     return ids,radius
 end
+local function crowdedTarget(id)
+    local p=position(spawn(id))
+    if not p then return false end
+    local z=p.z==0 and 0.001 or p.z -- 'loc' treats zero Z as unspecified
+    return num(string.format('SpawnCount[npc loc %.3f %.3f %.3f radius 45 zradius 25]',p.x,p.y,z))>=3
+end
 local function selectTarget(r,s,method)
     local ids,radius=scanIds(r,s)
     local t=now();local rejected={};local samples={}
@@ -492,6 +498,7 @@ local function selectTarget(r,s,method)
                 if distance(p,entry.pos)<=60 then reason='recently lost pull cluster';break end
             end
         end
+        if not reason and crowdedTarget(id) then reason="crowded target" end
         local path
         if not reason then
             path=num('Navigation.PathLength[id '..id..']')
@@ -542,24 +549,32 @@ local function selectTarget(r,s,method)
         s.lastScan=detail;s.nextScanLog=t+10000
     end
 end
-local function reject(r,s,reason)
-    if s.pullId then s.rejected[s.pullId]=now()+30000 end
-    returnHome(r,s,reason)
-end
 local function setPullTarget(r,s,id,path)
     s.pullId=id;s.pullName=tostring(read(spawn(id)..'.CleanName'))
+    s.approachDistance=nil;s.approachProgressAt=now();s.losRetry=nil
+    s.deadline=now()+clamp(math.ceil((path or 0)/15)*1000+10000,15000,90000)
     s.pathLength=path;s.nextRescan=now()+1000;s.faceId=nil;s.navApproachRange=nil;s.nextCrowdCheck=nil
     s.pullTagAt=nil;s.pullFadeCast=nil;s.pullFadeAt=nil;s.pullFadeEnded=nil
     s.reacquireAttempts=0;s.reacquireDeadline=nil
     status(r,s,string.format('Pulling %s (ID %d, path %.0f)',s.pullName,id,path or 0))
 end
--- Count the intended victim's neighbours, not just NPCs beside the
--- puller. Distant Strike can tag a social pack from hundreds of units away.
-local function crowdedTarget(id)
-    local p=position(spawn(id))
-    if not p then return false end
-    local z=p.z==0 and 0.001 or p.z -- 'loc' treats zero Z as unspecified
-    return num(string.format('SpawnCount[npc loc %.3f %.3f %.3f radius 45 zradius 25]',p.x,p.y,z))>=3
+local function reject(r,s,reason)
+    local t=now()
+    s.pullFailures=s.pullFailures or {}
+    if s.pullId then
+        local n=(s.pullFailures[s.pullId] or 0)+1
+        s.pullFailures[s.pullId]=n
+        s.rejected[s.pullId]=t+math.min(300000,30000*2^math.min(n-1,4))
+    end
+    if s.phase=='outbound' and t<(s.tripDeadline or 0) then
+        local id,path=selectTarget(r,s,pullMethod(r))
+        if id then
+            stopNav(r,s);setPullTarget(r,s,id,path)
+            s.action=nil;s.engageDeadline=nil
+            return
+        end
+    end
+    returnHome(r,s,reason)
 end
 local function rejectCrowded(r,s)
     local p=position(spawn(s.pullId))
@@ -1544,7 +1559,7 @@ function M.classmainloop(r)
         if assist then returnHome(r,s,'Group already fighting');return end
         local ready,reason=groupReady(r)
         if not ready then returnHome(r,s,reason);return end
-        if not eligible(r,s,s.pullId) or t>=s.deadline or (s.engageDeadline and t>=s.engageDeadline) then
+        if not eligible(r,s,s.pullId) or t>=s.deadline or t>=(s.tripDeadline or math.huge) or (s.engageDeadline and t>=s.engageDeadline) then
             reject(r,s,'Pull target unavailable, unreachable or timed out');return
         end
         local namedReady,namedReason=M.namedPullReady(r,s.pullId)
@@ -1557,9 +1572,19 @@ function M.classmainloop(r)
         if not method then
             stopNav(r,s);status(r,s,'Waiting for Distant Strike');return
         end
+        if not s.approachDistance or dist<s.approachDistance-5 then
+            s.approachDistance=dist;s.approachProgressAt=t
+        elseif not canTag(r,s.pullId,method) and t-(s.approachProgressAt or t)>=8000 then
+            reject(r,s,'Pull approach stalled');return
+        end
         local taggable=canTag(r,s.pullId,method)
         -- LOS must not override the navigation stopping distance.
         if dist<=method.range and not yes(spawn(s.pullId)..'.LineOfSight') then
+            local range=math.max(minPullDistance(r)+25,math.floor(method.range)-50)
+            if not s.losRetry and range<dist then
+                stopNav(r,s);s.losRetry=t+5000
+                if startNav(r,s,'id '..s.pullId,range) then return end
+            elseif s.losRetry and t<s.losRetry and dist>range+5 then return end
             reject(r,s,'Pull target has blocked line of sight');return
         end
         if not taggable and t>=(s.nextRescan or 0) then
@@ -1674,7 +1699,7 @@ function M.classmainloop(r)
     if not method then status(r,s,'Waiting for Distant Strike');s.nextPull=t+1000;return end
     local id,path=selectTarget(r,s,method)
     if not id then status(r,s,s.scanSummary or 'No eligible reachable NPC in pull radius');s.nextPull=t+1000;return end
-    s.phase='outbound';s.deadline=t+45000
+    s.phase='outbound';s.deadline=t+45000;s.tripDeadline=t+120000
     s.action=nil;s.engageDeadline=nil;s.waitMobId=nil
     setPullTarget(r,s,id,path)
 end
