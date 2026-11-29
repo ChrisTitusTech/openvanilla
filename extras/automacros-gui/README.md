@@ -188,6 +188,13 @@ The selected existing quest can also be used to catch up missing peers.
 Mimic can always be turned off manually;
 AutoLua also releases its owned mimic mode on graceful shutdown.
 
+### Party DPS
+
+Every AutoLua class starts the bundled MyDPS damage meter at startup,
+including after an AutoLua reload. An already starting, running or paused
+MyDPS instance is preserved. MyDPS enables **Announce to Actors** by default;
+leave it enabled on each character to share DPS in the **Party** tab.
+
 ### Group travel
 
 The Movement controls have two rows: **Set camp here** (local), **Set Group
@@ -624,10 +631,6 @@ NPCs within 45 units of the intended target, even at Distant Strike
 range. Temporarily skip a crowded cluster instead of tagging it. After
 an emergency abort, return to the saved camp when safe. Stalled
 navigation is replanned when the monk is not rooted or stunned.
-
-Monk AutoLua starts the bundled MyDPS damage meter at startup, including
-after an AutoLua reload. An already starting, running or paused MyDPS
-instance is preserved.
 
 At camp, the monk scans all occupied extended-target slots for living
 NPCs. It follows the eligible tank/group assist focus; without one, it

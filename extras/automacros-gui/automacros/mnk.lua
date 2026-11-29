@@ -1196,11 +1196,6 @@ function M.classvarsetup(r)
 end
 function M.setupspells(r)
     local s=state(r)
-    local dps=read('Lua.Script[mydps].Status')
-    if dps~='RUNNING' and dps~='PAUSED' and dps~='STARTING' then
-        command(r,'/lua run mydps start')
-        r:log('Monk: Starting MyDPS damage meter')
-    end
     suspendMelee(r,s)
     discoverAbilities(r,s)
     if not yes('Plugin[MQ2Nav].IsLoaded') then command(r,'/plugin MQ2Nav load noauto') end
