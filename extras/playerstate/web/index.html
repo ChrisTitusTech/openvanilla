@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Party Watch | EverQuest</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div><p class="eyebrow">EVERQUEST / CHARACTER STATUS</p><h1>Party Watch<span>.</span></h1></div>
+    <div class="connection"><span id="connection" class="badge">Connecting</span><p>Updates every 10 seconds</p></div>
+  </header>
+  <main>
+    <section class="overview" aria-label="Party overview">
+      <div><span class="label">Characters</span><strong id="total">--</strong></div>
+      <div><span class="label">Fresh updates</span><strong id="fresh">--</strong></div>
+      <div><span class="label">In combat</span><strong id="combat">--</strong></div>
+      <div><span class="label">Corpses reported</span><strong id="corpses">--</strong></div>
+    </section>
+    <div class="toolbar"><p id="snapshot">Waiting for the first snapshot.</p><button id="refresh" type="button">Refresh now</button></div>
+    <p id="notice" class="notice" role="status" aria-live="polite">Connecting to the collector...</p>
+    <section id="characters" class="characters" aria-label="Character status"></section>
+    <noscript><p class="notice">Enable JavaScript to load character status.</p></noscript>
+  </main>
+  <footer>Read-only party telemetry <span>/</span> Times shown in your local timezone. Stale means no update for over 30 seconds.</footer>
+  <template id="character-template">
+    <article class="character">
+      <div class="card-top"><span class="server"></span><span class="badge freshness"></span></div>
+      <h2 class="name"></h2><p class="identity"></p>
+      <div class="location"><span class="label">ZONE</span><strong class="zone"></strong></div>
+      <div class="resources"></div>
+      <div class="details">
+        <div><span class="label">Combat status</span><strong class="combat-status"></strong></div>
+        <div><span class="label">Current target</span><strong class="target"></strong></div>
+      </div>
+      <div class="group-block"><span class="label">Group composition</span><div class="group"></div></div>
+      <div class="corpse-block"><span class="label corpse-count"></span><ul class="corpse-list"></ul></div>
+      <p class="timestamp"></p>
+    </article>
+  </template>
+</body>
+</html>

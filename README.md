@@ -552,6 +552,63 @@ Exit codes: `0` for fresh nonempty data, `1` for a read/schema error, `2` for
 stale or empty data. These commands work without interacting with a game window;
 the Lua scripts must be started in the clients first.
 
+#### LAN dashboard
+
+The same snapshot is available as an automatically refreshing webpage. Install
+and start the user service once (the supplied unit assumes this checkout is at
+`~/github/openvanilla`; adjust its paths if needed):
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp tools/linux/playerstate-web.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now playerstate-web.service
+```
+
+Open `http://<this-system-LAN-IP>:8787/` from any device on the network. The page
+shows all reported characters, resource bars, group members, combat and target
+details, corpses and timestamps. It refreshes every ten seconds while visible.
+Missing data, stale clients and a stopped collector are displayed explicitly.
+The dashboard reads the existing file; extra viewers do not increase game-side
+sampling or Actors traffic. No additional Python packages or frontend build are
+needed. The original command-line reader remains available.
+
+The server listens on all IPv4 interfaces and provides read-only status without
+authentication. Only the dashboard assets and `/api/state` are served; the MQ
+configuration directory is not exposed. For a custom MQ directory, put
+`MQ_DIR=/absolute/path/to/mq` in `~/.config/openvanilla/playerstate-web.env`, then
+restart the service. For other bind addresses, ports or snapshot files, run:
+
+```bash
+python3 tools/linux/playerstate_web.py --host 0.0.0.0 --port 8787 --file /path/to/playerstate.json
+```
+
+On a host using firewalld, permit the dashboard only from the intended LAN.
+For example, for a `10.0.0.0/24` LAN on the active `public` zone:
+
+```bash
+sudo firewall-cmd --zone=public --add-rich-rule='rule family="ipv4" source address="10.0.0.0/24" port port="8787" protocol="tcp" accept'
+sudo firewall-cmd --permanent --zone=public --add-rich-rule='rule family="ipv4" source address="10.0.0.0/24" port port="8787" protocol="tcp" accept'
+```
+
+Check operation and logs with:
+
+```bash
+systemctl --user status playerstate-web.service
+journalctl --user -u playerstate-web.service -n 50 --no-pager
+curl http://127.0.0.1:8787/api/state
+```
+
+The service starts with your user session; clients and the Lua collector must
+still be running to provide fresh data. To stop it and remove the example LAN
+access rule:
+
+```bash
+systemctl --user disable --now playerstate-web.service
+sudo firewall-cmd --zone=public --remove-rich-rule='rule family="ipv4" source address="10.0.0.0/24" port port="8787" protocol="tcp" accept'
+sudo firewall-cmd --permanent --zone=public --remove-rich-rule='rule family="ipv4" source address="10.0.0.0/24" port port="8787" protocol="tcp" accept'
+```
+
 ## 5. Keep the build and settings up to date
 
 When EverQuest patches, update the game through Steam and make sure the

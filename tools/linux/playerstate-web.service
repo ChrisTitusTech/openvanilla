@@ -1,0 +1,16 @@
+[Unit]
+Description=EverQuest character status dashboard
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/github/openvanilla
+ExecStart=/usr/bin/python3 %h/github/openvanilla/tools/linux/playerstate_web.py
+EnvironmentFile=-%h/.config/openvanilla/playerstate-web.env
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+UMask=0077
+
+[Install]
+WantedBy=default.target
