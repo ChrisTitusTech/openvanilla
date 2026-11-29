@@ -50,7 +50,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 data = read_state(self.snapshot_path, self.max_age)
                 status = 200
             except (OSError, ValueError, KeyError, TypeError, AttributeError):
-                data = {'error': 'Waiting for game data. Start playerstate collector on one character.'}
+                data = {'error': 'Waiting for game data. Run /lua run playerstate on your characters.'}
                 status = 503
             self.respond(status, json.dumps(data, allow_nan=False).encode('utf-8'),
                          'application/json; charset=utf-8', head)

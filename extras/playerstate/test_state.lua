@@ -59,39 +59,85 @@ assert(state.sample(mq, 104) == nil)
 assert(json.encode(json.array()) == '[]')
 assert(json.encode('a\n"\\') == '"a\\u000a\\u0022\\u005c"')
 assert(not pcall(json.encode, 0/0))
--- Exercise the entry point with a mocked MQ scheduler and Actors transport.
--- This verifies that each role samples once per interval and only the collector writes.
+-- Run independent entry points against one shared lock and Actors bus. Each
+-- coroutine represents a client; yielding models the ten-second MQ scheduler.
 game_state = 'INGAME'
-for _, mode in ipairs({'publisher', 'collector'}) do
-    local stop, callback, sends, writes, registered = nil, nil, 0, 0, nil
-    local unregistered, unbound = false, false
-    mq.configDir = 'unused'
-    mq.bind = function(_, fn) stop = fn end
-    mq.unbind = function() unbound = true end
-    mq.delay = function(ms) assert(ms == 10000); stop('stop') end
-    package.loaded.mq = mq
-    package.loaded.actors = {register = function(name, fn)
-        registered, callback = name, fn
-        return {
-            send = function(_, header, content)
-                assert(header.mailbox == 'collector')
-                sends = sends + 1
-                if mode == 'collector' then callback({content = content}) end
-            end,
-            unregister = function() unregistered = true end,
+local clients, owner = {}, nil
+local function client(name, argument)
+    local c = {name = name, mailboxes = {}, sends = 0, writes = 0, attempts = 0}
+    clients[#clients + 1] = c
+    local own_me = {}
+    for key, value in pairs(me) do own_me[key] = value end
+    own_me.CleanName = node(name)
+    local own_tlo = {}
+    for key, value in pairs(mq.TLO) do own_tlo[key] = value end
+    own_tlo.Me = own_me
+    own_tlo.SpawnCount = function() return node(0) end
+    c.thread = coroutine.create(function()
+        package.loaded.mq = {
+            TLO = own_tlo, configDir = 'shared',
+            bind = function(_, fn) c.stop = fn end,
+            unbind = function() c.unbound = true end,
+            delay = function(ms) assert(ms == 10000); coroutine.yield() end,
         }
-    end}
-    package.loaded['playerstate.storage'] = {
-        lock = function() return {} end,
-        write = function(_, content)
-            writes = writes + 1
-            assert(content:find('"character":"Tank"', 1, true))
-            assert(content:find('"target":null', 1, true))
-            return true
-        end,
-    }
-    assert(loadfile('extras/playerstate/init.lua'))(mode == 'collector' and mode or nil)
-    assert(sends == 1 and writes == (mode == 'collector' and 1 or 0))
-    assert(registered == mode and unregistered and unbound)
+        package.loaded.actors = {register = function(mailbox, callback)
+            assert(not c.mailboxes[mailbox], 'duplicate mailbox')
+            local actor = {
+                callback = callback,
+                unregister = function() c.mailboxes[mailbox] = nil end,
+                send = function(_, header, content)
+                    assert(header.mailbox == 'collector')
+                    c.sends = c.sends + 1
+                    for _, peer in ipairs(clients) do
+                        local destination = peer.mailboxes.collector
+                        if destination then destination.callback({content = content}) end
+                    end
+                end,
+            }
+            c.mailboxes[mailbox] = actor
+            return actor
+        end}
+        package.loaded['playerstate.storage'] = {
+            try_lock = function()
+                c.attempts = c.attempts + 1
+                if owner then return nil end
+                owner = c
+                return c
+            end,
+            unlock = function(handle) assert(handle == owner); owner = nil end,
+            write = function(_, content)
+                assert(owner == c, 'only the lock holder may write')
+                c.writes = c.writes + 1
+                c.output = content
+                return true
+            end,
+        }
+        assert(loadfile('extras/playerstate/init.lua'))(argument)
+    end)
+    return c
 end
+local function tick(c)
+    local ok, err = coroutine.resume(c.thread)
+    assert(ok, err)
+end
+local first, second, third = client('First'), client('Second', 'collector'), client('Third')
+tick(first); tick(second); tick(third)
+assert(owner == first and first.writes == 1 and first.sends == 0)
+assert(second.writes == 0 and third.writes == 0 and second.sends == 1 and third.sends == 1)
+tick(first)
+assert(first.output:find('"character":"Second"', 1, true))
+assert(first.output:find('"character":"Third"', 1, true))
+assert(first.attempts == 1) -- the active collector does not retry election
+first.stop('stop'); tick(first)
+assert(owner == nil and first.unbound and next(first.mailboxes) == nil)
+tick(second); tick(third)
+assert(owner == second and second.writes == 1 and third.writes == 0)
+assert(second.mailboxes.collector and not second.mailboxes.publisher)
+tick(second)
+assert(second.output:find('"character":"Third"', 1, true))
+second.stop('stop'); tick(second)
+tick(third)
+assert(owner == third and third.writes == 1)
+third.stop('stop'); tick(third)
+assert(owner == nil)
 print('playerstate sampling, ownership, grouping, nulls, isolation and stale-state checks passed')

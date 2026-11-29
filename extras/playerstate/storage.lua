@@ -17,12 +17,23 @@ local function wide(path)
     return result
 end
 local M = {}
-function M.lock(path)
-    -- OPEN_ALWAYS, no sharing. The OS releases this lock even after /lua stop.
+function M.try_lock(path)
+    -- OPEN_ALWAYS, no sharing. Contention is normal during collector election.
     local handle = win.CreateFileW(wide(path .. '.lock'), 0x40000000, 0, nil, 4, 0x80, nil)
-    assert(handle ~= ffi.cast('void*', -1),
-        'cannot acquire collector lock (another collector may be running), Win32 error ' .. win.GetLastError())
+    if handle == ffi.cast('void*', -1) then
+        local code = win.GetLastError()
+        if code == 32 or code == 33 then return nil end -- sharing/lock violation
+        return nil, 'cannot acquire collector lock, Win32 error ' .. code
+    end
     return ffi.gc(handle, win.CloseHandle)
+end
+function M.lock(path)
+    local handle, err = M.try_lock(path)
+    return assert(handle, err or 'another collector is running')
+end
+function M.unlock(handle)
+    ffi.gc(handle, nil)
+    assert(win.CloseHandle(handle) ~= 0, 'could not release collector lock')
 end
 function M.write(path, content)
     local temp = path .. '.tmp'

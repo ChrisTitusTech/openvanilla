@@ -522,12 +522,19 @@ For an existing build, install the link without rebuilding:
 tools/linux/link-playerstate.sh
 ```
 
-Run `/lua run playerstate collector` on **one** character and
-`/lua run playerstate` on each other character. MQ2Lua and the MacroQuest
-launcher must be running for Actors communication. The collector also publishes
-its own state. A file lock prevents two collectors from writing the same output.
-Use `/playerstate stop` to stop a publisher or collector. To move the collector,
-stop it first, then restart the script in collector mode on the new character.
+Run `/lua run playerstate` on every character, in any order. The first instance
+to acquire the shared snapshot lock becomes the collector; the others send it
+their state. MQ2Lua and the MacroQuest launcher must be running for Actors
+communication. All clients must use the same MQ configuration directory. The
+collector also samples its own state. The lock prevents simultaneous collectors,
+including when scripts start together. The old `collector` argument remains
+accepted as an alias for automatic selection.
+
+Use `/playerstate stop` to stop any instance. If the collector stops or its client
+exits, another publisher acquires the lock on its next ten-second update, without
+manual intervention. The new collector rebuilds the character list as updates
+arrive, normally within another ten seconds. A collector that is still running
+retains its role while zoning or at character select.
 
 Every ten seconds, characters publish name, server, class, level, zone, HP/mana/
 endurance percentages, group member names (including self and mercenaries),
