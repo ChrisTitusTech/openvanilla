@@ -320,7 +320,7 @@ local function combatTargetInCamp(r,s,id)
     if cfg(r,'ReturnToCamp')~=1 then
         return distance(p,position('Me'))<=combatCampRadius(r)
     end
-    return distance(p,s.camp)<=cfg(r,'AutoCampRadius')
+    return distance(p,s.camp)<=cfg(r,'AutoCampRadius')+40
 end
 local function tankHoldingCamp(r,s,hostile,assist,tank)
     if not tank or not s.camp then return false end
@@ -1105,7 +1105,7 @@ end
 local function engageCombat(r,s,hostile,assist)
     if cfg(r,'UseMelee')~=1 or yes('Navigation.Active') or
         (cfg(r,'ReturnToCamp')==1 and not s.camp) then return end
-    if cfg(r,'ReturnToCamp')==1 and campDistance(s)>cfg(r,'AutoCampRadius') then
+    if cfg(r,'ReturnToCamp')==1 and campDistance(s)>cfg(r,'AutoCampRadius')+40 then
         stopCombat(r,s);return
     end
     local function valid(id)
@@ -1157,7 +1157,7 @@ local function engageCombat(r,s,hostile,assist)
     local targetDistance=tonumber(read(spawn(id)..'.Distance3D'))
     local inRange=maxRange>0 and targetDistance and targetDistance<=maxRange*0.95 and yes(spawn(id)..'.LineOfSight')
     local function approach()
-        if not yes('Stick.Active') and yes('Plugin[MQ2MoveUtils].IsLoaded') and t>=(s.nextStick or 0) then
+        if (not yes('Stick.Active') or read('Stick.Status')=='PAUSED') and yes('Plugin[MQ2MoveUtils].IsLoaded') and t>=(s.nextStick or 0) then
             local range=maxRange*0.8
             if range>0 then
                 command(r,string.format('/stick %.1f moveback loose uw',range>29 and 25 or range))
@@ -1193,7 +1193,7 @@ local function maintainCombat(r,s,hostile,assist)
     local listed=s.combatId==assist
     for _,id in ipairs(hostile) do if id==s.combatId then listed=true;break end end
     local outsideCamp=cfg(r,'ReturnToCamp')==1 and
-        (campDistance(s)>cfg(r,'AutoCampRadius') or not combatTargetInCamp(r,s,s.combatId))
+        (campDistance(s)>cfg(r,'AutoCampRadius')+40 or not combatTargetInCamp(r,s,s.combatId))
     if outsideCamp or cfg(r,'UseMelee')~=1 or not listed or not npc(s.combatId) or num('Target.ID')~=s.combatId then
         stopCombat(r,s)
     end

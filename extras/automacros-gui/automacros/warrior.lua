@@ -528,7 +528,7 @@ function M.tick(r)
     local campPursuit=true
     if r:get({},'ReturnToCamp')==1 and r:get({},'AutoCampZone')==num(r,'Zone.ID') then
         local cy,cx,cz=r:get({},'AutoCampY'),r:get({},'AutoCampX'),r:get({},'AutoCampZ')
-        local radius=r:get({},'AutoCampRadius') or 30
+        local radius=(r:get({},'AutoCampRadius') or 30)+40
         for _,prefix in ipairs({'Me','Target'}) do
             local y,x,z=tonumber(read(r,prefix..'.Y')),tonumber(read(r,prefix..'.X')),tonumber(read(r,prefix..'.Z'))
             if not (y and x and z and cy and cx and cz) or
@@ -557,7 +557,7 @@ function M.tick(r)
                 w.confirmed=true
                 r:log('Engagement confirmed id='..chosen.id..' elapsed_ms='..(now-w.firstHostile))
             end
-            if campPursuit and read(r,'Stick.Status')=='OFF' then
+            if campPursuit and read(r,'Stick.Status')~='ON' then
                 local distance=num(r,'Target.MaxRangeTo')*0.8
                 if distance>0 then
                     action(r,'stick',500,'/stick '..(distance>29 and 25 or distance)..' moveback loose uw')
