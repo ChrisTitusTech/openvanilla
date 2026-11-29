@@ -60,7 +60,18 @@ return function(setup,mock,eq)
     value('Me.AltAbility[Moving Mountains].ID',797)
     value('Me.AltAbility[Moving Mountains].Spell.MyRange',100)
     value('Me.AltAbilityReady[Moving Mountains]','FALSE')
+    local dpsStart=#mock.commands
     local r=setup('mnk')
+    assert(commandsSince(dpsStart,'/lua run mydps start'),'start MyDPS with monk AutoLua')
+    for _,status in ipairs({'RUNNING','PAUSED','STARTING'}) do
+        value('Lua.Script[mydps].Status',status)
+        dpsStart=#mock.commands;r:call('setupspells')
+        assert(not commandsSince(dpsStart,'/lua run mydps start'),'preserve existing MyDPS '..status)
+    end
+    value('Lua.Script[mydps].Status','EXITED')
+    dpsStart=#mock.commands;r:call('setupspells')
+    assert(commandsSince(dpsStart,'/lua run mydps start'),'restart exited MyDPS on monk setup')
+    value('Lua.Script[mydps].Status','RUNNING')
     eq(mock.values['Melee.Enable'],'FALSE','disable plugin during initialization')
     eq(r.monk.meleeWasEnabled,true,'remember originally enabled plugin')
     value('Melee.Enable','TRUE');value('Melee.Combat','TRUE');value('Stick.Active','TRUE')

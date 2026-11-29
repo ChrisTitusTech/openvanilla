@@ -625,6 +625,10 @@ range. Temporarily skip a crowded cluster instead of tagging it. After
 an emergency abort, return to the saved camp when safe. Stalled
 navigation is replanned when the monk is not rooted or stunned.
 
+Monk AutoLua starts the bundled MyDPS damage meter at startup, including
+after an AutoLua reload. An already starting, running or paused MyDPS
+instance is preserved.
+
 At camp, the monk scans all occupied extended-target slots for living
 NPCs. It follows the eligible tank/group assist focus; without one, it
 prioritizes named NPCs before ordinary adds and holds a damaged target
