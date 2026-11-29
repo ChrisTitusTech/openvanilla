@@ -36,7 +36,7 @@ function M.bind_groupcampoff(r)
     r:dispatch('campoff');Bus.broadcast(r,'campoff',{})
 end
 function M.bind_travelon(r,leader) return Travel.on(r,leader) end
-function M.bind_traveloff(r) Travel.off(r) end
+function M.bind_traveloff(r) Travel.groupOff(r) end
 function M.bind_grouptravelon(r) Travel.groupOn(r) end
 function M.bind_grouptraveloff(r) Travel.groupOff(r) end
 function M.aliassetup(r, ...)

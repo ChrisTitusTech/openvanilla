@@ -121,7 +121,52 @@ return function(setup,mock,eq)
             eq(mock.ini['General/ReturnToCamp'],'0','camp off persists on '..name)
         end
     end
+    local Travel=require('automacros.travel')
+    -- Both public stop routes must reach everyone, including when the
+    -- issuer is already off. Deliver the serialized Actors message and
+    -- ensure recipients apply it without broadcasting another group stop.
+    for _,origin in pairs(clients) do
+        for _,route in ipairs({'command','gui','already-off'}) do
+            for _,client in pairs(clients) do
+                roster(client);assert(Travel.on(client,origin.character))
+                assert(client.travel,'travel enabled before group stop')
+            end
+            if route=='already-off' then Travel.off(origin) end
+            local delivered,originalSends={},{}
+            for _,client in pairs(clients) do
+                local receiver=client
+                originalSends[receiver]=receiver.actor.send
+                function receiver.actor:send(address,p,callback)
+                    eq(receiver,origin,'receiving travel off must not rebroadcast')
+                    eq(p.op,'traveloff','public stop broadcasts travel off')
+                    eq(next(p.args),nil,'travel stop has no arguments')
+                    local peer=assert(clients[address.character]);assert(peer~=origin)
+                    assert(not delivered[peer.character],'no duplicate travel stop')
+                    delivered[peer.character]=true
+                    roster(peer)
+                    peer.actor.handler({content={version=p.version,kind=p.kind,op=p.op},
+                        sender={character=origin.character,server=address.server},reply=function(_,reply)
+                            eq(reply.kind,'ack','serialized travel stop accepted')
+                            roster(origin)
+                            callback(0,{sender={character=peer.character,server=address.server},content=reply})
+                        end})
+                    roster(origin)
+                end
+            end
+            roster(origin)
+            if route=='gui' then origin.gui:queue('travelOff');origin:pump()
+            else origin:dispatch('traveloff') end
+            for name,client in pairs(clients) do
+                if client~=origin then assert(delivered[name],'travel stop missing peer '..name) end
+                roster(client);client:pump()
+                eq(client.travel,nil,'travel off clears '..name..' via '..route)
+                eq(client:get({},'FollowToonName'),'NULL','travel off clears follow on '..name)
+            end
+            for client,send in pairs(originalSends) do client.actor.send=send end
+        end
+    end
     mock.values=saved
+    print('PASS Travel off from every class command and GUI reaches all Actors clients without rebroadcast')
     print('PASS Camp off from every class GUI reaches all four Actors clients and persists')
     print('PASS Actors validated group receiver, typed snapshots and controls, late reply rejection, lifecycle')
 end

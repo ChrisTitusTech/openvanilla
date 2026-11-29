@@ -219,7 +219,9 @@ then restores the prior monk auto-pull preference; no new pulls occur until
 camp is set. Set Group Camp Here establishes the destination camp (and also
 ends an active travel mode). Travel is session-scoped; stopping/reloading
 the script releases its follow. The command equivalents are
-`/autolua grouptravelon` and `/autolua grouptraveloff`.
+`/autolua grouptravelon` and `/autolua grouptraveloff`. Both
+`/autolua traveloff` and Travel Mode Off stop travel for every group client,
+even when the character issuing the stop has already left travel mode.
 
 ### Buff stacking
 

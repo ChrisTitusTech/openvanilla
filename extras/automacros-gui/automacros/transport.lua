@@ -27,7 +27,11 @@ local function control(r,p,sender)
     -- only for the explicitly supported argument-free controls.
     if op=='campoff' or op=='traveloff' or op=='mimicoff' then
         if a==nil or (type(a)=='table' and next(a)==nil) then
-            r:enqueue('@command',op);return true
+            -- Received travel stops are local; redispatching the public
+            -- group-wide command would rebroadcast between every client.
+            if op=='traveloff' then r:enqueue('@traveloff')
+            else r:enqueue('@command',op) end
+            return true
         end
         return false
     end
