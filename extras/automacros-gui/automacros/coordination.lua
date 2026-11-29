@@ -41,20 +41,24 @@ function M.remote(r)
     local e='Spawn[id '..id..']'
     if id>0 and read(e..'.Type')=='NPC' and read(e..'.Dead')~='TRUE' and num(e..'.PctHPs')>0 then return id end
 end
--- Lowest HP first; use the published/assist target and a deterministic ID
--- tie-break to keep every client on the same target rather than oscillate.
+-- Named first, then lowest HP; use the published/assist target and a
+-- deterministic ID tie-break to keep clients from oscillating.
 function M.lowest(list,preferred)
     local best
     for _,mob in ipairs(list) do
-        if not best or mob.hp<best.hp or (mob.hp==best.hp and
-            (mob.id==preferred or (best.id~=preferred and mob.id<best.id))) then best=mob end
+        if not best or (mob.named and not best.named) or
+            ((not mob.named)==(not best.named) and (mob.hp<best.hp or (mob.hp==best.hp and
+            (mob.id==preferred or (best.id~=preferred and mob.id<best.id))))) then best=mob end
     end
     return best
 end
--- Once damage is underway, keep the chosen kill target until it dies.
--- Before the first hit, a newly arriving damaged mob may take priority.
+-- Hold a damaged kill target within its priority tier. A named joining
+-- the encounter overrides an ordinary target even after damage starts.
 function M.choose(list,preferred)
-    for _,mob in ipairs(list) do if mob.id==preferred and mob.hp<100 then return mob end end
-    return M.lowest(list,preferred)
+    local best=M.lowest(list,preferred)
+    for _,mob in ipairs(list) do
+        if mob.id==preferred and mob.hp<100 and (not best.named or mob.named) then return mob end
+    end
+    return best
 end
 return M

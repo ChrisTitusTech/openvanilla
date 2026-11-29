@@ -607,9 +607,26 @@ do
     mock.time=mock.time+300;War.tick(w)
     eq(mock.commands[#mock.commands],'/squelch /target id 811','return to kill target')
     eq(w.killTarget,811,'stable published target throughout')
+    -- A named joining a damaged ordinary focus takes over immediately.
+    mock.values['Me.XTarget[5].Named']='TRUE';mock.values['Target.ID']=811
+    War.tick(w)
+    eq(w.killTarget,815,'named overrides damaged ordinary focus')
+    eq(mock.commands[#mock.commands],'/squelch /target id 815','tank requests named focus')
+    mock.values['Me.XTarget[1].PctHPs']=1;mock.values['Me.XTarget[5].PctHPs']=90
+    mock.values['Target.ID']=815;War.tick(w)
+    eq(w.killTarget,815,'nearly dead ordinary add cannot steal named focus')
+    mock.values['Me.XTarget']=3
+    for key,val in pairs({ID=819,Type='NPC',PctHPs=10,Distance=15,PctAggro=100,Named='TRUE'}) do
+        mock.values['Me.XTarget[9].'..key]=val
+    end
+    War.tick(w);eq(w.killTarget,815,'hold damaged named when another named joins')
+    mock.values['Me.XTarget[5].PctHPs']=0;War.tick(w)
+    eq(w.killTarget,819,'next living named precedes ordinary add')
+    mock.values['Me.XTarget[9].PctHPs']=0;War.tick(w)
+    eq(w.killTarget,811,'resume ordinary add after named mobs die')
     fake.AddTopLevelObject=oldTLO;mock.values=saved
 end
-print('PASS stable group kill target and non-damaging off-target threat')
+print('PASS named-first stable group kill target and non-damaging off-target threat')
 
 -- Discipline retry pacing and async confirmation, with engagement unaffected during pending activation.
 local spell='Stout Defense Rk. II'
@@ -721,6 +738,28 @@ print('PASS early tank heal, urgent direct fallback, emergency AA, other-member 
 
 -- A triggered AA effect with time remaining is not recast; an unknown result is throttled.
 local Bard=require('automacros.bard')
+do
+    local saved=mock.values
+    mock.values={['Group.Members']=0,['Me.XTarget']=2,['Me.XTargetSlots']=13,
+        ['Me.XTarget[1].ID']=811,['Me.XTarget[5].ID']=815,
+        ['Me.Combat']='TRUE',['Stick.Status']='ON',['Target.ID']=811}
+    local b=setup('brd');b.bardFocus=811
+    for _,id in ipairs({811,815}) do
+        local e='Spawn[id '..id..']'
+        mock.values[e..'.Type']='NPC';mock.values[e..'.PctHPs']=id==811 and 1 or 100
+        mock.values[e..'.Distance3D']=15;mock.values[e..'.Named']=id==815 and 'TRUE' or 'FALSE'
+    end
+    local before=#mock.commands
+    local chosen=Bard.updateFocus(b)
+    eq(chosen.id,815,'bard fallback switches from damaged add to named')
+    eq(b:get({},'autotargetid'),815,'bard damage and crowd control share named focus')
+    eq(mock.commands[before+1],'/squelch /attack off','bard stops old damage before changing focus')
+    mock.values['Spawn[id 815].PctHPs']=0
+    chosen=Bard.updateFocus(b)
+    eq(chosen.id,811,'bard resumes living ordinary add after named dies')
+    mock.values=saved
+end
+print('PASS bard named-first fallback focus and safe damage switch')
 mock.values['Me.XTarget[1].ID']='0'
 mock.values['Me.Combat']='FALSE'
 mock.values['Me.AltAbilityReady[3704]']='TRUE'

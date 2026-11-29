@@ -1096,18 +1096,22 @@ local function engageCombat(r,s,hostile,assist)
             ((hp>0 and hp<=threshold) or (hp==0 and threshold==100)) and
             combatTargetInCamp(r,s,id)
     end
-    if s.combatId and (not valid(s.combatId) or (valid(assist) and assist~=s.combatId)) then stopCombat(r,s) end
-    local id=(valid(assist) and assist or nil) or s.combatId
-    local lowest=101
+    local id=valid(assist) and assist or nil
     if not id then
-        for _,candidate in ipairs(hostile) do
-            if valid(candidate) then
-                local hp=num(spawn(candidate)..'.PctHPs')
-                if hp==0 then hp=100 end
-                if hp<lowest or (hp==lowest and (not id or candidate<id)) then id=candidate;lowest=hp end
+        local candidates,seen={},{}
+        local function add(candidate)
+            if not seen[candidate] and valid(candidate) then
+                seen[candidate]=true
+                local e=spawn(candidate);local hp=num(e..'.PctHPs')
+                candidates[#candidates+1]={id=candidate,hp=hp==0 and 100 or hp,named=yes(e..'.Named')}
             end
         end
+        for _,candidate in ipairs(hostile) do add(candidate) end
+        if s.combatId then add(s.combatId) end
+        local chosen=Coord.choose(candidates,s.combatId)
+        id=chosen and chosen.id
     end
+    if s.combatId and s.combatId~=id then stopCombat(r,s) end
     if not id then
         local details={}
         for _,candidate in ipairs(hostile) do

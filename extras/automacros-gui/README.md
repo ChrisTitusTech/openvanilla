@@ -277,8 +277,9 @@ Normal melee taunt still works. Area hate abilities are eligible only
 when at least two NPCs within 60 units of either center are already on
 XTarget and there are no untracked NPCs in those areas.
 
-The warrior selects the lowest-HP living encounter NPC and holds it once
-damage is underway. It publishes a stable kill-target heartbeat through
+The warrior prioritizes named NPCs already in the encounter, switching off
+an ordinary add when a named joins. Within the named or ordinary tier, it
+selects the lowest-HP NPC and holds it once damage is underway. It publishes a stable kill-target heartbeat through
 Actors, independent of its actual target during short add-taunt detours.
 The monk and bard follow the validated tank focus instead of splitting
 damage. Attack and stick are stopped before off-target threat checks;
@@ -625,8 +626,9 @@ an emergency abort, return to the saved camp when safe. Stalled
 navigation is replanned when the monk is not rooted or stunned.
 
 At camp, the monk scans all occupied extended-target slots for living
-NPCs. It prioritizes an eligible group assist target, otherwise the
-lowest-health eligible NPC, confirms the target, closes to melee range
+NPCs. It follows the eligible tank/group assist focus; without one, it
+prioritizes named NPCs before ordinary adds and holds a damaged target
+within that tier. It confirms the target, closes to melee range
 with stick when needed, and only then enables attack. Other mobs already in camp can be fought immediately,
 even while the pulled mob is still on its way. After a target dies, AutoLua
 releases its attack and stick before engaging the next NPC.
