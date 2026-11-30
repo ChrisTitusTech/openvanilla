@@ -1247,15 +1247,22 @@ return function(setup,mock,eq)
     before=#mock.commands;tick(monk)
     assert(commandsSince(before,'/squelch /attack off'),'release separate DPS target')
     assert(commandsSince(before,'/squelch /target id 702'),'join tank published kill focus')
-    -- With no tank heartbeat or assist, a newly arrived named still
-    -- overrides the monk's damaged ordinary target without leaving camp.
+    -- Do not split damage when the published main mob is temporarily blocked.
+    value('Spawn[id 702].LineOfSight','FALSE')
+    value('Target.ID',701)
+    monk.monk.combatId=701;monk.monk.attackOwned=true
+    before=#mock.commands;tick(monk)
+    assert(commandsSince(before,'/squelch /attack off'),'stop off-focus damage while main mob is blocked')
+    assert(not commandsSince(before,'/squelch /target id 701'),'blocked focus cannot select an add')
+    value('Spawn[id 702].LineOfSight','TRUE')
+    -- Without a published focus or assist, use the lowest HP encounter NPC.
     responses.killTarget=nil;value('Me.GroupAssistTarget.ID',0)
     value('Spawn[id 701].PctHPs',1);value('Spawn[id 702].PctHPs',100)
     value('Spawn[id 702].Named','TRUE');value('Target.ID',701);value('Me.Combat','TRUE')
     monk.monk.combatId=701;monk.monk.attackOwned=true;monk.monk.stickOwned=true
     before=#mock.commands;tick(monk)
-    assert(commandsSince(before,'/squelch /attack off'),'stop ordinary damage for named fallback')
-    assert(commandsSince(before,'/squelch /target id 702'),'monk fallback prioritizes named at full HP')
+    assert(not commandsSince(before,'/squelch /attack off'),'keep damaging lowest HP ordinary target')
+    assert(not commandsSince(before,'/squelch /target id 702'),'full HP named cannot steal lowest HP focus')
     value('Spawn[id 702].Named','FALSE')
     Obs.ensure,Obs.read=oldEnsure,oldRead
     -- The Nov 27 death: the feign pose was confirmed, but all three

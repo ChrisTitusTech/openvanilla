@@ -1128,20 +1128,26 @@ local function engageCombat(r,s,hostile,assist)
             hp<=threshold and
             combatTargetInCamp(r,s,id)
     end
-    local id=valid(assist) and assist or nil
-    if not id then
-        local candidates,seen={},{}
-        local function add(candidate)
-            if not seen[candidate] and valid(candidate) then
-                seen[candidate]=true
-                local e=spawn(candidate);local hp=num(e..'.PctHPs')
-                candidates[#candidates+1]={id=candidate,hp=hp,named=yes(e..'.Named')}
+    -- A published kill target is authoritative, even while the tank is
+    -- targeting an add to taunt. If it is blocked, wait instead of splitting DPS.
+    local id = valid(assist) and assist or nil
+    if not assist then
+        local candidates, seen = {}, {}
+        local function addCandidate(candidateId)
+            if candidateId and not seen[candidateId] and valid(candidateId) then
+                seen[candidateId] = true
+                candidates[#candidates + 1] = {
+                    id = candidateId,
+                    hp = num(spawn(candidateId)..'.PctHPs'),
+                }
             end
         end
-        for _,candidate in ipairs(hostile) do add(candidate) end
-        if s.combatId then add(s.combatId) end
-        local chosen=Coord.choose(candidates,s.combatId)
-        id=chosen and chosen.id
+        for _, candidateId in ipairs(hostile) do
+            addCandidate(candidateId)
+        end
+        addCandidate(s.combatId)
+        local lowest = Coord.lowest(candidates, s.combatId)
+        id = lowest and lowest.id
     end
     if s.combatId and s.combatId~=id then stopCombat(r,s) end
     if not id then

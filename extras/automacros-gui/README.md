@@ -279,12 +279,18 @@ Normal melee taunt still works. Area hate abilities are eligible only
 when at least two NPCs within 60 units of either center are already on
 XTarget and there are no untracked NPCs in those areas.
 
-The warrior prioritizes named NPCs already in the encounter, switching off
-an ordinary add when a named joins. Within the named or ordinary tier, it
-selects the lowest-HP NPC and holds it once damage is underway. It publishes a stable kill-target heartbeat through
-Actors, independent of its actual target during short add-taunt detours.
+The warrior selects the lowest-HP NPC already in the encounter. Equal HP
+keeps the current focus, with spawn ID as the final tie-break. Named status
+does not override a mob closer to death. A living NPC at 0% remains eligible.
+The warrior publishes this kill target through Actors separately from its
+actual target. During an add-taunt detour it stops attack and stick, grabs
+aggro, and returns to the kill target; the group's focus does not follow the
+temporary target change.
 The monk and bard follow the validated tank focus instead of splitting
-damage. Attack and stick are stopped before off-target threat checks;
+damage. If the published target fails the monk's camp, line-of-sight or
+engagement checks, he waits rather than attacking a different mob. Without
+a published target, normal Main Assist and lowest-HP encounter fallback apply.
+Attack and stick are stopped before off-target threat checks;
 area damage disciplines are not used to break mezzed adds. The bard
 replaces the area-mez gem with its highest learned single-target lullaby,
 keeps the kill target slowed, mezzes eligible unengaged adds, and slows
