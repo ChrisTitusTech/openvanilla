@@ -1,7 +1,7 @@
 -- Exercise the actual script through a mocked MQ adapter.
 local source='setfilters.lua'
 local originalPrint=print
-for _,mode in ipairs({'normal','missing-hide','closed','unknown','missing-all','selection-timeout','reordered'}) do
+for _,mode in ipairs({'normal','missing-hide','closed','unknown','missing-all','selection-timeout','reordered','transient','rejected'}) do
     local rows={{'Group Chat','Hide'},{'Mercenary Messages','Show'},{'My Misses','Show'},{'Mission Updates','Show'}}
     if mode=='unknown' then rows={{'Unknown Filter','Show'}} end
     local selected=1
@@ -17,7 +17,10 @@ for _,mode in ipairs({'normal','missing-hide','closed','unknown','missing-all','
                 selected=index
                 if mode=='reordered' then rows[1],rows[2]=rows[2],rows[1] end
             end
-            if control=='ONP_FilterComboBox' then mutations=mutations+1;rows[selected][2]=index==1 and 'Show' or 'Hide' end
+            if control=='ONP_FilterComboBox' then
+                mutations=mutations+1
+                if mode~='rejected' and not (mode=='transient' and mutations==1) then rows[selected][2]=index==1 and 'Show' or 'Hide' end
+            end
         end,
         parse=function(e)
             if e:find('.Open',1,true) then return mode=='closed' and 'FALSE' or 'TRUE' end
@@ -37,10 +40,11 @@ for _,mode in ipairs({'normal','missing-hide','closed','unknown','missing-all','
         end}
     dofile(source)
     local log=table.concat(output,'\n')
-    if mode=='normal' then
+    if mode=='normal' or mode=='transient' then
         assert(rows[1][2]=='Show' and rows[2][2]=='Hide' and rows[3][2]=='Hide')
         assert(rows[4][2]=='Show','Mission messages must not match misses')
         assert(log:find('0 failures',1,true),log)
+    elseif mode=='rejected' then assert(log:find('FAILED:',1,true),log)
     elseif mode=='missing-hide' then assert(log:find('FAILED: Mercenary',1,true),log)
     elseif mode=='reordered' then assert(mutations==0 and log:find('Stopped:',1,true),log)
     elseif mode=='closed' or mode=='missing-all' or mode=='selection-timeout' then assert(log:find('Stopped:',1,true),log)

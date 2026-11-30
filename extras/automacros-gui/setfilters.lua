@@ -60,17 +60,23 @@ local function main()
         assert(num(list..'.Items')==count,'Filter list changed during run; rerun to finish.')
         if want and read(list..'.List['..i..',3]')~='' then
             local before=read(list..'.List['..i..',3]')
-            select('ONP_ChatSettingsList',i)
-            mq.delay(150) -- Let the newly selected row populate its filter choices.
-            stable()
-            local option=num(combo..'.List[='..want..']')
-            if option>0 then
-                select('ONP_FilterComboBox',option)
-                mq.delay(2000,function() return read(list..'.List['..i..',3]'):lower()==want:lower() end)
+            local ok=before:lower()==want:lower()
+            for attempt=1,3 do
+                if ok then break end
+                -- Force the row's handler to refresh stale dropdown state on retry.
+                if attempt>1 and count>1 then select('ONP_ChatSettingsList',i==1 and 2 or i-1) end
+                select('ONP_ChatSettingsList',i)
+                mq.delay(250)
+                stable()
+                local option=num(combo..'.List[='..want..']')
+                if option>0 then
+                    select('ONP_FilterComboBox',option)
+                    mq.delay(2000,function() return read(list..'.List['..i..',3]'):lower()==want:lower() end)
+                end
+                stable()
+                ok=option>0 and read(list..'.List['..i..',3]'):lower()==want:lower()
             end
-            stable()
             local after=read(list..'.List['..i..',3]')
-            local ok=option>0 and after:lower()==want:lower()
             report:write(table.concat({label,before,want,after,ok and 'OK' or 'FAILED'},'\t'),'\n');report:flush()
             if ok then applied=applied+1 else failed=failed+1;say('FAILED: '..label..' requested '..want..', read '..after) end
         else
