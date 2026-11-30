@@ -17,7 +17,7 @@ local settings = {
     {'FollowToonName','string','NULL'}, {'UseFellowship','int',0},
     {'InstantRelease','int',0}, {'AutoPull','int',0},
     {'PullRadius','int',350}, {'PullZRadius','int',90},
-    {'PullTimeout','int',15}, {'PullMinDistance','int',150},
+    {'PullTimeout','int',15},
     {'PullMinHP','int',80}, {'PullMinEndurance','int',50},
     {'PullMinHealerMana','int',50}, {'PullMinTankEndurance','int',30},
     {'PullExcludeNames','string','__MIGRATE__'},
@@ -30,7 +30,6 @@ local function yes(expr) return read(expr)=='TRUE' end
 local function sitting() return yes('Me.Sitting') or read('Me.State')=='SIT' end
 local function cfg(r,key) return r:get({},key) end
 local function clamp(v,low,high) return math.max(low,math.min(high,v)) end
-local function minPullDistance(r) return clamp(tonumber(cfg(r,'PullMinDistance')) or 150,0,1000) end
 local function command(r,line) r:command({},line) end
 local function now() return mq.gettime() end
 local function state(r)
@@ -390,7 +389,7 @@ local function pullMethod(r)
         local range=num(aa..'.Spell.MyRange')
         if range<=0 then range=num(aa..'.Spell.Range') end
         range=math.min(range,300)
-        if id>0 and range>0 and range>=minPullDistance(r) then
+        if id>0 and range>0 then
             return {name='Distant Strike',range=range,
                 command='/alt act '..id,ready=aaReady,castTime=num(aa..'.Spell.MyCastTime.Raw')}
         end
@@ -399,11 +398,11 @@ end
 local function canTag(r,id,method)
     if not method or not npc(id) then return false end
     local dist=tonumber(read(spawn(id)..'.Distance3D'))
-    return dist and dist>=minPullDistance(r) and dist<=method.range
+    return dist and dist>=0 and dist<=method.range
         and yes(spawn(id)..'.LineOfSight')
 end
--- Only a visible mob within pull range outranks the nearest approach.
--- A distant visible mob must never draw the puller past closer candidates.
+-- On equal-distance candidates, prefer one that can be tagged immediately.
+-- Visibility never outranks distance.
 local function pullPriority(r,id,method)
     return canTag(r,id,method) and 1 or 0
 end
@@ -518,12 +517,12 @@ local function selectTarget(r,s,method)
             if path<=0 then reason='no nav path'
             elseif path>maxPullPath then reason='path too long' end
         end
-        if not reason and (not dist or dist<minPullDistance(r)) then reason='inside safe pull distance' end
+        if not reason and not dist then reason='unknown distance' end
         if not reason then
-            -- Pull visible, in-range mobs first; otherwise approach the nearest.
+            -- Distance is authoritative: never bypass a nearer eligible mob.
             local priority=pullPriority(r,id,method)
-            if not best or priority>bestPriority or (priority==bestPriority and
-                (dist<bestDistance or (dist==bestDistance and id<best))) then
+            if not best or dist<bestDistance or (dist==bestDistance and
+                (priority>bestPriority or (priority==bestPriority and id<best))) then
                 best,bestPath,bestPriority,bestDistance=id,path,priority,dist
             end
         else
@@ -1580,8 +1579,8 @@ function M.classmainloop(r)
         if not namedReady then returnHome(r,s,namedReason);return end
         local method=pullMethod(r)
         local dist=tonumber(read(spawn(s.pullId)..'.Distance3D'))
-        if not dist or dist<minPullDistance(r) then
-            reject(r,s,'Pull target inside '..minPullDistance(r)..'-unit minimum pull distance');return
+        if not dist then
+            reject(r,s,'Pull target distance unavailable');return
         end
         if not method then
             stopNav(r,s);status(r,s,'Waiting for Distant Strike');return
@@ -1594,16 +1593,14 @@ function M.classmainloop(r)
         local taggable=canTag(r,s.pullId,method)
         if t>=(s.nextRescan or 0) then
             s.nextRescan=t+1000
-            local id,path,priority=selectTarget(r,s,method)
-            local currentPriority=pullPriority(r,s.pullId,method)
-            if id and id~=s.pullId and (priority>currentPriority or (priority==currentPriority and
-                num(spawn(id)..'.Distance3D')<dist)) then
+            local id,path=selectTarget(r,s,method)
+            if id and id~=s.pullId and num(spawn(id)..'.Distance3D')<dist then
                 stopNav(r,s);setPullTarget(r,s,id,path);return
             end
         end
         -- LOS must not override the navigation stopping distance.
         if dist<=method.range and not yes(spawn(s.pullId)..'.LineOfSight') then
-            local range=math.max(minPullDistance(r)+25,math.floor(method.range)-50)
+            local range=math.max(5,math.floor(method.range)-50)
             if not s.losRetry and range<dist then
                 stopNav(r,s);s.losRetry=t+5000
                 if startNav(r,s,'id '..s.pullId,range) then return end

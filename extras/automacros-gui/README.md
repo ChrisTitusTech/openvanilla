@@ -562,29 +562,22 @@ partial NPC HP does not disqualify a living pull candidate. Targets
 that need an approach must have an MQ2Nav path within 1000 units; this is
 not a user-adjustable setting. A visible mob that can be tagged immediately
 does not require a path to its location.
-Selection prefers the nearest eligible NPC in line of sight within 300 units
-(or the AA's reported range if shorter). If none qualify, the closest eligible
-NPC by distance from the puller is approached, regardless of distant LOS.
-Path length validates reachability rather than ranking candidates.
-While navigating, the monk rescans once per second. A newly visible in-range
-mob interrupts the approach, stops navigation, and becomes the pull target.
-A visible mob beyond 300 units never overrides a closer approach. Existing
-minimum distance, crowd, exclusion, cooldown and readiness checks still apply.
-Blocked LOS is rechecked during the approach; a failed bounded LOS retry
-rejects the target and returns to camp.
+Selection chooses the nearest eligible NPC by distance from the puller.
+LOS breaks equal-distance ties; it never overrides a closer mob. If the nearest
+mob is visible and within 300 units (or the AA's range if shorter), the monk
+stops and tags it. Otherwise he approaches it. Path length only validates
+reachability. Each second during approach, he rescans and may switch to a
+closer eligible mob. He never switches to a farther visible mob.
+The minimum pull distance setting and GUI control have been removed. Existing
+saved entries are ignored; close mobs are not excluded by a distance floor.
+Crowd, exclusion, cooldown and readiness checks still apply.
 
 The monk uses **Distant Strike** and waits for its cooldown instead of
 falling back to short-range Throw Stone. Pull range is capped at 300 units
-and never exceeds the client-reported AA range. It only fires
-between the configured minimum and that maximum, with clear spawn LOS and movement
-stopped. Navigation uses `lineofsight=off` so blocked LOS cannot override
-the stopping distance; AutoLua checks LOS itself before every tag.
-The **Minimum pull distance (units)** control defaults to 150 and accepts
-0-1000. Lower it to permit closer pulls; 0 disables the distance floor.
-Changes apply immediately and persist in the character INI as
-`General/PullMinDistance`. Keep it within Distant Strike's reported maximum
-range to allow pulls. Approaches still aim to stop at full AA range. A navigation arrival without a
-safe tag position aborts the pull rather than tightening the approach.
+and never exceeds the client-reported AA range. Clear LOS and stopped movement
+are required before tagging. Navigation uses `lineofsight=off`; AutoLua checks
+LOS itself and performs one bounded LOS retry before rejecting a blocked target.
+Approaches aim to stop at full AA range.
 It resolves the actual AA ID, confirms its target and ability activation
 using casting/cooldown state, and retries from the same safe position until
 actual extended-target aggro is confirmed (default timeout 15 seconds).
