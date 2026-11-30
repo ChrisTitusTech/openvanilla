@@ -580,7 +580,12 @@ LOS itself and performs one bounded LOS retry before rejecting a blocked target.
 Approaches aim to stop at full AA range.
 It resolves the actual AA ID, confirms its target and ability activation
 using casting/cooldown state, and retries from the same safe position until
-actual extended-target aggro is confirmed (default timeout 15 seconds).
+actual extended-target aggro is confirmed (internal safety limit: 15 seconds).
+The activation-timeout setting and GUI control have been removed; old INI
+entries are ignored. During approach, a closer mob previously rejected for
+blocked LOS becomes eligible immediately when it is visible and in AA range.
+Crowding and other rejection cooldowns remain enforced. Rejections log the
+spawn ID and reason before choosing a replacement.
 Unconfirmed activation never causes a closer approach. Combat state and
 the current hate meter alone do not initiate camp return.
 Confirmed activation gets a three-second aggro grace period before a

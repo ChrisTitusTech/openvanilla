@@ -17,7 +17,6 @@ local settings = {
     {'FollowToonName','string','NULL'}, {'UseFellowship','int',0},
     {'InstantRelease','int',0}, {'AutoPull','int',0},
     {'PullRadius','int',350}, {'PullZRadius','int',90},
-    {'PullTimeout','int',15},
     {'PullMinHP','int',80}, {'PullMinEndurance','int',50},
     {'PullMinHealerMana','int',50}, {'PullMinTankEndurance','int',30},
     {'PullExcludeNames','string','__MIGRATE__'},
@@ -502,7 +501,9 @@ local function selectTarget(r,s,method)
     for id,entry in pairs(s.lostPulls) do if t>=entry.expires then s.lostPulls[id]=nil end end
     for _,id in ipairs(ids) do
         local reason=candidateReason(r,s,id)
-        if not reason and (s.rejected[id] or 0)>t then reason='retry cooldown' end
+        local losOpened = s.rejectedReasons and
+            s.rejectedReasons[id]=='Pull target has blocked line of sight' and canTag(r,id,method)
+        if not reason and (s.rejected[id] or 0)>t and not losOpened then reason='retry cooldown' end
         if not reason then
             local p=position(spawn(id))
             for _,entry in pairs(s.lostPulls) do
@@ -557,6 +558,7 @@ local function selectTarget(r,s,method)
     end
 end
 local function setPullTarget(r,s,id,path)
+    if s.rejectedReasons then s.rejectedReasons[id]=nil end
     s.pullId=id;s.pullName=tostring(read(spawn(id)..'.CleanName'))
     s.approachDistance=nil;s.approachProgressAt=now();s.losRetry=nil
     s.deadline=now()+clamp(math.ceil((path or 0)/15)*1000+10000,15000,90000)
@@ -568,7 +570,10 @@ end
 local function reject(r,s,reason)
     local t=now()
     s.pullFailures=s.pullFailures or {}
+    s.rejectedReasons=s.rejectedReasons or {}
     if s.pullId then
+        s.rejectedReasons[s.pullId]=reason
+        r:log('Monk pull rejected id='..s.pullId..' reason='..reason)
         local n=(s.pullFailures[s.pullId] or 0)+1
         s.pullFailures[s.pullId]=n
         s.rejected[s.pullId]=t+math.min(300000,30000*2^math.min(n-1,4))
@@ -622,7 +627,7 @@ local function requestTag(r,s,method,t)
     if s.faceId~=s.pullId then command(r,'/face fast');s.faceId=s.pullId end
     local ping=math.max(0,num('EverQuest.Ping'))
     local confirmWindow=math.max(300,3*ping)
-    s.engageDeadline=s.engageDeadline or (t+cfg(r,'PullTimeout')*1000)
+    s.engageDeadline=s.engageDeadline or (t+15000)
     s.pullTagAt=t
     command(r,method.command)
     s.navApproachRange=nil

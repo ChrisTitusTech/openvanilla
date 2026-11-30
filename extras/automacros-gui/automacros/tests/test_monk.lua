@@ -75,7 +75,7 @@ return function(setup,mock,eq)
     eq(r:get({},'PullZRadius'),90,'vertical radius default')
     eq(r:get({},'PullMaxPath'),nil,'path maximum is no longer configurable')
     eq(r:get({},'PullName'),nil,'NPC inclusion filter removed')
-    eq(r:get({},'PullTimeout'),15,'activation timeout default')
+    eq(r:get({},'PullTimeout'),nil,'activation timeout setting removed')
     -- Simulate upgrading a character with the legacy exclusion and stale
     -- inclusion/path settings, then prove removing the last entry persists.
     mock.ini['General/PullExcludeNames']=nil
@@ -116,6 +116,7 @@ return function(setup,mock,eq)
     eq(mock.ini['General/PullRadius'],'250','pull distance saved')
     assert(r.gui.fields.AutoPull and r.gui.fields.PullMinHealerMana and r.gui.fields.PullMinTankEndurance)
     assert(not r.gui.fields.PullMinDistance,'removed minimum has no GUI control')
+    assert(not r.gui.fields.PullTimeout,'removed activation timeout has no GUI control')
     r.gui:queue('PullRadius',10001);r:pump()
     eq(r:get({},'PullRadius'),250,'invalid GUI pull radius rejected')
     assert(not r.gui.fields.PullName and not r.gui.fields.PullMaxPath and not r.gui.fields.PullExcludeName,
@@ -692,8 +693,10 @@ return function(setup,mock,eq)
     freshPull();mob(103,'a goblin scout',450,200,5,false)
     tick(r,2000);tick(r);value('Navigation.Active','TRUE')
     scannable={103,104};mob(104,'a visible alternative',350,200,5,true)
+    r.monk.rejected[104]=mock.time+60000
+    r.monk.rejectedReasons={[104]='Pull target has blocked line of sight'}
     before=#mock.commands;tick(r,1100)
-    eq(r.monk.pullId,104,'rescan switches to newly visible alternative')
+    eq(r.monk.pullId,104,'LOS opening allows closer mob despite previous LOS retry cooldown')
     assert(commandsSince(before,'/nav stop'),'cancel old route for visible alternative')
 
     freshPull();mob(103,'a goblin scout',450,200,5,true)
