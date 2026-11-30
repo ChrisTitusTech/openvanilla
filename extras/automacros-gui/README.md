@@ -576,8 +576,10 @@ The monk uses **Distant Strike** and waits for its cooldown instead of
 falling back to short-range Throw Stone. Pull range is capped at 300 units
 and never exceeds the client-reported AA range. Clear LOS and stopped movement
 are required before tagging. Navigation uses `lineofsight=off`; AutoLua checks
-LOS itself and performs one bounded LOS retry before rejecting a blocked target.
-Approaches aim to stop at full AA range.
+LOS itself on each pulse. A blocked target is approached to within 50 units
+before being skipped for lack of LOS. If LOS opens within AA range on the way,
+the monk stops navigation and tags immediately. Crowd, path-failure and
+stalled-movement checks still apply.
 It resolves the actual AA ID, confirms its target and ability activation
 using casting/cooldown state, and retries from the same safe position until
 actual extended-target aggro is confirmed (internal safety limit: 5 seconds).

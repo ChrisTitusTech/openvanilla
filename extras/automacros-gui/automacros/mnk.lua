@@ -560,7 +560,7 @@ end
 local function setPullTarget(r,s,id,path)
     if s.rejectedReasons then s.rejectedReasons[id]=nil end
     s.pullId=id;s.pullName=tostring(read(spawn(id)..'.CleanName'))
-    s.approachDistance=nil;s.approachProgressAt=now();s.losRetry=nil
+    s.approachDistance=nil;s.approachProgressAt=now()
     s.deadline=now()+clamp(math.ceil((path or 0)/15)*1000+10000,15000,90000)
     s.pathLength=path;s.nextRescan=now()+1000;s.faceId=nil;s.navApproachRange=nil;s.nextCrowdCheck=nil
     s.pullTagAt=nil;s.pullFadeCast=nil;s.pullFadeAt=nil;s.pullFadeEnded=nil
@@ -1603,13 +1603,9 @@ function M.classmainloop(r)
                 stopNav(r,s);setPullTarget(r,s,id,path);return
             end
         end
-        -- LOS must not override the navigation stopping distance.
-        if dist<=method.range and not yes(spawn(s.pullId)..'.LineOfSight') then
-            local range=math.max(5,math.floor(method.range)-50)
-            if not s.losRetry and range<dist then
-                stopNav(r,s);s.losRetry=t+5000
-                if startNav(r,s,'id '..s.pullId,range) then return end
-            elseif s.losRetry and t<s.losRetry and dist>range+5 then return end
+        -- Give the closest mob a real LOS approach before skipping it.
+        -- Stop as soon as it becomes taggable; never run past it to a farther mob.
+        if dist<=50 and not yes(spawn(s.pullId)..'.LineOfSight') then
             reject(r,s,'Pull target has blocked line of sight');return
         end
         if t>=(s.nextCrowdCheck or 0) then
@@ -1620,7 +1616,7 @@ function M.classmainloop(r)
             requestTag(r,s,method,t)
         elseif not s.navOwned or (not yes('Navigation.Active') and t-(s.navStarted or 0)>1000) then
             if yes('Navigation.Active') and not s.navOwned then status(r,s,'Waiting for navigation to stop');return end
-            local range=math.floor(method.range) -- Prefer the full AA range, regardless of the minimum.
+            local range=math.min(50,math.floor(method.range))
             if s.navOwned then
                 reject(r,s,'Navigation ended without a safe visible tag position');return
             end
