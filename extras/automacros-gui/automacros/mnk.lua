@@ -349,7 +349,18 @@ local function groupReady(r)
         if yes(e..'.Offline') or yes(e..'.OtherZone') or num(e..'.ID')<=0 then
             return false,'Waiting for group member to be present'
         end
-        if num(e..'.PctHPs')<cfg(r,'PullMinHP') then return false,'Waiting for group health' end
+        local hp=num(e..'.PctHPs')
+        if not yes(e..'.Mercenary') then
+            local key='pullHealth'..i
+            Obs.ensure(r,key,read(e..'.Name'),Obs.hpQuery,num(e..'.ID'))
+            local snapshot=Obs.read(r,key)
+            local peerHP=snapshot and tonumber(snapshot[3])
+            -- Prefer the member's own health over the cached group display.
+            -- Observer enforces identity and freshness; retain local fallback
+            -- for clients without AutoLua and for mercenaries.
+            if peerHP and peerHP>=0 and peerHP<=100 then hp=peerHP end
+        end
+        if hp<cfg(r,'PullMinHP') then return false,'Waiting for group health' end
         if yes(e..'.Aggressive') then return false,'Waiting for group combat to finish' end
         local class=read(e..'.Class.ShortName')
         if tankEndMin>0 and (class=='WAR' or class=='PAL' or class=='SHD') then
