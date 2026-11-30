@@ -162,12 +162,6 @@ tools/linux/build.sh            # output: build/linux-x64/bin/release
    launcher also ensures these links exist, so edits are always made to
    the same Git-tracked files. To recreate missing links independently,
    run `tools/linux/link-autolua.sh` from the repository root.
-5. Initializes the pinned MyDPS Lua addon if missing and links it into the
-   release `lua/mydps` directory along with the bundled `lua/mq` helpers.
-   The default launcher also ensures the link
-   exists. Use `tools/linux/link-mydps.sh` to install it without recompiling
-   MacroQuest; see the root README for in-game commands.
-
 ### Clang compatibility fixes
 
 Clang rejects some code that MSVC accepts. The fixes stay valid for MSVC and
@@ -194,7 +188,7 @@ DLLs from an older game build into the release directory.
 
 ```sh
 git submodule update --init src/eqlib contrib/vcpkg
-git submodule update --init --recursive -- plugins extras/mydps
+git submodule update --init --recursive -- plugins
 tools/linux/build.sh
 tools/linux/build-plugins.sh
 ```

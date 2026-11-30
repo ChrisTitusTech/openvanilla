@@ -66,6 +66,3 @@
 [submodule "plugins/MQ2Dan"]
 	path = plugins/MQ2Dan
 	url = https://github.com/dannuic/MQ2Dan.git
-[submodule "extras/mydps"]
-	path = extras/mydps
-	url = https://github.com/grimmier378/MyDPS.git

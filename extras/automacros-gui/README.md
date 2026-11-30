@@ -189,13 +189,6 @@ The selected existing quest can also be used to catch up missing peers.
 Mimic can always be turned off manually;
 AutoLua also releases its owned mimic mode on graceful shutdown.
 
-### Party DPS
-
-Every AutoLua class starts the bundled MyDPS damage meter at startup,
-including after an AutoLua reload. An already starting, running or paused
-MyDPS instance is preserved. MyDPS enables **Announce to Actors** by default;
-leave it enabled on each character to share DPS in the **Party** tab.
-
 ### Group travel
 
 The Movement controls have two rows: **Set Group Camp Here**

@@ -162,11 +162,11 @@ Clone **this Linux fork**, not the upstream Windows repository:
 git clone https://github.com/ChrisTitusTech/openvanilla.git
 cd openvanilla
 git submodule update --init src/eqlib contrib/vcpkg
-git submodule update --init --recursive -- plugins extras/mydps
+git submodule update --init --recursive -- plugins
 ```
 
 Build the loader, core libraries and built-in plugins, then build all 18
-additional plugins (the build also installs the pinned MyDPS Lua addon):
+additional plugins:
 
 ```bash
 ./tools/linux/build.sh
@@ -503,16 +503,6 @@ systemctl --user daemon-reload
 systemctl --user enable --now wine-sni-bridge.service
 ```
 
-### Live party DPS
-
-The build links the pinned [MyDPS](https://github.com/grimmier378/MyDPS)
-Lua addon into `lua/mydps`. It requires MQ2Lua and the running MacroQuest
-launcher, not an additional compiled plugin. Run `/lua run mydps start hide`
-on every character to track damage without the floating combat spam window.
-Open the **Party** tab of DPS Report to see current or last battle DPS
-shared via Actors (enabled by default). `/mydps history on` opens the report
-if hidden; `/mydps exit` stops the addon. No DanNet announcement is needed.
-
 ### Character state outside the game
 
 The build and launcher link `extras/playerstate` into `lua/playerstate`.
@@ -629,7 +619,7 @@ individual plugins:
 git status --short
 git pull --ff-only
 git submodule update --init src/eqlib contrib/vcpkg
-git submodule update --init --recursive -- plugins extras/mydps
+git submodule update --init --recursive -- plugins
 ./tools/linux/build.sh
 ./tools/linux/build-plugins.sh
 python3 tools/linux/check_filename_case.py --require-xwin
@@ -646,8 +636,7 @@ Back up these directories before moving to a new checkout or machine:
 - `build/linux-x64/bin/release/config/` (MacroQuest and plugin settings, and
   private AutoLogin profiles).
 - `build/linux-x64/bin/release/macros/`, `lua/`, and user-created files in
-  `resources/` (including Nav meshes). AutoLua, its spellbook audit,
-  MyDPS and bundled MQ Lua helpers are source links; the build recreates
+  `resources/` (including Nav meshes). AutoLua and its spellbook audit are source links; the build recreates
   them, so do not replace them with copies from an old build. See [AutoLua](extras/automacros-gui/README.md).
 - `~/.config/openvanilla/` (launcher settings).
 - `~/.local/share/openvanilla/eq-instances/tag<N>/eqclient.ini` (per-client

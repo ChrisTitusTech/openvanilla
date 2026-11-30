@@ -91,11 +91,6 @@ function M.varsetup(r, ...)
     r:invoke(s, [=[checkplugin]=], [=[MQ2Rez]=])
     r:invoke(s, [=[checkplugin]=], [=[MQ2AdvPath]=])
     r:invoke(s, [=[checkplugin]=], [=[MQ2MoveUtils]=])
-    local dps=r:expand(s,'${Lua.Script[mydps].Status}')
-    if dps~='RUNNING' and dps~='PAUSED' and dps~='STARTING' then
-        r:command(s,'/lua run mydps start')
-        r:log('Starting MyDPS damage meter')
-    end
     -- Enable acceptance without changing the character's minimum rez
     -- percentage or release-to-bind policy.
     if r:condition(s, [=[${Plugin[MQ2Rez].IsLoaded} && !${Rez.Accept}]=]) then

@@ -63,12 +63,6 @@ cmake --build "$build_dir" ${TARGETS:+--target $TARGETS}
 # directly instead of maintaining a separate deployed source tree.
 "$linux/link-autolua.sh" "$build_dir/bin/release/lua"
 "$linux/link-playerstate.sh" "$build_dir/bin/release/lua"
-# MyDPS is a pinned Lua addon; no C++ target or additional DLL is needed.
-if [[ ! -f "$repo/extras/mydps/init.lua" ]]; then
-    git -C "$repo" submodule update --init -- extras/mydps
-fi
-"$linux/link-mydps.sh" "$build_dir/bin/release/lua"
-
 # The converted Visual Studio projects don't stage plugin resource trees with
 # Ninja. Install the bundled defaults without replacing user-edited resources.
 for plugin in MQ2AdvPath MQ2EasyFind MQItemColor; do

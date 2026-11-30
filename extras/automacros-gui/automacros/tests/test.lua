@@ -160,26 +160,6 @@ local function setup(class)
     r:call('classmainloop')
     return r
 end
--- Exercise each complete class startup, including reloads with an existing
--- DPS script, so shared and class setup cannot launch duplicate meters.
-do
-    local saved=mock.values
-    for _,class in ipairs({'mnk','war','clr','brd'}) do
-        for _,status in ipairs({'NULL','EXITED','STARTING','RUNNING','PAUSED'}) do
-            mock.values={['Lua.Script[mydps].Status']=status}
-            local before=#mock.commands
-            setup(class)
-            local launches=0
-            for i=before+1,#mock.commands do
-                if mock.commands[i]=='/lua run mydps start' then launches=launches+1 end
-            end
-            eq(launches,(status=='NULL' or status=='EXITED') and 1 or 0,
-                class..' MyDPS startup with '..status)
-        end
-    end
-    mock.values=saved
-end
-print('PASS all four AutoLua classes start missing MyDPS once and preserve existing instances')
 for _,class in ipairs({'clr','brd','war'}) do
     local r=setup(class)
     eq(r:get({},'spellmisc'),13,'gem count')
