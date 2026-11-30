@@ -409,6 +409,86 @@ local function pickup(r,chosen,threatOnly)
     if threatOnly and num(r,'Target.Mezzed.SpellID')>0 then return aa('Ageless Enmity') end
     return aa('Blast of Anger') or disc('taunt1') or disc('taunt2') or aa('Ageless Enmity')
 end
+-- Camp recovery owns movement only while returning. Face the kill target
+-- and move relative to it, so returning never turns the tank's back on mobs.
+function M.stopCampReturn(r)
+    local w=r.warrior
+    if not w then return end
+    if w.campReturnKey then
+        cmd(r,'/keypress '..w.campReturnKey)
+        w.campReturnKey=nil
+    end
+    w.returningToCamp=nil
+end
+
+function M.returnToCamp(r, targetId)
+    local w=state(r)
+    if r:get({},'ReturnToCamp')~=1 or r:get({},'AutoCampZone')~=num(r,'Zone.ID') or
+        yes(r,'Me.Dead') or yes(r,'Me.Hovering') or yes(r,'Me.Zoning') or
+        yes(r,'Me.Stunned') or read(r,'Me.Standing')=='FALSE' or
+        not targetId or targetId<=0 then
+        M.stopCampReturn(r);return false
+    end
+    local function coordinate(name) return tonumber(read(r,name)) end
+    local y,x,z=coordinate('Me.Y'),coordinate('Me.X'),coordinate('Me.Z')
+    local cy,cx,cz=r:get({},'AutoCampY'),r:get({},'AutoCampX'),r:get({},'AutoCampZ')
+    local target='Spawn[id '..targetId..']'
+    local ty,tx=coordinate(target..'.Y'),coordinate(target..'.X')
+    if not (y and x and z and cy and cx and cz and ty and tx) then
+        M.stopCampReturn(r);return false
+    end
+    local dy,dx=cy-y,cx-x
+    local distance=math.sqrt(dy*dy+dx*dx)
+    if distance<=5 or (not w.returningToCamp and distance<=40) then
+        M.stopCampReturn(r);return false
+    end
+    -- Direct combat recovery is limited to the camp's floor.
+    if math.abs(z-cz)>10 then
+        M.stopCampReturn(r)
+        r:logAction('camp-return-floor','Warrior camp return blocked: different floor')
+        return false
+    end
+    local now=mq.gettime()
+    if not w.returningToCamp and now<(w.campReturnRetryAt or 0) then return false end
+    if w.returningToCamp and distance<(w.campReturnDistance or distance)-1 then
+        w.campReturnDistance=distance;w.campReturnProgressAt=now
+    end
+    if w.returningToCamp and now-(w.campReturnProgressAt or now)>5000 then
+        M.stopCampReturn(r);w.campReturnRetryAt=now+5000
+        r:logAction('camp-return-stuck','Warrior camp return stopped: no progress toward anchor')
+        return false
+    end
+    if not w.returningToCamp then
+        w.campReturnDistance=distance;w.campReturnProgressAt=now
+        cmd(r,'/stick off')
+        if yes(r,'Navigation.Active') then cmd(r,'/nav stop') end
+        if yes(r,'MoveTo.Moving') then cmd(r,'/moveto off') end
+        w.returningToCamp=true;w.threat=nil
+        r:log('Warrior returning to camp: distance='..string.format('%.1f',distance))
+    end
+    if num(r,'Target.ID')~=targetId then
+        if w.campReturnKey then cmd(r,'/keypress '..w.campReturnKey);w.campReturnKey=nil end
+        cmd(r,'/squelch /target id '..targetId);return true
+    end
+    cmd(r,'/face fast id '..targetId)
+    local fy,fx=ty-y,tx-x
+    local length=math.sqrt(fy*fy+fx*fx)
+    if length<0.1 then M.stopCampReturn(r);return true end
+    -- Project the camp direction onto forward and right relative to the mob.
+    local forward=(dy*fy+dx*fx)/length
+    -- EQ coordinates increase toward north (Y) and west (X).
+    local right=(dy*fx-dx*fy)/length
+    local key
+    if math.abs(forward)>=math.abs(right) then
+        key=forward>=0 and 'forward' or 'back'
+    else key=right>=0 and 'strafe_right' or 'strafe_left' end
+    if key~=w.campReturnKey then
+        if w.campReturnKey then cmd(r,'/keypress '..w.campReturnKey) end
+        cmd(r,'/keypress '..key..' hold');w.campReturnKey=key
+    end
+    return true
+end
+
 function M.tick(r)
     local w=state(r);local now=mq.gettime()
     M.suspendFieldPlugin(r)
@@ -470,6 +550,7 @@ function M.tick(r)
     r.warriorXTIds={}
     for _,mob in ipairs(list) do if mob.source=='xtarget' then r.warriorXTIds[mob.id]=true end end
     if #list==0 then
+        M.stopCampReturn(r)
         if w.firstHostile then r:log('Engagement ended');w.firstHostile=nil;w.confirmed=nil end
         r.warriorBadAggro=0;r.warriorHardEncounter=false;w.threat=nil;w.threatRetry={};w.pickupNext={}
         Coord.publish(r,0)
@@ -491,6 +572,7 @@ function M.tick(r)
     local combat=yes(r,'Me.Combat')
     local chosen=Coord.choose(list,(r.killTarget or 0)>0 and r.killTarget or assistId)
     Coord.publish(r,chosen.id)
+    local returningToCamp=M.returnToCamp(r,chosen.id)
     -- Do not delay lifesaving defense while temporarily taunting an add.
     if w.threat and num(r,'Me.PctHPs')<=35 then
         w.threatRetry=w.threatRetry or {};w.threatRetry[w.threat.id]=now+4000
@@ -498,6 +580,18 @@ function M.tick(r)
     end
     -- Start defense before target/attack setup when a pack reaches range.
     if not w.threat and hard and M.mitigate(r,true) then return end
+    if returningToCamp then
+        -- Recovery must not bypass lifesaving defense on ordinary encounters.
+        if not hard then M.mitigate(r) end
+        -- An interrupted taunt detour may have turned attack off. Resume
+        -- damage only after the kill target is confirmed on this client.
+        if num(r,'Target.ID')==chosen.id and r:get({},'UseMelee')==1 and
+            chosen.hp<=(r:get({},'AutoAssistAt') or 100) and not yes(r,'Me.Combat') and
+            yes(r,'Me.Standing') then
+            action(r,'attack',500,'/squelch /attack on')
+        end
+        return
+    end
     -- Retarget each low-hate add briefly with autoattack and stick OFF.
     -- The advertised kill target never changes during the taunt detour.
     w.threatRetry=w.threatRetry or {}
@@ -561,7 +655,7 @@ function M.tick(r)
             if campPursuit and read(r,'Stick.Status')~='ON' then
                 local distance=num(r,'Target.MaxRangeTo')*0.8
                 if distance>0 then
-                    action(r,'stick',500,'/stick '..(distance>29 and 25 or distance)..' moveback loose uw')
+                    action(r,'stick',500,'/stick '..(distance>29 and 25 or distance)..' loose uw')
                 end
             end
         end

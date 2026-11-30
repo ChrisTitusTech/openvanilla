@@ -50,6 +50,7 @@ local function suppressCombat(r,t)
     end
 end
 local function start(r,t)
+    if r.warrior then require('automacros.warrior').stopCampReturn(r) end
     if t.meleeWasEnabled==nil then t.meleeWasEnabled=yes('Melee.Enable') end
     r:dispatch('campoff');Camp.shutdown(r);clearFollow(r)
     if yes('Navigation.Active') then cmd(r,'/nav stop') end

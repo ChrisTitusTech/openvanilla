@@ -617,6 +617,50 @@ do
     eq(w.killTarget,811,'confirmed death releases the kill target')
     fake.AddTopLevelObject=oldTLO;mock.values=saved
 end
+do
+    local saved=mock.values;mock.values={}
+    local warrior=setup('war')
+    warrior:set({},'ReturnToCamp',1);warrior:set({},'AutoCampZone',824)
+    warrior:set({},'AutoCampY',0);warrior:set({},'AutoCampX',0);warrior:set({},'AutoCampZ',0)
+    mock.values['Zone.ID']=824;mock.values['Me.Y']=40;mock.values['Me.X']=0;mock.values['Me.Z']=0
+    mock.values['Target.ID']=801;mock.values['Spawn[id 801].Y']=100;mock.values['Spawn[id 801].X']=0
+    eq(War.returnToCamp(warrior,801),false,'forty units does not trigger recovery')
+    mock.values['Me.Y']=45
+    eq(War.returnToCamp(warrior,801),true,'drift past forty starts recovery')
+    eq(mock.commands[#mock.commands],'/keypress back hold','back toward camp while facing mob')
+    eq(mock.commands[#mock.commands-1],'/face fast id 801','face engaged mob during recovery')
+    mock.values['Me.Y']=0;mock.values['Me.X']=45
+    mock.values['Spawn[id 801].X']=45
+    War.returnToCamp(warrior,801)
+    eq(mock.commands[#mock.commands],'/keypress strafe_right hold','camp east requires right strafe while facing north')
+    mock.values['Me.Y']=20;mock.values['Me.X']=0;mock.values['Spawn[id 801].X']=0
+    eq(War.returnToCamp(warrior,801),true,'recovery continues inside trigger radius')
+    mock.values['Me.Y']=4
+    eq(War.returnToCamp(warrior,801),false,'stop within five units of camp')
+    eq(mock.commands[#mock.commands],'/keypress back','release owned movement on arrival')
+    mock.values['Me.Y']=45;War.returnToCamp(warrior,801)
+    warrior:set({},'ReturnToCamp',0)
+    eq(War.returnToCamp(warrior,801),false,'camp off cancels combat recovery')
+    eq(warrior.warrior.campReturnKey,nil,'camp off releases movement')
+    warrior:set({},'ReturnToCamp',1);War.returnToCamp(warrior,801)
+    mock.time=mock.time+5001
+    eq(War.returnToCamp(warrior,801),false,'blocked recovery stops after five seconds without progress')
+    eq(warrior.warrior.campReturnKey,nil,'blocked recovery releases movement')
+    local originalReturn,originalMitigate=War.returnToCamp,War.mitigate
+    local mitigations=0
+    War.returnToCamp=function() return true end
+    War.mitigate=function() mitigations=mitigations+1;return false end
+    mock.values['Me.XTarget']=1;mock.values['Me.XTarget[1].ID']=801
+    mock.values['Me.XTarget[1].Type']='NPC';mock.values['Me.XTarget[1].PctHPs']=50
+    mock.values['Me.XTarget[1].Distance']=10;mock.values['Me.Standing']='TRUE'
+    mock.values['Me.Combat']='FALSE';mock.values['Me.PctHPs']=20
+    warrior:set({},'UseMelee',1);warrior:set({},'AutoAssistAt',100)
+    War.tick(warrior)
+    eq(mitigations,1,'ordinary recovery still runs emergency mitigation')
+    eq(mock.commands[#mock.commands],'/squelch /attack on','recovery restores attack on confirmed kill target')
+    War.returnToCamp,War.mitigate=originalReturn,originalMitigate
+    mock.values=saved
+end
 print('PASS lowest-HP group kill target and non-damaging off-target threat')
 
 -- Discipline retry pacing and async confirmation, with engagement unaffected during pending activation.

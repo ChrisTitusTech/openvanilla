@@ -279,6 +279,17 @@ Normal melee taunt still works. Area hate abilities are eligible only
 when at least two NPCs within 60 units of either center are already on
 XTarget and there are no untracked NPCs in those areas.
 
+The warrior's combat stick does not use `moveback`, so close mobs do not
+continually push him backward. With return-to-camp enabled in the same zone,
+drifting more than 40 horizontal units starts combat recovery. He stops stick,
+faces the published kill target, and uses forward/back/strafe movement toward
+the camp anchor until within 5 units. Add-taunt detours wait during recovery;
+urgent defensive abilities remain available. Recovery releases its movement
+key on arrival, lost encounter, camp off, travel, or script stop. Direct combat
+recovery requires the same floor (within 10 Z units); it does not navigate
+around obstacles. Five seconds without progress releases movement and delays
+the next attempt, so verify the route is clear in game.
+
 The warrior selects the lowest-HP NPC already in the encounter. Equal HP
 keeps the current focus, with spawn ID as the final tie-break. Named status
 does not override a mob closer to death. A living NPC at 0% remains eligible.

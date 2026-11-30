@@ -298,6 +298,7 @@ end
 function R:stop(reload)
     local anchor=reload and Camp.reloadAnchor(self)
     self.running=false
+    if self.warrior then require('automacros.warrior').stopCampReturn(self) end
     Quests.shutdown(self)
     if Travel.shutdown(self) and self:get({},'changetoini')==1 and self.funcs.inichanges then self:call('inichanges') end
     Camp.shutdown(self)
