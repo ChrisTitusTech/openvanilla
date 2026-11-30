@@ -1,5 +1,5 @@
 local M={}
--- Pair repeated public deliveries only across different receiving characters.
+-- Pair repeated public deliveries only across different receiving characters within 15 seconds.
 function M.merge(characters)
     local incoming={}
     for _,state in pairs(characters) do
@@ -17,7 +17,7 @@ function M.merge(characters)
         if m.channel~='Tell' then
             for i=#result,1,-1 do
                 local old=result[i]
-                if m.at-old.at>3 then break end
+                if m.at-old.at>15 then break end
                 if old.channel==m.channel and old.text==m.text and old.server==m.server and old.zone==m.zone and not old.seen[m.recipient] then
                     old.seen[m.recipient]=true;duplicate=true;break
                 end

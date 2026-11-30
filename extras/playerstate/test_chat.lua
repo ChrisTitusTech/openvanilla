@@ -6,7 +6,16 @@ for i=1,4 do states[i]={character='toon'..i,server='test',chat={msg('OOC',100),m
 local merged=chat.merge(states)
 assert(#merged==6,'two public messages plus four private tells')
 states[4].chat={msg('OOC',110)}
-assert(#chat.merge(states)==6,'later public repeat retained')
+assert(#chat.merge(states)==5,'delayed public copy deduplicated')
+for _,channel in ipairs({'OOC','Shout','Yell'}) do
+    local pair={{character='A',server='test',chat={msg(channel,100)}},
+        {character='B',server='test',chat={msg(channel,115)}}}
+    assert(#chat.merge(pair)==1,'15-second boundary deduplicates '..channel)
+    pair[2].chat={msg(channel,116)}
+    assert(#chat.merge(pair)==2,'outside 15 seconds retains '..channel)
+    pair[2].character='A';pair[2].chat={msg(channel,101)}
+    assert(#chat.merge(pair)==2,'same-recipient repeat retained '..channel)
+end
 print('PASS cross-character public deduplication, repeated messages, private tells')
 
 local state=require('playerstate.state')
