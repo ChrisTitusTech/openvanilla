@@ -37,28 +37,45 @@ local w=mq.TLO.Window('BazaarSearchWnd')
 w.Child('BZR_Default').LeftMouseUp()
 mq.delay(500)
 local prices={}
+local cachePath=mq.configDir..'/Dantea-bazaar-scan-progress.tsv'
+local cache=io.open(cachePath,'r')
+if cache then
+    for line in cache:lines() do
+        local name,price=line:match('^(.-)\t(.-)$')
+        if name then prices[name]=tonumber(price) or false end
+    end
+    cache:close()
+end
+local progress=assert(io.open(cachePath,'a'))
+local inventory=assert(io.open(mq.configDir..'/Dantea-bazaar-inventory.tsv','w'))
+for _,item in ipairs(items) do inventory:write(item.name..'\t'..item.slot..'\t'..item.count..'\n') end
+inventory:close()
 for _,item in ipairs(items) do
     if prices[item.name]==nil then
-        assert(w.Child('BZR_QueryButton').Enabled(),'Bazaar search busy')
         w.Child('BZR_ItemNameInput').SetText(item.name)
         mq.delay(500)
+        mq.delay(45000,function() return w.Child('BZR_QueryButton').Enabled() end)
+        assert(w.Child('BZR_QueryButton').Enabled(),'Bazaar search busy for '..item.name)
+        print('Scanning Bazaar: '..item.name)
         w.Child('BZR_QueryButton').LeftMouseUp()
         mq.delay(500)
         mq.delay(45000,function() return w.Child('BZR_QueryButton').Enabled() end)
         assert(w.Child('BZR_QueryButton').Enabled(),'Bazaar query timed out; report aborted')
         local best
-        for row=1,255 do
+        for row=1,math.min(1000,w.Child('BZR_ItemList').Items() or 0) do
             local name=w.Child('BZR_ItemList').List(row,2)()
             if name==item.name then
-                local price=tonumber((w.Child('BZR_ItemList').List(row,4)() or ''):gsub(',',''))
+                local price=tonumber(((w.Child('BZR_ItemList').List(row,4)() or ''):gsub(',','')))
                 if price and price>0 and (not best or price<best) then best=price end
             end
         end
         prices[item.name]=best or false
-        mq.delay(3000)
+        progress:write(item.name..'\t'..tostring(best or 'UNKNOWN')..'\n');progress:flush()
+        mq.delay(100)
     end
     item.price=prices[item.name] or nil
 end
+progress:close()
 table.sort(items,function(a,b) return (a.price or -1)*a.count>(b.price or -1)*b.count end)
 local path=mq.configDir..'/Dantea-bazaar-candidates.tsv'
 local f=assert(io.open(path,'w'))
