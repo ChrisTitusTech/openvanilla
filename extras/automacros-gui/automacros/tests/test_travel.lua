@@ -90,21 +90,20 @@ return function(setup,mock,eq)
         mock.values['Me.Combat']='TRUE';mock.values['Stick.Active']='TRUE';mock.values['Stick.Status']='ON'
         mock.time=mock.time+300;before=#mock.commands
         local count=normal[i];r:call('classmainloop')
-        assert(issued(before,'/squelch /attack off'),'suppress new auto-attack despite XTarget')
-        assert(issued(before,'/stick off'),'stop combat stick despite XTarget')
-        eq(normal[i],count,'combat does not escape active travel')
-        eq(r:get({},'UseMelee'),1,'travel does not change Auto melee preference')
-        mock.time=mock.time+300;mock.values['Melee.Enable']='TRUE';mock.values['Melee.Combat']='TRUE'
-        before=#mock.commands;r:call('classmainloop')
-        assert(issued(before,'/melee reset') and issued(before,'/melee off'),'disable a plugin re-enabled during travel')
-        assert(issued(before,'/squelch /attack off'),'suppress repeated late attack')
+        eq(r.travel,nil,'aggro cancels travel')
+        assert(issued(before,'/melee on'),'restore combat plugin on aggro')
+        eq(r:get({},'UseMelee'),1,'preserve Auto melee preference')
+        r.travelAssistWait=nil
         mock.values['Melee.Enable']='FALSE';mock.values['Me.Combat']='FALSE'
         mock.values['Me.XTarget']='0';mock.values['Me.XTarget[1].ID']='0'
         mock.values['Stick.Active']='FALSE';mock.values['Stick.Status']='OFF'
+        mock.values['Melee.Enable']='TRUE'
         r:dispatch('travelon',names[i==1 and 2 or 1])
+        mock.values['Melee.Enable']='FALSE'
         mock.values['Me.XTarget']='1';mock.values['Me.XTarget[1].ID']='900'
         before=#mock.commands;r:dispatch('traveloff')
         assert(issued(before,'/melee on'),'restore originally enabled plugin after travel')
+        r.travelAssistWait=nil
         local resumed=normal[i];before=#mock.commands;r:call('classmainloop')
         eq(normal[i],resumed+1,'XTarget combat resumes after explicit travel off')
         assert(not issued(before,'/squelch /attack off'),'travel suppression no longer runs after off')
@@ -228,14 +227,22 @@ return function(setup,mock,eq)
     mock.values['Target.ID']='900';mock.values['Target.MaxRangeTo']='20'
     mock.values['Me.CombatState']='COMBAT';mock.values['Me.PctEndurance']='100'
     mock.values['Group.Member[1].Aggressive']='TRUE'
+    local Coord=require('automacros.coordination');local oldRemote=Coord.remote
+    Coord.remote=function() return nil end
     before=#mock.commands;monk:call('classmainloop')
-    assert(not issued(before,'/squelch /attack on'),'real monk does not engage travel XTarget')
+    eq(monk.travel,nil,'aggro cancels travel before tank acquires target')
+    assert(not issued(before,'/squelch /attack on'),'monk waits for warrior kill target')
+    Coord.remote=function() return 900 end
+    before=#mock.commands;monk:call('classmainloop')
+    eq(monk.travel,nil,'aggro cancels active travel')
+    assert(issued(before,'/squelch /attack on'),'combat resumes on the same pulse as travel cancellation')
     monk:dispatch('traveloff');before=#mock.commands;monk:call('classmainloop')
     eq(monk.monk.camp,nil,'travel off does not need a new camp for local combat')
-    assert(issued(before,'/squelch /attack on'),'real monk attacks nearby XTarget immediately after travel off')
+    -- The prior pulse already issued attack; its normal retry throttle remains active.
     monk:set({},'UseMelee',0);mock.values['Me.Combat']='FALSE'
     before=#mock.commands;monk:call('classmainloop')
     assert(not issued(before,'/squelch /attack on'),'Auto melee off still prevents post-travel attack')
+    Coord.remote=oldRemote
     mock.values=saved
     print('PASS group travel from every class, persistent follow, cleric dismount, bard AA-only sequencing, combat deferral and travel off')
 end

@@ -90,6 +90,14 @@ function M.groupOn(r)
 end
 local function finish(r,visible)
     local t=r.travel;r.travel=nil
+    if t and t.phase=='active' and read('Me.Class.ShortName')~='WAR' then
+        for i=1,math.min(5,num('Group.Members')) do
+            local e='Group.Member['..i..']'
+            if read(e..'.Class.ShortName')=='WAR' and leaderId(read(e..'.Name'))>0 then
+                r.travelAssistWait=true;break
+            end
+        end
+    end
     dropTravelObservations(r,t)
     stopFollow(r);clearFollow(r)
     if t and t.autoPull~=nil then r:set({},'AutoPull',t.autoPull);r:set({},'changetoini',1) end
@@ -182,7 +190,13 @@ local function buffs(r,t,now)
 end
 function M.tick(r)
     local t=r.travel
-    if not t then return false end
+    if not t then
+        if r.travelAssistWait then
+            if combat() and not Coord.remote(r) then return true end
+            r.travelAssistWait=nil
+        end
+        return false
+    end
     if t.phase=='pending' then
         if combat() or yes('Me.Zoning') or yes('Me.Hovering') or yes('Me.Dead') or num('Me.PctHPs')<=0 then return false end
         start(r,t)
@@ -192,6 +206,12 @@ function M.tick(r)
         M.off(r);return false
     end
     if yes('Me.Zoning') or yes('Me.Hovering') or yes('Me.Dead') or read('Me.State')=='FEIGN' or yes('Me.Feigning') then return true end
+    if combat() then
+        -- Release travel before the class pulse so the tank can acquire
+        -- the encounter immediately. Peers resume their normal tank assist.
+        M.groupOff(r)
+        return M.tick(r)
+    end
     suppressCombat(r,t)
     local zone=num('Zone.ID');local now=mq.gettime()
     if zone~=t.zone then
@@ -199,7 +219,6 @@ function M.tick(r)
         t.zone=zone;t.followId=nil;t.nextFollow=0;t.buffStage='selo';t.buffAt=now+1500
     end
     if stopOrdinarySong(r,t,now) then return true end
-    if combat() then return true end
     if read('Me.Class.ShortName')=='CLR' and num('Me.Mount.ID')>0 then
         -- Travel bypasses the cleric rotation (including its normal
         -- dismount checks). Do not follow or remount until travel ends.
