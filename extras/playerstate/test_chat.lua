@@ -8,3 +8,13 @@ assert(#merged==6,'two public messages plus four private tells')
 states[4].chat={msg('OOC',110)}
 assert(#chat.merge(states)==6,'later public repeat retained')
 print('PASS cross-character public deduplication, repeated messages, private tells')
+
+local state=require('playerstate.state')
+local json=require('playerstate.json')
+local collector=state.collector()
+collector.receive({character='Monk',server='test',group={},corpses={},chat={msg('Tell',100)},updated_at_epoch=100},100)
+local snapshot=collector.snapshot(100)
+assert(snapshot.characters[1].chat==nil,'raw chat must not leak into character JSON')
+assert(#snapshot.chat==1 and snapshot.chat[1].channel=='Tell')
+assert(json.encode(snapshot):find('hello',1,true),'nonempty tell snapshot encodes')
+print('PASS nonempty tell collector JSON serialization')

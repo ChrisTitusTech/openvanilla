@@ -69,6 +69,7 @@ function M.collector()
                 -- Keep disconnected clients visible, but never present them as live.
                 local copy = {}
                 for k, v in pairs(state) do copy[k] = v end
+                copy.chat = nil -- Chat is encoded once in the combined, deduplicated feed.
                 copy.stale = now - state.received_at_epoch > 30
                 copy.group = json.array(state.group)
                 copy.corpses = json.array(state.corpses)
