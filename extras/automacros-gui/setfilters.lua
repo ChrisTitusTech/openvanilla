@@ -6,8 +6,8 @@ local function child(id) return 'Window[OptionsWindow].Child['..id..']' end
 local list=child('ONP_ChatSettingsList')
 local combo=child('ONP_FilterComboBox')
 local function say(s) print('[SetFilters] '..s) end
-local hide={'mercenary','misses','missed me','critical','bard song','focus effect','damage shield','damage over time','heal over time','others\' hits','pet hits','pet spells','pet rampage','pet flurry','spam'}
-local show={'say','tells','group chat','guild chat','raid chat','fellowship messages','out of character','ooc','auction','auctions','shout','shouts','socials','experience','loot','npc emotes','spell failures','stun messages'}
+local hide={'mercenary','misses','missed me','critical','bard song','focus effect','damage shield','damage over time','heal over time','others hits','others\' hits','you miss other','pet hits','pet spells','pet rampage','pet flurry','spam'}
+local show={'say','tells','group','guild','raid','group chat','guild chat','raid chat','fellowship messages','out of character','ooc','auction','auctions','shout','shouts','socials','experience','loot','npc emotes','spell failures','stun messages'}
 local function desired(label)
     label=label:lower():gsub('^%s+',''):gsub('%s+$','')
     for _,s in ipairs(show) do if label==s then return 'Show' end end
@@ -20,7 +20,7 @@ local function waitFor(test,message)
 end
 local function select(id,index)
     assert(index>0,'Missing selection for '..id)
-    mq.cmdf('/notify OptionsWindow %s listselect %d',id,index)
+    mq.cmdf('/notify OptionsWindow %s %s %d',id,id=='ONP_ChatSettingsList' and 'listselect' or 'comboselect',index)
     waitFor(function() return num(child(id)..'.SelectedIndex')==index end,'Selection timed out: '..id)
 end
 local function main()
@@ -58,9 +58,10 @@ local function main()
         if label:lower():find('mercenary',1,true) then mercSeen=true end
         assert(read('Window[OptionsWindow].Open')=='TRUE','Options closed during run; rerun to finish.')
         assert(num(list..'.Items')==count,'Filter list changed during run; rerun to finish.')
-        if want then
+        if want and read(list..'.List['..i..',3]')~='' then
             local before=read(list..'.List['..i..',3]')
             select('ONP_ChatSettingsList',i)
+            mq.delay(150) -- Let the newly selected row populate its filter choices.
             stable()
             local option=num(combo..'.List[='..want..']')
             if option>0 then

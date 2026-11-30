@@ -11,7 +11,7 @@ for _,mode in ipairs({'normal','missing-hide','closed','unknown','missing-all','
     print=function(s) output[#output+1]=s end
     package.loaded.mq={configDir='/tmp',delay=function() end,
         cmd=function() end,
-        cmdf=function(_,control,index)
+        cmdf=function(_,control,notification,index)
             if mode~='selection-timeout' then selections[control]=index end
             if control=='ONP_ChatSettingsList' then
                 selected=index
