@@ -102,8 +102,7 @@ end
 local function feigning() return yes('Me.Feigning') or read('Me.State')=='FEIGN' end
 local function dead()
     local state=read('Me.State')
-    local hp=tonumber(read('Me.PctHPs'))
-    return yes('Me.Hovering') or state=='DEAD' or state=='HOVER' or (hp~=nil and hp<=0)
+    return yes('Me.Hovering') or state=='DEAD' or state=='HOVER'
 end
 local function stunned() return yes('Me.Stunned') or read('Me.State')=='STUN' end
 local function followName(r)
@@ -1335,6 +1334,13 @@ function M.classmainloop(r)
     if dead() then
         if s.feign then r:log('Monk: death interrupted owned feign; cancelling pull') end
         invalidateCamp(r,s,'Died; waiting for resurrection')
+        return
+    end
+    -- PctHPs is integer arithmetic in MQ: a living character below 1%
+    -- reports zero. Stop actions until the next sample without deleting camp.
+    if num('Me.PctHPs')<=0 then
+        stopNav(r,s);stopCombat(r,s)
+        status(r,s,'Waiting for positive health or confirmed death')
         return
     end
     suspendMelee(r,s)

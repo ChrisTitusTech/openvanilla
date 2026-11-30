@@ -1276,6 +1276,7 @@ return function(setup,mock,eq)
     assert(commandsSince(before,'/alt act 420'),'use alternate Imitate Death after failed skill FD')
     eq(monk.monk.feign.abortAdds,true,'retain accidental-pack abort when retrying FD')
     -- Imitate Death invisibility must remain owned across a skill FD retry.
+    monk.monk.fdRetry={}
     monk.monk.feign={mode='pull',stage='escapeStand',name='Imitate Death',wasInvis=false}
     readyAA('Imitate Death',false);readySkill('Feign Death',true)
     value('Me.Invis','TRUE');tick(monk)
@@ -1295,6 +1296,14 @@ return function(setup,mock,eq)
     assert(commandsSince(before,'/doability Mend'),'Mend when escape cooldowns are unavailable')
     eq(monk.monk.phase,'returning','retreat instead of remaining under lethal damage')
     -- HP can become zero and FD disappear before Hovering is reported.
+    local savedCamp=monk.monk.camp
+    value('Me.PctHPs',0);value('Me.State','STAND');value('Me.Hovering','FALSE')
+    before=#mock.commands;tick(monk)
+    eq(monk.monk.camp,savedCamp,'rounded zero HP does not erase camp')
+    eq(monk:get({},'ReturnToCamp'),1,'rounded zero HP preserves return setting')
+    assert(not commandsSince(before,'/squelch /attack on'),'zero HP sample blocks attack')
+    value('Me.PctHPs',28);tick(monk)
+    eq(monk.monk.camp,savedCamp,'living recovery retains the return destination')
     monk.monk.feign={mode='pull',stage='down',name='Feign Death',lastHP=55,abortAdds=true}
     value('Me.PctHPs',0);value('Me.State','DEAD');value('Me.Hovering','FALSE');value('Me.Standing','FALSE')
     before=#mock.commands;tick(monk)
