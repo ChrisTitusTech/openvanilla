@@ -679,6 +679,9 @@ function M.tick(r)
             return
         end
     end
+    if r:get({},'UseMelee')==1 and combat and campPursuit then
+        action(r,'face:'..chosen.id,500,'/face fast id '..chosen.id)
+    end
     r:call('checkaggro')
     r:call('sitcheck')
 end

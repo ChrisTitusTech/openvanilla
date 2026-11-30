@@ -483,7 +483,7 @@ mock.values['Me.Combat']='TRUE'
 mock.values['Target.MaxRangeTo']='30'
 mock.values['Stick.Status']='OFF'
 War.tick(wr)
-assert(mock.commands[#mock.commands]:match('^/stick '))
+assert(table.concat(mock.commands,'\n'):match('/stick '))
 eq(threatCalls,1,'aggro available immediately after attack confirmed')
 eq(wr.warriorBadAggro,1,'only hostile XTarget counted')
 print('PASS warrior nonblocking target/attack/stick; sparse XTarget and missing-assist fallback')
