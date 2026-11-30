@@ -1,0 +1,147 @@
+diff --git a/MQ2DPSAdv.cpp b/MQ2DPSAdv.cpp
+index 7bcc191..c60d894 100644
+--- a/MQ2DPSAdv.cpp
++++ b/MQ2DPSAdv.cpp
+@@ -160,7 +160,14 @@ DPSMob::DPSMob(const char* MobName, size_t MobLen) {
+ 		PetName = true;
+ }
+ 
++DPSMob::~DPSMob() {
++    for (auto* entry : EntList) delete entry;
++}
++
+ void DPSMob::Init() {
++    InActive = false;
++    Damage.AddTime = 0;
++    Tag[0] = 0;
+ 	strcpy_s(Name, "");
+ 	Damage.Total = 0;
+ 	Damage.First = 0;
+@@ -879,15 +886,17 @@ bool SplitStringNonMelee(const char* Line, char(&EntName)[_EntSize], char(&MobNa
+ 		if (Debug) WriteChatf("NonMelee Failed, No MobEnd - Line: %s", Line);
+ 	} else {
+ 		if ((strstr(Line, pLocalPlayer->DisplayedName) || strstr(Line, "YOUR") || strstr(Line, " is "))) {
+-			sprintf_s(temp, pLocalPlayer->DisplayedName);
++			strcpy_s(temp, pLocalPlayer->DisplayedName);
+ 			if (strstr(Line, " YOUR ") || strstr(Line, " is ")) {
+ 				//Process your damage shields.
+ 				MobEnd = find_substr(Line, " is ");
+ 				sprintf_s(temp, " is ");
+-				strncpy_s(MobName, &Line[0], MobEnd);
++				if (MobEnd <= 0 || static_cast<size_t>(MobEnd) >= _MobSize) return false;
++	strncpy_s(MobName, &Line[0], MobEnd);
+ 			}
+ 			else {
+ 				//Normal Non-Melee
++				if (MobEnd <= strlen(temp) + 5 || MobEnd - strlen(temp) - 5 >= _MobSize) return false;
+ 				strncpy_s(MobName, &Line[strlen(temp) + 5], MobEnd - strlen(temp) - 5);
+ 			}
+ 			if (strstr(Line, " is ") && !strstr(Line, " YOUR ")) {
+@@ -898,19 +907,22 @@ bool SplitStringNonMelee(const char* Line, char(&EntName)[_EntSize], char(&MobNa
+ 					//Thorns DS
+ 					EntEnd = find_substr(Line, "'s thorns for ");
+ 					EntStart = find_substr(Line, " pierced by ") + 12;
+-					strncpy_s(EntName, &Line[EntStart], EntEnd - EntStart);
++					if (EntStart < 0 || EntEnd <= EntStart || static_cast<size_t>(EntEnd - EntStart) >= _EntSize) return false;
++                    strncpy_s(EntName, &Line[EntStart], EntEnd - EntStart);
+ 				}
+ 				else if (strstr(Line, " burned by ")) {
+ 					//Fire DS
+ 					EntEnd = find_substr(Line, "'s flames for ");
+ 					EntStart = find_substr(Line, " burned by ") + 11;
+-					strncpy_s(EntName, &Line[EntStart], EntEnd - EntStart);
++					if (EntStart < 0 || EntEnd <= EntStart || static_cast<size_t>(EntEnd - EntStart) >= _EntSize) return false;
++                    strncpy_s(EntName, &Line[EntStart], EntEnd - EntStart);
+ 				}
+ 				else if (strstr(Line, " tormented by ")) {
+ 					//Frost DS
+ 					EntEnd = find_substr(Line, "'s frost for ");
+ 					EntStart = find_substr(Line, " tormented by ") + 14;
+-					strncpy_s(EntName, &Line[EntStart], EntEnd - EntStart);
++					if (EntStart < 0 || EntEnd <= EntStart || static_cast<size_t>(EntEnd - EntStart) >= _EntSize) return false;
++                    strncpy_s(EntName, &Line[EntStart], EntEnd - EntStart);
+ 				}
+ 				if (EntEnd < 0 || EntStart < 0)
+ 					return false;
+@@ -923,7 +935,7 @@ bool SplitStringNonMelee(const char* Line, char(&EntName)[_EntSize], char(&MobNa
+ 				return false;
+ 			}
+ 			if (MobEnd > 0 && MobEnd < 256) {
+-				MobName[MobEnd] = 0;
++
+ 				return true;
+ 			}
+ 			else {
+@@ -933,7 +945,7 @@ bool SplitStringNonMelee(const char* Line, char(&EntName)[_EntSize], char(&MobNa
+ 
+ 		sprintf_s(temp, " hit %s", MobName);
+ 		int EntEnd = find_substr(Line, temp);
+-		if (EntEnd == -1) {
++		if (EntEnd <= 0 || static_cast<size_t>(EntEnd) >= _EntSize) {
+ 			if (Debug) WriteChatf("NonMelee Fail: %s", Line);
+ 			return false;
+ 		}
+@@ -944,6 +956,7 @@ bool SplitStringNonMelee(const char* Line, char(&EntName)[_EntSize], char(&MobNa
+ 		MobEnd = find_substr(Line, " for ");
+ 		if (MobEnd != -1) {
+ 			int MobLength = (int)(MobEnd - 5 - strlen(EntName));
++			if (MobLength <= 0 || static_cast<size_t>(MobLength) >= _MobSize) return false;
+ 			strncpy_s(MobName, Line + EntEnd + 5, MobLength);
+ 			MobName[MobLength] = 0;
+ 			if (!strlen(MobName) || !strlen(EntName)) {
+@@ -992,25 +1005,14 @@ bool SplitStringDOT(const char* Line, char(&EntName)[_EntSize], char(&MobName)[_
+ 		strcpy_s(EntName, pLocalPlayer->DisplayedName);
+ 	}
+ 	else {
+-		int EntEnd = 0;
+-		if (!strstr(Line, "Rk. I")) {
+-			EntEnd = find_substr(Line, ".") - 6;
+-		}
+-		else {
+-			EntEnd = (int)(strrchr(Line, '.') - Line) - 6;
+-		}
+-
+-		if (MobEnd <= 0 || EntEnd <= 0)
+-			return false;
+-
+-		int SpellNameStart = find_substr(Line, " damage from ");
+-		int SpellNameEnd = find_substr(Line, " by ");
+-		char temp[MAX_STRING] = "";
+-		strncpy_s(temp, &Line[SpellNameStart + 13], SpellNameEnd - SpellNameStart - 13);
+-		int EntStart = find_substr(Line, temp) + (int)strlen(temp) + 4;
+-		strcpy_s(EntName, &Line[EntEnd, EntStart]);
+-		EntName[EntEnd - EntStart + 6] = 0;
+-	}
++        const char* from = strstr(Line, " damage from ");
++        const char* by = from ? strstr(from + 13, " by ") : nullptr;
++        const char* end = by ? strrchr(by + 4, '.') : nullptr;
++        if (!by || !end || end <= by + 4 || end - (by + 4) >= _EntSize)
++            return false;
++        strncpy_s(EntName, by + 4, static_cast<size_t>(end - (by + 4)));
++	}
++	if (MobEnd <= 0 || static_cast<size_t>(MobEnd) >= _MobSize) return false;
+ 	strncpy_s(MobName, &Line[0], MobEnd);
+ 	int Corpse = find_substr(MobName, "'s corpse");
+ 	if (Corpse > 0)
+@@ -1535,6 +1537,9 @@ PLUGIN_API void InitializePlugin()
+ PLUGIN_API void ShutdownPlugin()
+ {
+ 	DestroyDPSWindow();
++	RemoveXMLFile("MQUI_DPSAdvWnd.xml");
++	for (auto* mob : MobList) delete mob;
++	MobList.clear();
+ 	RemoveCommand("/dpsadv");
+ 	// additions for DPS Meter
+ 	RemoveMQ2Data("DPSAdv");
+diff --git a/MQ2DPSAdv.h b/MQ2DPSAdv.h
+index c08058a..f81efaf 100644
+--- a/MQ2DPSAdv.h
++++ b/MQ2DPSAdv.h
+@@ -85,6 +85,7 @@ void DisplayHelp(const char* hTemp);
+ 
+ class DPSMob {
+ public:
++    ~DPSMob();
+ 	class DPSEntry {
+ 	public:
+ 		char Name[64];

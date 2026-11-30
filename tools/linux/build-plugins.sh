@@ -4,7 +4,7 @@ set -euo pipefail
 
 linux="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 plugins=(
-    MQ2AASpend MQ2AdvPath MQ2AutoAccept MQ2Camera MQ2Cast MQ2DanNet
+    MQ2AASpend MQ2AdvPath MQ2AutoAccept MQ2Camera MQ2Cast MQ2DPSAdv MQ2DanNet
     MQ2EQBC MQ2EasyFind MQ2Exchange MQ2GroupInfo MQ2Melee MQ2MoveUtils
     MQ2Nav MQ2PortalSetter MQ2Relocate MQ2Rez MQ2Status MQItemColor
 )

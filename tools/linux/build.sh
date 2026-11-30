@@ -65,7 +65,7 @@ cmake --build "$build_dir" ${TARGETS:+--target $TARGETS}
 "$linux/link-playerstate.sh" "$build_dir/bin/release/lua"
 # The converted Visual Studio projects don't stage plugin resource trees with
 # Ninja. Install the bundled defaults without replacing user-edited resources.
-for plugin in MQ2AdvPath MQ2EasyFind MQItemColor; do
+for plugin in MQ2AdvPath MQ2DPSAdv MQ2EasyFind MQItemColor; do
     source_resources="$repo/plugins/$plugin/resources"
     release_dir="$build_dir/bin/release"
     if [[ -f "$release_dir/plugins/$plugin.dll" && -d "$source_resources" ]]; then

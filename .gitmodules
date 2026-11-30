@@ -66,3 +66,6 @@
 [submodule "plugins/MQ2Dan"]
 	path = plugins/MQ2Dan
 	url = https://github.com/dannuic/MQ2Dan.git
+[submodule "plugins/MQ2DPSAdv"]
+	path = plugins/MQ2DPSAdv
+	url = https://github.com/RedGuides/MQ2DPSAdv.git
