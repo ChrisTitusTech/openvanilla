@@ -1,7 +1,7 @@
 -- Move an explicit, reviewed inventory manifest into empty bank Trader's Satchels.
 local mq=require('mq')
 assert(mq.TLO.Me.CleanName()=='Dantea','Run on Dantea')
-assert(mq.TLO.Window('BankWnd').Open(),'Open the bank first')
+assert(mq.TLO.Window('BigBankWnd').Open(),'Open the bank first')
 assert(not mq.TLO.Cursor.ID(),'Clear the cursor first')
 local manifest=assert(io.open(mq.configDir..'/Dantea-bazaar-move.tsv','r'))
 local rows={}
@@ -36,7 +36,7 @@ end
 local log=assert(io.open(mq.configDir..'/Dantea-bazaar-moved.tsv','a'))
 for n,row in ipairs(rows) do
     local dest=empty[n]
-    assert(mq.TLO.Window('BankWnd').Open(),'Bank closed; stopping')
+    assert(mq.TLO.Window('BigBankWnd').Open(),'Bank closed; stopping')
     assert(not mq.TLO.Cursor.ID(),'Cursor occupied; stopping')
     local bag=mq.TLO.Me.Bank(dest.bank)
     assert(trader(bag) and bag.ID()==dest.bagId and not bag.Item(dest.sub).ID(),'Destination changed')
