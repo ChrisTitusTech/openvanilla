@@ -597,7 +597,7 @@ return function(setup,mock,eq)
     eq(r.monk.phase,'awaitAggro','unconfirmed tag stays at safe position')
     eq(r.monk.approachLimit,nil,'no half-range retry')
     for i=before+1,#mock.commands do assert(not mock.commands[i]:match('^/nav id '),'retry never approaches') end
-    tick(r,16000);eq(r.monk.phase,'returning','unconfirmed hit times out safely')
+    tick(r,4001);eq(r.monk.phase,'returning','unconfirmed hit times out after five seconds')
 
     freshPull();mob(103,'a goblin scout',300,200,5,true)
     before=#mock.commands;tick(r,2000);tick(r)

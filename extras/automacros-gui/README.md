@@ -580,7 +580,7 @@ LOS itself and performs one bounded LOS retry before rejecting a blocked target.
 Approaches aim to stop at full AA range.
 It resolves the actual AA ID, confirms its target and ability activation
 using casting/cooldown state, and retries from the same safe position until
-actual extended-target aggro is confirmed (internal safety limit: 15 seconds).
+actual extended-target aggro is confirmed (internal safety limit: 5 seconds).
 The activation-timeout setting and GUI control have been removed; old INI
 entries are ignored. During approach, a closer mob previously rejected for
 blocked LOS becomes eligible immediately when it is visible and in AA range.

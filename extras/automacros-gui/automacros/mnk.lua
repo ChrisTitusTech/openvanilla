@@ -627,7 +627,7 @@ local function requestTag(r,s,method,t)
     if s.faceId~=s.pullId then command(r,'/face fast');s.faceId=s.pullId end
     local ping=math.max(0,num('EverQuest.Ping'))
     local confirmWindow=math.max(300,3*ping)
-    s.engageDeadline=s.engageDeadline or (t+15000)
+    s.engageDeadline=s.engageDeadline or (t+5000)
     s.pullTagAt=t
     command(r,method.command)
     s.navApproachRange=nil
