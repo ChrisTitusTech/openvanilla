@@ -233,7 +233,7 @@ return function(setup,mock,eq)
     scannable=candidates
     print('PASS monk NPC exclusion list migration, persistence, GUI edits and immediate pull filtering')
     r:dispatch('pullradius','350')
-    mob(103,'a goblin scout',450,200,5,false);mob(104,'a goblin runner',440,200,5,false)
+    mob(103,'a goblin scout',440,200,5,false);mob(104,'a goblin runner',450,200,5,false)
     value('Navigation.PathExists[id 103]','TRUE');value('Navigation.PathLength[id 103]',90)
     value('Navigation.PathExists[id 104]','TRUE');value('Navigation.PathLength[id 104]',200)
     value('Spawn[id 104].LineOfSight','FALSE')
@@ -251,7 +251,7 @@ return function(setup,mock,eq)
     assert(not commandsSince(before,'/alt act 12345'),'no new tag after player arrives')
     tick(r,2000);eq(r.monk.phase,'idle','return safely to camp')
     value(pcCount,0);tick(r,2000)
-    eq(r.monk.pullId,103,'shortest path wins even if another NPC is closer geographically')
+    eq(r.monk.pullId,103,'nearest NPC is selected for approach')
     table.remove(candidates) -- subsequent scenarios do not include the lacerator
     eq(r.monk.phase,'outbound','begin pull')
     eq(mock.values['Melee.Enable'],'FALSE','plugin remains off before leaving camp')
@@ -652,24 +652,24 @@ return function(setup,mock,eq)
     eq(r.monk.pullId,104,'choose visible NPC instead of blocked shorter route')
     assert(commandsSince(before,'/alt act 12345'),'hit visible alternative')
 
-    -- Both NPCs are beyond AA range. A slightly farther visible NPC
-    -- must beat the shorter route around a hill, in either scan order.
+    -- Both NPCs are beyond 300. The closer mob wins even when the
+    -- farther mob is visible, independent of scan order.
     for _,ids in ipairs({{103,104},{104,103}}) do
         freshPull();mob(103,'a blocked hill target',450,200,5,false)
         mob(104,'a visible farther target',475,200,5,true);scannable=ids
         value('Navigation.PathLength[id 103]',350)
         value('Navigation.PathLength[id 104]',425)
         before=#mock.commands;tick(r,2000);tick(r)
-        eq(r.monk.pullId,104,'visible beyond-range NPC beats shorter blocked route')
-        assert(commandsSince(before,'/nav id 104 distance=300 lineofsight=off'),'approach visible farther NPC')
-        assert(not commandsSince(before,'/nav id 103 distance=300 lineofsight=off'),'never start hill detour')
+        eq(r.monk.pullId,103,'farther visible NPC cannot override nearer approach')
+        assert(commandsSince(before,'/nav id 103 distance=300 lineofsight=off'),'approach nearest NPC')
+        assert(not commandsSince(before,'/nav id 104 distance=300 lineofsight=off'),'never run past nearest mob for distant LOS')
     end
     freshPull();mob(103,'a blocked hill target',450,200,5,false)
     tick(r,2000);tick(r);value('Navigation.Active','TRUE')
     mob(104,'a visible farther target',475,200,5,true);scannable={103,104}
     before=#mock.commands;tick(r,1100)
-    eq(r.monk.pullId,104,'abandon blocked route for visible NPC still beyond AA range')
-    assert(commandsSince(before,'/nav stop'),'stop hill detour before switching')
+    eq(r.monk.pullId,103,'retain closer approach when alternative remains beyond 300')
+    assert(not commandsSince(before,'/nav stop'),'continue toward closer mob')
     assert(not commandsSince(before,'/alt act 12345'),'do not fire until visible alternative is in range')
 
     freshPull();mob(103,'a goblin scout',450,200,5,false)

@@ -558,24 +558,24 @@ Horizontal camp radius and vertical radius (default 90) are independent.
 Living, targetable non-pet NPCs are filtered for special service classes,
 encounter locks, trap NPCs and optional literal name exclusions. The exclusion
 applies only to new pulls; hostile mobs at camp remain valid combat targets. Unknown or
-partial NPC HP does not disqualify a living pull candidate. Valid targets
-must have an MQ2Nav path within the recommended maximum path distance of
-1000 units; this is no longer a user-adjustable setting.
-NPCs already within the ready pull ability's range and line of sight
-are preferred, followed by visible NPCs beyond ability range, then blocked
-approaches. Actual path length ranks candidates only within each tier, so
-a slightly farther visible mob wins over a shorter route around terrain.
-The GUI and log report candidate counts and rejection reasons. While
-navigating out, the monk rescans for a direct tag once per second and
-switches to a visible alternative even when it still requires approaching
-into AA range. Targets inside the configured minimum pull distance or with blocked
-line of sight within AA range are skipped. If LOS becomes blocked during
-an approach, the monk stops, temporarily rejects the target, and returns
-to camp before choosing another mob.
+partial NPC HP does not disqualify a living pull candidate. Targets
+that need an approach must have an MQ2Nav path within 1000 units; this is
+not a user-adjustable setting. A visible mob that can be tagged immediately
+does not require a path to its location.
+Selection prefers the nearest eligible NPC in line of sight within 300 units
+(or the AA's reported range if shorter). If none qualify, the closest eligible
+NPC by distance from the puller is approached, regardless of distant LOS.
+Path length validates reachability rather than ranking candidates.
+While navigating, the monk rescans once per second. A newly visible in-range
+mob interrupts the approach, stops navigation, and becomes the pull target.
+A visible mob beyond 300 units never overrides a closer approach. Existing
+minimum distance, crowd, exclusion, cooldown and readiness checks still apply.
+Blocked LOS is rechecked during the approach; a failed bounded LOS retry
+rejects the target and returns to camp.
 
 The monk uses **Distant Strike** and waits for its cooldown instead of
-falling back to short-range Throw Stone. It uses the AA's full
-client-reported range (300 units for the observed rank) and only fires
+falling back to short-range Throw Stone. Pull range is capped at 300 units
+and never exceeds the client-reported AA range. It only fires
 between the configured minimum and that maximum, with clear spawn LOS and movement
 stopped. Navigation uses `lineofsight=off` so blocked LOS cannot override
 the stopping distance; AutoLua checks LOS itself before every tag.

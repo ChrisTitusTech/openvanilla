@@ -389,6 +389,7 @@ local function pullMethod(r)
         local id=num(aa..'.ID')
         local range=num(aa..'.Spell.MyRange')
         if range<=0 then range=num(aa..'.Spell.Range') end
+        range=math.min(range,300)
         if id>0 and range>0 and range>=minPullDistance(r) then
             return {name='Distant Strike',range=range,
                 command='/alt act '..id,ready=aaReady,castTime=num(aa..'.Spell.MyCastTime.Raw')}
@@ -401,10 +402,10 @@ local function canTag(r,id,method)
     return dist and dist>=minPullDistance(r) and dist<=method.range
         and yes(spawn(id)..'.LineOfSight')
 end
--- Visibility takes precedence even before the NPC is in AA range.
+-- Only a visible mob within pull range outranks the nearest approach.
+-- A distant visible mob must never draw the puller past closer candidates.
 local function pullPriority(r,id,method)
-    if canTag(r,id,method) then return 2 end
-    return yes(spawn(id)..'.LineOfSight') and 1 or 0
+    return canTag(r,id,method) and 1 or 0
 end
 local function candidateReason(r,s,id)
     if not id or id<=0 then return 'missing spawn' end
@@ -497,7 +498,7 @@ end
 local function selectTarget(r,s,method)
     local ids,radius=scanIds(r,s)
     local t=now();local rejected={};local samples={}
-    local best,bestPath,bestPriority
+    local best,bestPath,bestPriority,bestDistance
     s.lostPulls=s.lostPulls or {}
     for id,entry in pairs(s.lostPulls) do if t>=entry.expires then s.lostPulls[id]=nil end end
     for _,id in ipairs(ids) do
@@ -510,24 +511,20 @@ local function selectTarget(r,s,method)
             end
         end
         if not reason and crowdedTarget(id) then reason="crowded target" end
+        local dist=tonumber(read(spawn(id)..'.Distance3D'))
         local path
         if not reason then
-            path=num('Navigation.PathLength[id '..id..']')
+            path=canTag(r,id,method) and dist or num('Navigation.PathLength[id '..id..']')
             if path<=0 then reason='no nav path'
             elseif path>maxPullPath then reason='path too long' end
         end
-        local dist=tonumber(read(spawn(id)..'.Distance3D'))
         if not reason and (not dist or dist<minPullDistance(r)) then reason='inside safe pull distance' end
-        if not reason and method and dist<=method.range and not yes(spawn(id)..'.LineOfSight') then
-            reason='blocked line of sight'
-        end
         if not reason then
-            -- Ready tags first, then visible approaches, then blocked routes.
-            -- Compare path lengths only within the same visibility tier.
+            -- Pull visible, in-range mobs first; otherwise approach the nearest.
             local priority=pullPriority(r,id,method)
             if not best or priority>bestPriority or (priority==bestPriority and
-                (path<bestPath or (path==bestPath and id<best))) then
-                best,bestPath,bestPriority=id,path,priority
+                (dist<bestDistance or (dist==bestDistance and id<best))) then
+                best,bestPath,bestPriority,bestDistance=id,path,priority,dist
             end
         else
             rejected[reason]=(rejected[reason] or 0)+1
@@ -543,7 +540,7 @@ local function selectTarget(r,s,method)
             return nil
         end
         s.scanSummary=string.format('Found %d NPCs; selected ID %d (path %.0f%s)',#ids,best,bestPath,
-            bestPriority==2 and ', tag in range and LOS' or (bestPriority==1 and ', visible approach' or ', blocked approach'))
+            bestPriority==1 and ', tag in range and LOS' or ', nearest approach')
         return best,bestPath,bestPriority
     end
     local counts={}
@@ -1595,6 +1592,15 @@ function M.classmainloop(r)
             reject(r,s,'Pull approach stalled');return
         end
         local taggable=canTag(r,s.pullId,method)
+        if t>=(s.nextRescan or 0) then
+            s.nextRescan=t+1000
+            local id,path,priority=selectTarget(r,s,method)
+            local currentPriority=pullPriority(r,s.pullId,method)
+            if id and id~=s.pullId and (priority>currentPriority or (priority==currentPriority and
+                num(spawn(id)..'.Distance3D')<dist)) then
+                stopNav(r,s);setPullTarget(r,s,id,path);return
+            end
+        end
         -- LOS must not override the navigation stopping distance.
         if dist<=method.range and not yes(spawn(s.pullId)..'.LineOfSight') then
             local range=math.max(minPullDistance(r)+25,math.floor(method.range)-50)
@@ -1603,14 +1609,6 @@ function M.classmainloop(r)
                 if startNav(r,s,'id '..s.pullId,range) then return end
             elseif s.losRetry and t<s.losRetry and dist>range+5 then return end
             reject(r,s,'Pull target has blocked line of sight');return
-        end
-        if not taggable and t>=(s.nextRescan or 0) then
-            s.nextRescan=t+1000
-            local id,path,priority=selectTarget(r,s,method)
-            local currentPriority=pullPriority(r,s.pullId,method)
-            if id and id~=s.pullId and priority>currentPriority then
-                stopNav(r,s);setPullTarget(r,s,id,path);return
-            end
         end
         if t>=(s.nextCrowdCheck or 0) then
             s.nextCrowdCheck=t+1000
