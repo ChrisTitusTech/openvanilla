@@ -23,8 +23,15 @@ for i=1,24 do
         satchels[#satchels+1]='bank '..i..': '..bag.Name()..' ('..(bag.Container()-(bag.Items() or 0))..' free)'
     end
 end
-mq.cmd('/bazaar')
-mq.delay(2000,function() return mq.TLO.Window('BazaarSearchWnd').Open() end)
+-- /bazaar toggles the search window; do not close an already open window.
+if not mq.TLO.Window('BazaarSearchWnd').Open() then
+    mq.cmd('/bazaar')
+    mq.delay(2000,function() return mq.TLO.Window('BazaarSearchWnd').Open() end)
+end
+if not mq.TLO.Window('BazaarSearchWnd').Open() then
+    mq.cmd('/windowstate BazaarSearchWnd open')
+    mq.delay(2000,function() return mq.TLO.Window('BazaarSearchWnd').Open() end)
+end
 assert(mq.TLO.Window('BazaarSearchWnd').Open(),'Cannot open Bazaar search')
 local w=mq.TLO.Window('BazaarSearchWnd')
 w.Child('BZR_Default').LeftMouseUp()
