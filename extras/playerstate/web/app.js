@@ -104,6 +104,15 @@ function render() {
     cards.append(card);
   }
   byId('characters').replaceChildren(cards);
+  const feed = byId('chat');
+  const atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40;
+  feed.replaceChildren(...(latest?.chat ?? []).map(message => {
+    const row = document.createElement('p');
+    const time = new Date(message.at * 1000).toLocaleTimeString();
+    row.textContent = `${time} [${message.channel}${message.channel === 'Tell' ? ' to ' + message.recipient : ''}] ${message.text}`;
+    return row;
+  }));
+  if (atBottom) feed.scrollTop = feed.scrollHeight;
   if (focusedKey) {
     for (const row of byId('characters').children) {
       if (row.dataset.key === focusedKey) row.querySelector('summary')?.focus({preventScroll: true});

@@ -81,6 +81,7 @@ local function client(name, argument)
     c.thread = coroutine.create(function()
         package.loaded.mq = {
             TLO = own_tlo, configDir = 'shared',
+            event = function() end, unevent = function() end, doevents = function() end,
             bind = function(_, fn) c.stop = fn end,
             unbind = function() c.unbound = true end,
             delay = function(ms) assert(ms == 10000); coroutine.yield() end,

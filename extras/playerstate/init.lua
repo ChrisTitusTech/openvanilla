@@ -28,6 +28,19 @@ local function elect()
     actor = mailbox
     print('playerstate: elected collector; output=' .. output)
 end
+local chat={}
+local events={}
+local function capture(channel)
+    return function(line)
+        chat[#chat+1]={channel=channel,text=line:sub(1,2048),at=os.time(),zone=mq.TLO.Zone.ID()}
+        while #chat>100 do table.remove(chat,1) end
+    end
+end
+for _,entry in ipairs({{'Tell',"#1# tells you, '#2#'"},{'OOC',"#1# says out of character, '#2#'"},
+    {'Shout',"#1# shouts, '#2#'"},{'Yell','#1# yells for help#*#'}}) do
+    local name='playerstate_chat_'..entry[1]
+    mq.event(name,entry[2],capture(entry[1]));events[#events+1]=name
+end
 local running = true
 mq.bind('/playerstate', function(command)
     if command == 'stop' then running = false
@@ -35,10 +48,12 @@ mq.bind('/playerstate', function(command)
 end)
 print('playerstate: automatic collector selection enabled')
 while running do
+    mq.doevents()
     elect()
     local now = os.time()
     local sample = state.sample(mq, now)
     if sample then
+        sample.chat=chat
         if collector then collector.receive(sample, now)
         else actor:send({mailbox = 'collector'}, {kind = 'playerstate-v1', state = sample}) end
     end
@@ -51,6 +66,7 @@ while running do
     end
     mq.delay(10000)
 end
+for _,name in ipairs(events) do mq.unevent(name) end
 actor:unregister()
 mq.unbind('/playerstate')
 if lock then storage.unlock(lock) end

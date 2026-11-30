@@ -82,7 +82,7 @@ function M.collector()
                 return a.server .. ':' .. a.character < b.server .. ':' .. b.character
             end)
             return {schema_version = 1, updated_at_epoch = now,
-                updated_at = os.date('!%Y-%m-%dT%H:%M:%SZ', now), characters = result}
+                updated_at = os.date('!%Y-%m-%dT%H:%M:%SZ', now), characters = result, chat = json.array(require('playerstate.chat').merge(characters))}
         end,
     }
 end
