@@ -1275,6 +1275,18 @@ return function(setup,mock,eq)
     before=#mock.commands;tick(monk)
     assert(commandsSince(before,'/alt act 420'),'use alternate Imitate Death after failed skill FD')
     eq(monk.monk.feign.abortAdds,true,'retain accidental-pack abort when retrying FD')
+    -- Imitate Death invisibility must remain owned across a skill FD retry.
+    monk.monk.feign={mode='pull',stage='escapeStand',name='Imitate Death',wasInvis=false}
+    readyAA('Imitate Death',false);readySkill('Feign Death',true)
+    value('Me.Invis','TRUE');tick(monk)
+    eq(monk.monk.feign.clearInvis,true,'alternate FD inherits automated invisibility cleanup')
+    monk.monk.feign.stage='standing'
+    before=#mock.commands;tick(monk)
+    assert(commandsSince(before,'/makemevisible'),'clear inherited invisibility before returning')
+    assert(monk.monk.feign,'wait for invisibility removal confirmation')
+    value('Me.Invis','FALSE');tick(monk)
+    eq(monk.monk.feign,nil,'complete alternate feign recovery after visibility confirmed')
+    eq(monk.monk.phase,'returning','resume camp return after alternate feign')
     -- Without a ready alternate, use Mend and retreat toward the tank.
     readyAA('Imitate Death',false);readySkill('Feign Death',false);readySkill('Mend',true)
     monk.monk.feign={mode='pull',stage='escapeStand',name='Feign Death',abortAdds=true}

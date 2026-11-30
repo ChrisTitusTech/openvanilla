@@ -897,6 +897,7 @@ local function requestFeign(r,s,mode,reason)
     command(r,a.line)
     local t=now()
     s.feign={mode=mode,stage='requested',name=a.name,deadline=t+math.max(750,(a.cast or 0)+500,3*num('EverQuest.Ping')),wasInvis=wasInvis}
+    s.feign.clearInvis=a.name=='Imitate Death' and not wasInvis
     status(r,s,'Emergency feign: '..a.name..' ('..reason..')')
     r:log('Monk FD request: '..a.name..' mode='..mode..' hp='..num('Me.PctHPs')..' reason='..reason)
     return true
@@ -1003,7 +1004,11 @@ local function handleFeign(r,s,hostile,hate,assist)
         if not yes('Me.Standing') or stunned() then return true end
         s.feign=nil;s.nextFeign=0
         if requestFeign(r,s,p.mode,'previous feign failed under damage') then
-            if s.feign then s.feign.abortAdds=p.abortAdds end
+            if s.feign then
+                s.feign.abortAdds=p.abortAdds
+                s.feign.clearInvis=s.feign.clearInvis or p.clearInvis or
+                    (p.name=='Imitate Death' and not p.wasInvis)
+            end
             return true
         end
         -- No alternate FD ready. Do not wait helplessly under damage.
@@ -1022,7 +1027,7 @@ local function handleFeign(r,s,hostile,hate,assist)
     if not yes('Me.Standing') then return true end
     -- Imitate Death supplies its own temporary invisibility. Remove only
     -- invisibility created by this automated escape, not a manual buff.
-    if p.name=='Imitate Death' and not p.wasInvis and yes('Me.Invis') then
+    if (p.clearInvis or (p.name=='Imitate Death' and not p.wasInvis)) and yes('Me.Invis') then
         if t>=(p.nextVisible or 0) then command(r,'/makemevisible');p.nextVisible=t+1000 end
         return true
     end
