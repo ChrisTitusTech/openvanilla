@@ -286,7 +286,8 @@ local function hostiles(r)
         if id>0 and not ids[id] and read(r,e..'.Type')=='NPC' then
             ids[id]=true
             local hp,dist=num(r,e..'.PctHPs'),num(r,e..'.Distance')
-            if hp>0 and dist<=100 then
+            if read(r,'Spawn[id '..id..'].Dead')~='TRUE' and
+                read(r,'Spawn[id '..id..'].Type')~='Corpse' and dist<=100 then
                 local aggro=num(r,e..'.PctAggro')
                 local victim=num(r,'Spawn[id '..id..'].TargetOfTarget.ID')
                 -- Hate values can lag a real switch of the NPC's victim.
@@ -428,7 +429,7 @@ function M.tick(r)
     if not localInvalid and not localListed then
         local e='Spawn[id '..assistId..']'
         localInvalid=read(r,e..'.Type')~='NPC' or not yes(r,e..'.Targetable') or
-            not yes(r,e..'.LineOfSight') or num(r,e..'.PctHPs')<=0 or num(r,e..'.Distance')>100
+            not yes(r,e..'.LineOfSight') or yes(r,e..'.Dead') or num(r,e..'.Distance')>100
     end
     if localInvalid then
         local direct=Obs.read(r,'assistTarget')
@@ -453,7 +454,7 @@ function M.tick(r)
         if read(r,base..'.Type')~='NPC' then reason='not-npc'
         elseif not yes(r,base..'.Targetable') then reason='not-targetable'
         elseif not yes(r,base..'.LineOfSight') then reason='no-line-of-sight'
-        elseif hp<=0 then reason='dead-or-unavailable'
+        elseif yes(r,base..'.Dead') then reason='dead-or-unavailable'
         elseif hp>(r:get({},'AutoAssistAt') or 100) then reason='above-assist-threshold'
         elseif dist>100 then reason='out-of-range' end
         local key=tostring(assistId)..':'..source..':'..reason..':'..tostring(assistListed)

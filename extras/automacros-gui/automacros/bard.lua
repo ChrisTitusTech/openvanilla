@@ -325,7 +325,7 @@ local function enemies(r,remote)
             read(r,e..'.Targetable')=='FALSE' or read(r,e..'.CanEngage')=='FALSE' or
             read(r,e..'.Master.Type')=='PC' then return end
         local hp,dist=num(r,e..'.PctHPs'),tonumber(read(r,e..'.Distance3D')) or num(r,e..'.Distance')
-        if hp>0 and dist<=150 then
+        if dist<=150 then
             seen[id]=true;list[#list+1]={id=id,hp=hp,dist=dist,named=read(r,e..'.Named')=='TRUE',
                 los=read(r,e..'.LineOfSight')=='TRUE',level=num(r,e..'.Level'),
                 name=read(r,e..'.CleanName'),animation=tonumber(read(r,e..'.Animation')),source=source}

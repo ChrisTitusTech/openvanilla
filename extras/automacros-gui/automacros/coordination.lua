@@ -39,7 +39,7 @@ function M.remote(r)
     if not payload or tonumber(payload[3])~=num('Zone.ID') then return nil end
     local id=tonumber(payload[4]) or 0
     local e='Spawn[id '..id..']'
-    if id>0 and read(e..'.Type')=='NPC' and read(e..'.Dead')~='TRUE' and num(e..'.PctHPs')>0 then return id end
+    if id>0 and read(e..'.Type')=='NPC' and read(e..'.Dead')~='TRUE' then return id end
 end
 -- Named first, then lowest HP; use the published/assist target and a
 -- deterministic ID tie-break to keep clients from oscillating.

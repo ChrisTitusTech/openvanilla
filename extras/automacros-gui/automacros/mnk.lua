@@ -252,7 +252,7 @@ local function assistTarget(r)
     if focus then return focus end
     local id=num('Me.GroupAssistTarget.ID')
     local hp=num(spawn(id)..'.PctHPs')
-    if npc(id) and not trap(id) and hp>0 and hp<100 then return id end
+    if npc(id) and not trap(id) and hp<100 then return id end
 end
 local function aggroSnapshot(hate,assist)
     local target,me=num('Target.ID'),num('Me.ID')
@@ -1125,7 +1125,7 @@ local function engageCombat(r,s,hostile,assist)
         local hp=num(e..'.PctHPs')
         local threshold=cfg(r,'AutoAssistAt')
         return read(e..'.CanEngage')~='FALSE' and yes(e..'.LineOfSight') and
-            ((hp>0 and hp<=threshold) or (hp==0 and threshold==100)) and
+            hp<=threshold and
             combatTargetInCamp(r,s,id)
     end
     local id=valid(assist) and assist or nil
@@ -1135,7 +1135,7 @@ local function engageCombat(r,s,hostile,assist)
             if not seen[candidate] and valid(candidate) then
                 seen[candidate]=true
                 local e=spawn(candidate);local hp=num(e..'.PctHPs')
-                candidates[#candidates+1]={id=candidate,hp=hp==0 and 100 or hp,named=yes(e..'.Named')}
+                candidates[#candidates+1]={id=candidate,hp=hp,named=yes(e..'.Named')}
             end
         end
         for _,candidate in ipairs(hostile) do add(candidate) end

@@ -621,8 +621,10 @@ do
     end
     War.tick(w);eq(w.killTarget,815,'hold damaged named when another named joins')
     mock.values['Me.XTarget[5].PctHPs']=0;War.tick(w)
+    eq(w.killTarget,815,'zero percent named remains alive')
+    mock.values['Spawn[id 815].Dead']='TRUE';War.tick(w)
     eq(w.killTarget,819,'next living named precedes ordinary add')
-    mock.values['Me.XTarget[9].PctHPs']=0;War.tick(w)
+    mock.values['Me.XTarget[9].PctHPs']=0;mock.values['Spawn[id 819].Dead']='TRUE';War.tick(w)
     eq(w.killTarget,811,'resume ordinary add after named mobs die')
     fake.AddTopLevelObject=oldTLO;mock.values=saved
 end
@@ -755,6 +757,9 @@ do
     eq(b:get({},'autotargetid'),815,'bard damage and crowd control share named focus')
     eq(mock.commands[before+1],'/squelch /attack off','bard stops old damage before changing focus')
     mock.values['Spawn[id 815].PctHPs']=0
+    chosen=Bard.updateFocus(b)
+    eq(chosen.id,815,'bard retains living zero percent named')
+    mock.values['Spawn[id 815].Dead']='TRUE'
     chosen=Bard.updateFocus(b)
     eq(chosen.id,811,'bard resumes living ordinary add after named dies')
     mock.values=saved
@@ -960,7 +965,9 @@ do
     eq(Coord.remote(testObs),nil,'reject focus from previous zone')
     publish('Zeakus',Obs.killQuery,'autolua-kill|123|815|444|'..(epoch+3000))
     mock.values['Spawn[id 444].PctHPs']=0
-    eq(Coord.remote(testObs),nil,'reject dead focus')
+    eq(Coord.remote(testObs),444,'retain living zero percent focus')
+    mock.values['Spawn[id 444].Dead']='TRUE'
+    eq(Coord.remote(testObs),nil,'reject confirmed dead focus')
     Obs.drop(testObs,'killTarget');mock.values=saved
 end
 Obs.drop(testObs,'tankHP')
