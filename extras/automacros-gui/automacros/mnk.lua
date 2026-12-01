@@ -25,6 +25,7 @@ local settings = {
     {'PullMinHealerMana','int',50}, {'PullMinTankEndurance','int',30},
     {'PullExcludeNames','string','__MIGRATE__'},
     {'PullRequireNamedDefense','int',1},
+    {'PullBlockedStandoff','int',100},
     {'MonkUseAbilities','int',1}, {'MonkAutoFD','int',1}, {'MonkEmergencyFDHP','int',50},
 }
 local function sitting() return yes(TLO.Me.Sitting()) or read(TLO.Me.State())=='SIT' end
@@ -203,14 +204,14 @@ local function campCommand(s)
     return string.format('loc %.3f %.3f %.3f',s.camp.y,s.camp.x,s.camp.z)
 end
 local function pathExists(dest) return yes(TLO.Navigation.MeshLoaded()) and yes(TLO.Navigation.PathExists(dest)()) end
-local function startNav(r,s,dest,range)
+local function startNav(r,s,dest,range,sight)
     if yes(TLO.Navigation.Active()) and not s.navOwned then
         status(r,s,'Waiting for manual navigation to finish')
         return false
     end
     if not pathExists(dest) then return false end
     if sitting() then command(r,'/stand') end
-    command(r,'/nav '..dest..' distance='..range..(dest:sub(1,3)=='id ' and ' lineofsight=off' or ''))
+    command(r,'/nav '..dest..' distance='..range..(dest:sub(1,3)=='id ' and (sight and ' lineofsight=on' or ' lineofsight=off') or ''))
     s.navOwned=true;s.navStarted=now()
     return true
 end
@@ -560,7 +561,7 @@ local function setPullTarget(r,s,id,path)
     s.pullId=id;s.pullName=tostring(read(spawn(id).CleanName()))
     s.approachDistance=nil;s.approachProgressAt=now()
     s.deadline=now()+clamp(math.ceil((path or 0)/15)*1000+10000,15000,90000)
-    s.pathLength=path;s.nextRescan=now()+1000;s.faceId=nil;s.navApproachRange=nil;s.nextCrowdCheck=nil
+    s.pathLength=path;s.nextRescan=now()+1000;s.faceId=nil;s.navApproachRange=nil;s.nextCrowdCheck=nil;s.navStage=nil
     s.pullTagAt=nil;s.pullFadeCast=nil;s.pullFadeAt=nil;s.pullFadeEnded=nil
     s.reacquireAttempts=0;s.reacquireDeadline=nil
     status(r,s,string.format('Pulling %s (ID %d, path %.0f)',s.pullName,id,path or 0))
@@ -1617,9 +1618,10 @@ function M.classmainloop(r)
                 stopNav(r,s);setPullTarget(r,s,id,path);return
             end
         end
-        -- Give the closest mob a real LOS approach before skipping it.
-        -- Stop as soon as it becomes taggable; never run past it to a farther mob.
-        if dist<=50 and not yes(spawn(s.pullId).LineOfSight()) then
+        -- Give the closest mob a real LOS approach before skipping it, but
+        -- never close inside the standoff on a mob that still cannot be seen.
+        local standoff=clamp(cfg(r,'PullBlockedStandoff') or 100,50,250)
+        if dist<=standoff and not yes(spawn(s.pullId).LineOfSight()) then
             reject(r,s,'Pull target has blocked line of sight');return
         end
         if t>=(s.nextCrowdCheck or 0) then
@@ -1630,12 +1632,17 @@ function M.classmainloop(r)
             requestTag(r,s,method,t)
         elseif not s.navOwned or (not yes(TLO.Navigation.Active()) and t-(s.navStarted or 0)>1000) then
             if yes(TLO.Navigation.Active()) and not s.navOwned then status(r,s,'Waiting for navigation to stop');return end
-            local range=math.min(50,math.floor(method.range))
-            if s.navOwned then
+            -- First let MQ2Nav stop itself at the first point inside tag
+            -- range with a clear line to the mob. If that point still has
+            -- no real line of sight, close to the standoff and no further.
+            local first=math.max(standoff,math.floor(method.range*0.9))
+            local stage=not s.navOwned and 1 or (s.navStage==1 and dist>standoff+10 and 2) or nil
+            if not stage then
                 reject(r,s,'Navigation ended without a safe visible tag position');return
             end
-            s.navApproachRange=range
-            if not startNav(r,s,'id '..s.pullId,range) then reject(r,s,'No path to pull target') end
+            local range=stage==1 and first or standoff
+            s.navStage=stage;s.navApproachRange=range
+            if not startNav(r,s,'id '..s.pullId,range,stage==1) then reject(r,s,'No path to pull target') end
         end
         return
     end
