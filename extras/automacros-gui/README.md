@@ -160,7 +160,7 @@ threshold and with the same group-health checks, before direct heal spells.
 The shield is preferred when both epics are carried. Item activation is
 checked through its cooldown/readiness, and failed requests are paced.
 Beacon of Life is prioritized for multiple injured members.
-An already-busy MQ2Cast is allowed to finish instead of falling through to
+A cast already in progress is allowed to finish instead of falling through to
 optional actions after a distracted priority heal.
 
 ## Shared group camp coordinates
