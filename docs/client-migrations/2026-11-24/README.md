@@ -314,3 +314,23 @@ removing `/Yu` and `/Fp`, retaining the forced header include, and selecting
 a separate object output. It is a compile-only check; do not link it as a
 plugin. The Windows packed-physics probe was compiled against the actual
 header and run in the same Proton prefix.
+
+## Runtime-discovered patch-site list
+
+The first rebuilt client reached the login screen, but core initialization
+stopped in EQLibImpl::InitializeEQGame: the executable has 26 additional
+patch sites stored directly in EQLibImpl.cpp. They are separate from the 654
+header declarations. A read-only Windows thread/stack probe located the
+blocking failure path; no Linux ptrace or process-memory access was used.
+
+`0014-nov24-runtime-patch-sites.patch` maps all 26 sites within the matched
+`0x140280820` to `0x140286AD0` function pair. Each source and target site
+passes the existing compare/conditional-branch byte precondition. All 26 distinct
+condition-byte identities map consistently. The runtime precondition and
+failure behavior remain enabled. The source scan found no other absolute
+client code/data addresses outside the offset headers, apart from these
+sites and the unchanged preferred image-base constants.
+
+See `runtime-patch-evidence.json`. The isolated build and startup check are
+being repeated after this correction. The earlier successful injection is
+not evidence of successful core initialization or AutoLogin.

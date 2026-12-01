@@ -1,0 +1,218 @@
+{
+  "old_function": "0x140280820",
+  "new_function": "0x140286ad0",
+  "instruction_similarity": 0.999609756097561,
+  "site_count": 26,
+  "sites": [
+    {
+      "old": "0x140282a73",
+      "new": "0x140288d23",
+      "old_bytes": "3a0567d3cb000f84c8000000",
+      "new_bytes": "3a055701cc000f84c8000000",
+      "old_condition_byte": "0x140f3fde0",
+      "new_condition_byte": "0x140f48e80"
+    },
+    {
+      "old": "0x140282d5b",
+      "new": "0x14028900b",
+      "old_bytes": "3a0588d0cb000f8435010000",
+      "new_bytes": "3a0578fecb000f8435010000",
+      "old_condition_byte": "0x140f3fde9",
+      "new_condition_byte": "0x140f48e89"
+    },
+    {
+      "old": "0x140282ef1",
+      "new": "0x1402891a1",
+      "old_bytes": "3a05f3cecb000f8435010000",
+      "new_bytes": "3a05e3fccb000f8435010000",
+      "old_condition_byte": "0x140f3fdea",
+      "new_condition_byte": "0x140f48e8a"
+    },
+    {
+      "old": "0x140283087",
+      "new": "0x140289337",
+      "old_bytes": "3a055ecdcb000f8435010000",
+      "new_bytes": "3a054efbcb000f8435010000",
+      "old_condition_byte": "0x140f3fdeb",
+      "new_condition_byte": "0x140f48e8b"
+    },
+    {
+      "old": "0x14028321d",
+      "new": "0x1402894cd",
+      "old_bytes": "3a05c9cbcb000f8435010000",
+      "new_bytes": "3a05b9f9cb000f8435010000",
+      "old_condition_byte": "0x140f3fdec",
+      "new_condition_byte": "0x140f48e8c"
+    },
+    {
+      "old": "0x1402833b3",
+      "new": "0x140289663",
+      "old_bytes": "3a0534cacb000f843b010000",
+      "new_bytes": "3a0524f8cb000f843b010000",
+      "old_condition_byte": "0x140f3fded",
+      "new_condition_byte": "0x140f48e8d"
+    },
+    {
+      "old": "0x1402836fe",
+      "new": "0x1402899ae",
+      "old_bytes": "3a05ebc6cb000f8447010000",
+      "new_bytes": "3a05dbf4cb000f8447010000",
+      "old_condition_byte": "0x140f3fdef",
+      "new_condition_byte": "0x140f48e8f"
+    },
+    {
+      "old": "0x1402838a6",
+      "new": "0x140289b56",
+      "old_bytes": "3a0544c5cb000f8447010000",
+      "new_bytes": "3a0534f3cb000f8447010000",
+      "old_condition_byte": "0x140f3fdf0",
+      "new_condition_byte": "0x140f48e90"
+    },
+    {
+      "old": "0x140283a4e",
+      "new": "0x140289cfe",
+      "old_bytes": "3a059dc3cb000f8447010000",
+      "new_bytes": "3a058df1cb000f8447010000",
+      "old_condition_byte": "0x140f3fdf1",
+      "new_condition_byte": "0x140f48e91"
+    },
+    {
+      "old": "0x140283bf6",
+      "new": "0x140289ea6",
+      "old_bytes": "3a05f6c1cb000f8447010000",
+      "new_bytes": "3a05e6efcb000f8447010000",
+      "old_condition_byte": "0x140f3fdf2",
+      "new_condition_byte": "0x140f48e92"
+    },
+    {
+      "old": "0x140283d9e",
+      "new": "0x14028a04e",
+      "old_bytes": "3a054fc0cb000f8447010000",
+      "new_bytes": "3a053feecb000f8447010000",
+      "old_condition_byte": "0x140f3fdf3",
+      "new_condition_byte": "0x140f48e93"
+    },
+    {
+      "old": "0x140283f46",
+      "new": "0x14028a1f6",
+      "old_bytes": "3a05a8becb000f8447010000",
+      "new_bytes": "3a0598eccb000f8447010000",
+      "old_condition_byte": "0x140f3fdf4",
+      "new_condition_byte": "0x140f48e94"
+    },
+    {
+      "old": "0x1402840ee",
+      "new": "0x14028a39e",
+      "old_bytes": "3a0501bdcb000f8447010000",
+      "new_bytes": "3a05f1eacb000f8447010000",
+      "old_condition_byte": "0x140f3fdf5",
+      "new_condition_byte": "0x140f48e95"
+    },
+    {
+      "old": "0x140284296",
+      "new": "0x14028a546",
+      "old_bytes": "3a055abbcb000f8447010000",
+      "new_bytes": "3a054ae9cb000f8447010000",
+      "old_condition_byte": "0x140f3fdf6",
+      "new_condition_byte": "0x140f48e96"
+    },
+    {
+      "old": "0x14028443e",
+      "new": "0x14028a6ee",
+      "old_bytes": "3a05b3b9cb000f8447010000",
+      "new_bytes": "3a05a3e7cb000f8447010000",
+      "old_condition_byte": "0x140f3fdf7",
+      "new_condition_byte": "0x140f48e97"
+    },
+    {
+      "old": "0x1402845e6",
+      "new": "0x14028a896",
+      "old_bytes": "3a050cb8cb000f8447010000",
+      "new_bytes": "3a05fce5cb000f8447010000",
+      "old_condition_byte": "0x140f3fdf8",
+      "new_condition_byte": "0x140f48e98"
+    },
+    {
+      "old": "0x1402851a8",
+      "new": "0x14028b458",
+      "old_bytes": "3a0551accb000f8447010000",
+      "new_bytes": "3a0541dacb000f8447010000",
+      "old_condition_byte": "0x140f3fdff",
+      "new_condition_byte": "0x140f48e9f"
+    },
+    {
+      "old": "0x140285350",
+      "new": "0x14028b600",
+      "old_bytes": "3a05aaaacb000f8447010000",
+      "new_bytes": "3a059ad8cb000f8447010000",
+      "old_condition_byte": "0x140f3fe00",
+      "new_condition_byte": "0x140f48ea0"
+    },
+    {
+      "old": "0x140282bae",
+      "new": "0x140288e5e",
+      "old_bytes": "3a0534d2cb000f844c010000",
+      "new_bytes": "3a052400cc000f844c010000",
+      "old_condition_byte": "0x140f3fde8",
+      "new_condition_byte": "0x140f48e88"
+    },
+    {
+      "old": "0x140283554",
+      "new": "0x140289804",
+      "old_bytes": "3a0594c8cb000f8449010000",
+      "new_bytes": "3a0584f6cb000f8449010000",
+      "old_condition_byte": "0x140f3fdee",
+      "new_condition_byte": "0x140f48e8e"
+    },
+    {
+      "old": "0x140284793",
+      "new": "0x14028aa43",
+      "old_bytes": "3a0560b6cb000f8449010000",
+      "new_bytes": "3a0550e4cb000f8449010000",
+      "old_condition_byte": "0x140f3fdf9",
+      "new_condition_byte": "0x140f48e99"
+    },
+    {
+      "old": "0x140284942",
+      "new": "0x14028abf2",
+      "old_bytes": "3a05b2b4cb000f8449010000",
+      "new_bytes": "3a05a2e2cb000f8449010000",
+      "old_condition_byte": "0x140f3fdfa",
+      "new_condition_byte": "0x140f48e9a"
+    },
+    {
+      "old": "0x140284af1",
+      "new": "0x14028ada1",
+      "old_bytes": "3a0504b3cb000f8449010000",
+      "new_bytes": "3a05f4e0cb000f8449010000",
+      "old_condition_byte": "0x140f3fdfb",
+      "new_condition_byte": "0x140f48e9b"
+    },
+    {
+      "old": "0x140284ca0",
+      "new": "0x14028af50",
+      "old_bytes": "3a0556b1cb000f8449010000",
+      "new_bytes": "3a0546dfcb000f8449010000",
+      "old_condition_byte": "0x140f3fdfc",
+      "new_condition_byte": "0x140f48e9c"
+    },
+    {
+      "old": "0x140284e4f",
+      "new": "0x14028b0ff",
+      "old_bytes": "3a05a8afcb000f8449010000",
+      "new_bytes": "3a0598ddcb000f8449010000",
+      "old_condition_byte": "0x140f3fdfd",
+      "new_condition_byte": "0x140f48e9d"
+    },
+    {
+      "old": "0x140284ffe",
+      "new": "0x14028b2ae",
+      "old_bytes": "3a05faadcb000f8449010000",
+      "new_bytes": "3a05eadbcb000f8449010000",
+      "old_condition_byte": "0x140f3fdfe",
+      "new_condition_byte": "0x140f48e9e"
+    }
+  ],
+  "validation": "All 26 source and target sites match the existing compare-and-conditional-branch precondition. The precondition and failure behavior are retained.",
+  "runtime": "pending"
+}
