@@ -1,8 +1,8 @@
 # November 24, 2026 client migration investigation
 
 Status: incomplete. Companion DLL offsets and item, zone-guide, and character
-layouts have been migrated as described below. Executable offsets, the player
-shuffle, version guards, and game binaries remain unchanged. No complete core
+layouts have been migrated as described below. Executable offsets, version guards, and active game binaries remain
+unchanged. Player and window corrections are described below. No complete core
 rebuild or runtime compatibility result is claimed.
 
 ## Inputs
@@ -234,3 +234,38 @@ follow the smaller base. The actual login base vtable is `0x180136D88`; a
 `0x268` deleting destructor on another derived vtable is not base-size proof.
 The combined compile passes 456 ABI assertions. See
 `window-layout-evidence.json`. A rebuild after this window patch is pending.
+
+## Player and packed physics correction
+
+`0010-nov24-player-layout.patch` updates PlayerZoneClient's shuffled region,
+its trailing fields, and PlayerClient's `0x20C8` size. Native reset, packet,
+resource-gauge, copy, and member-access evidence cover the retained fields.
+Two legacy byte names (`CharClass` and `TitleVisible`) cannot be distinguished
+from native copy operations. Their bytes are retained as `Unknown0x4c0` and
+`Unknown0x58e`; unverified names are not assigned to offsets. The core and
+selected plugins do not use those data members. `GetClass()` continues to
+read the verified actor class. This is an explicit source API limitation.
+
+PZCPhysicsInfo also changes internally. Heading occupies the low 12 bits at
+`+0x14`; ZHeading and Acceleration share `+0x04`, with Acceleration starting
+at bit 12. DeltaHeading occupies the low 10 bits at `+0x1C`. The matched
+native comparisons change the heading mask from `0xFFF000` to `0xFFF` and the
+acceleration mask from `0x3FF` to `0x3FF000`. A Windows executable compiled
+against the actual header and run under Proton produced the expected packed
+words (`0x155ABC`, `0x345`, `0x2AA`).
+
+The read-only Windows process probe found no running EverQuest client in the
+launcher prefix, so no in-game player values were validated. The combined
+item, character, UI, player, physics, and key-binding compile passes 731 ABI
+assertions. See `player-layout-evidence.json`; in-game validation is pending.
+
+## Key-binding count correction
+
+`0011-nov24-key-binding-count.patch` changes the mappable command count from
+553 to 554. Both the native key loop bound and the complete binding-name
+table corroborate the extra `CMD_TOGGLE_COLLECTION_DEPOT_WND` entry. Normal
+keys occupy `0x8A8` bytes; alternate keys and command states start at `+0x8A8`
+and `+0x1150`. The model's byte extent is `0x137A`; no separate native
+allocation-size claim is made. EverQuestinfo's immediately following tell
+name buffer moves by one byte, with the next aligned integer unchanged.
+See `key-binding-evidence.json`.

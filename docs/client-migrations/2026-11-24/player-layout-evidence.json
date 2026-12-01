@@ -1,0 +1,947 @@
+{
+  "fields": [
+    {
+      "member": "GM",
+      "type": "char",
+      "size": 1,
+      "old_offset": "0x1cc",
+      "new_offset": "0x465"
+    },
+    {
+      "member": "Unknown3",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x1d0",
+      "new_offset": "0x2a4"
+    },
+    {
+      "member": "LoginSerial",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x1d4",
+      "new_offset": "0x5a0"
+    },
+    {
+      "member": "AnimationSpeedRelated",
+      "type": "float",
+      "size": 4,
+      "old_offset": "0x1d8",
+      "new_offset": "0x618"
+    },
+    {
+      "member": "HPCurrent",
+      "type": "int64_t",
+      "size": 8,
+      "old_offset": "0x1e0",
+      "new_offset": "0x500"
+    },
+    {
+      "member": "SitStartTime",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x1e8",
+      "new_offset": "0x5d8"
+    },
+    {
+      "member": "LastTimeStoodStill",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x1ec",
+      "new_offset": "0x4c4"
+    },
+    {
+      "member": "Handle",
+      "type": "char",
+      "size": 32,
+      "old_offset": "0x1f0",
+      "new_offset": "0x3e4"
+    },
+    {
+      "member": "bBetaBuffed",
+      "type": "bool",
+      "size": 1,
+      "old_offset": "0x210",
+      "new_offset": "0x4c8"
+    },
+    {
+      "member": "EnduranceMax",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x214",
+      "new_offset": "0x3c4"
+    },
+    {
+      "member": "FishingEvent",
+      "type": "uint8_t",
+      "size": 1,
+      "old_offset": "0x218",
+      "new_offset": "0x4f0"
+    },
+    {
+      "member": "MerchantGreed",
+      "type": "float",
+      "size": 4,
+      "old_offset": "0x21c",
+      "new_offset": "0x604"
+    },
+    {
+      "member": "Original",
+      "type": "uint8_t",
+      "size": 1,
+      "old_offset": "0x220",
+      "new_offset": "0x26c"
+    },
+    {
+      "member": "ViewHeight",
+      "type": "float",
+      "size": 4,
+      "old_offset": "0x224",
+      "new_offset": "0x2ac"
+    },
+    {
+      "member": "pTouchingSwitch",
+      "type": "void*",
+      "size": 8,
+      "old_offset": "0x228",
+      "new_offset": "0x628"
+    },
+    {
+      "member": "IsPassenger",
+      "type": "uint8_t",
+      "size": 1,
+      "old_offset": "0x230",
+      "new_offset": "0x5fc"
+    },
+    {
+      "member": "Blind",
+      "type": "uint8_t",
+      "size": 1,
+      "old_offset": "0x231",
+      "new_offset": "0x2c0"
+    },
+    {
+      "member": "HPMax",
+      "type": "int64_t",
+      "size": 8,
+      "old_offset": "0x238",
+      "new_offset": "0x598"
+    },
+    {
+      "member": "bAnimationOnPop",
+      "type": "bool",
+      "size": 1,
+      "old_offset": "0x240",
+      "new_offset": "0x63c"
+    },
+    {
+      "member": "Buyer",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x244",
+      "new_offset": "0x4cc"
+    },
+    {
+      "member": "StandState",
+      "type": "uint8_t",
+      "size": 1,
+      "old_offset": "0x248",
+      "new_offset": "0x2a9"
+    },
+    {
+      "member": "bTempPet",
+      "type": "bool",
+      "size": 1,
+      "old_offset": "0x249",
+      "new_offset": "0x424"
+    },
+    {
+      "member": "CastingData",
+      "type": "LaunchSpellData",
+      "size": 68,
+      "old_offset": "0x24c",
+      "new_offset": "0x474"
+    },
+    {
+      "member": "NpcTintIndex",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x290",
+      "new_offset": "0x3c8"
+    },
+    {
+      "member": "bOfflineMode",
+      "type": "bool",
+      "size": 1,
+      "old_offset": "0x294",
+      "new_offset": "0x5f4"
+    },
+    {
+      "member": "MasterID",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x298",
+      "new_offset": "0x5e8"
+    },
+    {
+      "member": "GuildID",
+      "type": "int64_t",
+      "size": 8,
+      "old_offset": "0x2a0",
+      "new_offset": "0x330"
+    },
+    {
+      "member": "bSummoned",
+      "type": "bool",
+      "size": 1,
+      "old_offset": "0x2a8",
+      "new_offset": "0x4e4"
+    },
+    {
+      "member": "Unknown1",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x2ac",
+      "new_offset": "0x620"
+    },
+    {
+      "member": "FallingStartZ",
+      "type": "float",
+      "size": 4,
+      "old_offset": "0x2b0",
+      "new_offset": "0x2bc"
+    },
+    {
+      "member": "MissileRangeToTarget",
+      "type": "float",
+      "size": 4,
+      "old_offset": "0x2b4",
+      "new_offset": "0x338"
+    },
+    {
+      "member": "Anon",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x2b8",
+      "new_offset": "0x30c"
+    },
+    {
+      "member": "DoSpecialMelee",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x2bc",
+      "new_offset": "0x314"
+    },
+    {
+      "member": "PrimaryTintIndex",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x2c0",
+      "new_offset": "0x4d0"
+    },
+    {
+      "member": "bShowHelm",
+      "type": "bool",
+      "size": 1,
+      "old_offset": "0x2c4",
+      "new_offset": "0x318"
+    },
+    {
+      "member": "EnduranceCurrent",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x2c8",
+      "new_offset": "0x310"
+    },
+    {
+      "member": "DragNames",
+      "type": "char",
+      "size": 128,
+      "old_offset": "0x2cc",
+      "new_offset": null
+    },
+    {
+      "member": "Deity",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x34c",
+      "new_offset": "0x5f0"
+    },
+    {
+      "member": "LastPrimaryUseTime",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x350",
+      "new_offset": "0x1e4"
+    },
+    {
+      "member": "MyWalkSpeed",
+      "type": "float",
+      "size": 4,
+      "old_offset": "0x354",
+      "new_offset": "0x1dc"
+    },
+    {
+      "member": "IsAttacking",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x358",
+      "new_offset": "0x468"
+    },
+    {
+      "member": "realEstateItemGuid",
+      "type": "EqItemGuid",
+      "size": 18,
+      "old_offset": "0x35c",
+      "new_offset": "0x404"
+    },
+    {
+      "member": "Title",
+      "type": "char",
+      "size": 128,
+      "old_offset": "0x36e",
+      "new_offset": "0x33c"
+    },
+    {
+      "member": "AltAttack",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x3f0",
+      "new_offset": "0x4ec"
+    },
+    {
+      "member": "bAttackRelated",
+      "type": "bool",
+      "size": 1,
+      "old_offset": "0x3f4",
+      "new_offset": "0x2c2"
+    },
+    {
+      "member": "BearingToTarget",
+      "type": "float",
+      "size": 4,
+      "old_offset": "0x3f8",
+      "new_offset": "0x328"
+    },
+    {
+      "member": "LFG",
+      "type": "bool",
+      "size": 1,
+      "old_offset": "0x3fc",
+      "new_offset": "0x470"
+    },
+    {
+      "member": "Level",
+      "type": "uint8_t",
+      "size": 1,
+      "old_offset": "0x3fd",
+      "new_offset": "0x58d"
+    },
+    {
+      "member": "PetID",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x400",
+      "new_offset": "0x1e8"
+    },
+    {
+      "member": "CorpseDragCount",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x404",
+      "new_offset": null
+    },
+    {
+      "member": "RealEstateID",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x408",
+      "new_offset": "0x64c"
+    },
+    {
+      "member": "bBuffTimersOnHold",
+      "type": "bool",
+      "size": 1,
+      "old_offset": "0x40c",
+      "new_offset": "0x4b8"
+    },
+    {
+      "member": "DraggingPlayer",
+      "type": "char",
+      "size": 64,
+      "old_offset": "0x40d",
+      "new_offset": null
+    },
+    {
+      "member": "AFK",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x450",
+      "new_offset": "0x644"
+    },
+    {
+      "member": "RespawnTimer",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x454",
+      "new_offset": "0x648"
+    },
+    {
+      "member": "CameraOffset",
+      "type": "float",
+      "size": 4,
+      "old_offset": "0x458",
+      "new_offset": "0x46c"
+    },
+    {
+      "member": "TitleVisible",
+      "type": "uint8_t",
+      "size": 1,
+      "old_offset": "0x45c",
+      "new_offset": null
+    },
+    {
+      "member": "ManaCurrent",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x460",
+      "new_offset": "0x270"
+    },
+    {
+      "member": "bSwitchMoved",
+      "type": "bool",
+      "size": 1,
+      "old_offset": "0x464",
+      "new_offset": "0x5dc"
+    },
+    {
+      "member": "HoldingAnimation",
+      "type": "uint8_t",
+      "size": 1,
+      "old_offset": "0x465",
+      "new_offset": "0x3bd"
+    },
+    {
+      "member": "LastRefresh",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x468",
+      "new_offset": "0x2b0"
+    },
+    {
+      "member": "MinuteTimer",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x46c",
+      "new_offset": "0x320"
+    },
+    {
+      "member": "PvPFlag",
+      "type": "bool",
+      "size": 1,
+      "old_offset": "0x470",
+      "new_offset": "0x1d8"
+    },
+    {
+      "member": "Suffix",
+      "type": "char",
+      "size": 128,
+      "old_offset": "0x471",
+      "new_offset": "0x508"
+    },
+    {
+      "member": "pCharacter",
+      "type": "CharacterZoneClient*",
+      "size": 8,
+      "old_offset": "0x4f8",
+      "new_offset": "0x4f8"
+    },
+    {
+      "member": "GMRank",
+      "type": "uint8_t",
+      "size": 1,
+      "old_offset": "0x500",
+      "new_offset": "0x5d4"
+    },
+    {
+      "member": "FindBits",
+      "type": "uint8_t",
+      "size": 1,
+      "old_offset": "0x501",
+      "new_offset": "0x3dc"
+    },
+    {
+      "member": "SpellGemETA",
+      "type": "unsigned int",
+      "size": 60,
+      "old_offset": "0x504",
+      "new_offset": "0x2c4"
+    },
+    {
+      "member": "Birthdate",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x540",
+      "new_offset": "0x3c0"
+    },
+    {
+      "member": "LastResendAddPlayerPacket",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x544",
+      "new_offset": "0x1cc"
+    },
+    {
+      "member": "LastSecondaryUseTime",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x548",
+      "new_offset": "0x640"
+    },
+    {
+      "member": "Linkdead",
+      "type": "bool",
+      "size": 1,
+      "old_offset": "0x54c",
+      "new_offset": "0x58c"
+    },
+    {
+      "member": "Trader",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x550",
+      "new_offset": "0x634"
+    },
+    {
+      "member": "bStationary",
+      "type": "bool",
+      "size": 1,
+      "old_offset": "0x554",
+      "new_offset": "0x324"
+    },
+    {
+      "member": "LastTick",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x558",
+      "new_offset": "0x5e0"
+    },
+    {
+      "member": "Light",
+      "type": "uint8_t",
+      "size": 1,
+      "old_offset": "0x55c",
+      "new_offset": "0x3bc"
+    },
+    {
+      "member": "ppUDP",
+      "type": "unsigned int**",
+      "size": 8,
+      "old_offset": "0x560",
+      "new_offset": "0x610"
+    },
+    {
+      "member": "GetMeleeRangeVar1",
+      "type": "float",
+      "size": 4,
+      "old_offset": "0x568",
+      "new_offset": "0x590"
+    },
+    {
+      "member": "CombatSkillUsed",
+      "type": "unsigned int",
+      "size": 8,
+      "old_offset": "0x56c",
+      "new_offset": "0x304"
+    },
+    {
+      "member": "Meditating",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x574",
+      "new_offset": "0x31c"
+    },
+    {
+      "member": "Mercenary",
+      "type": "bool",
+      "size": 1,
+      "old_offset": "0x578",
+      "new_offset": "0x5c4"
+    },
+    {
+      "member": "Unknown4",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x57c",
+      "new_offset": "0x5e4"
+    },
+    {
+      "member": "bAlwaysShowAura",
+      "type": "bool",
+      "size": 1,
+      "old_offset": "0x580",
+      "new_offset": "0x5c5"
+    },
+    {
+      "member": "LastCollision",
+      "type": "CPhysicsInfo",
+      "size": 48,
+      "old_offset": "0x584",
+      "new_offset": "0x274"
+    },
+    {
+      "member": "berserker",
+      "type": "bool",
+      "size": 1,
+      "old_offset": "0x5b4",
+      "new_offset": "0x2c1"
+    },
+    {
+      "member": "SecondaryTintIndex",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x5b8",
+      "new_offset": "0x5ec"
+    },
+    {
+      "member": "CharClass",
+      "type": "uint8_t",
+      "size": 1,
+      "old_offset": "0x5bc",
+      "new_offset": null
+    },
+    {
+      "member": "WarCry",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x5c0",
+      "new_offset": "0x61c"
+    },
+    {
+      "member": "SomeData",
+      "type": "int",
+      "size": 8,
+      "old_offset": "0x5c4",
+      "new_offset": "0x3d0"
+    },
+    {
+      "member": "LoginRelated",
+      "type": "char",
+      "size": 32,
+      "old_offset": "0x5cc",
+      "new_offset": "0x5a4"
+    },
+    {
+      "member": "pRaceGenderInfo",
+      "type": "void*",
+      "size": 8,
+      "old_offset": "0x5f0",
+      "new_offset": "0x1d0"
+    },
+    {
+      "member": "NextIntimidateTime",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x5f8",
+      "new_offset": "0x4e8"
+    },
+    {
+      "member": "ManaMax",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x5fc",
+      "new_offset": "0x3e0"
+    },
+    {
+      "member": "HideMode",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x600",
+      "new_offset": "0x5d0"
+    },
+    {
+      "member": "LastAttack",
+      "type": "uint8_t",
+      "size": 1,
+      "old_offset": "0x604",
+      "new_offset": "0x5cc"
+    },
+    {
+      "member": "RunSpeed",
+      "type": "float",
+      "size": 4,
+      "old_offset": "0x608",
+      "new_offset": "0x4e0"
+    },
+    {
+      "member": "InPvPArea",
+      "type": "uint8_t",
+      "size": 1,
+      "old_offset": "0x60c",
+      "new_offset": "0x2b4"
+    },
+    {
+      "member": "SpellCooldownETA",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x610",
+      "new_offset": "0x630"
+    },
+    {
+      "member": "StunTimer",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x614",
+      "new_offset": "0x2b8"
+    },
+    {
+      "member": "NextSwim",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x618",
+      "new_offset": "0x418"
+    },
+    {
+      "member": "FD",
+      "type": "uint8_t",
+      "size": 1,
+      "old_offset": "0x61c",
+      "new_offset": "0x1e0"
+    },
+    {
+      "member": "pViewPlayer",
+      "type": "PlayerClient*",
+      "size": 8,
+      "old_offset": "0x620",
+      "new_offset": "0x4d8"
+    },
+    {
+      "member": "Sneak",
+      "type": "bool",
+      "size": 1,
+      "old_offset": "0x628",
+      "new_offset": "0x4b9"
+    },
+    {
+      "member": "LastRangedUsedTime",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x62c",
+      "new_offset": "0x5f8"
+    },
+    {
+      "member": "LastTrapDamageTime",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x630",
+      "new_offset": "0x3d8"
+    },
+    {
+      "member": "HibernatingCount",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x634",
+      "new_offset": "0x600"
+    },
+    {
+      "member": "CurrIOState",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x638",
+      "new_offset": "0x638"
+    },
+    {
+      "member": "FishingETA",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x63c",
+      "new_offset": "0x3cc"
+    },
+    {
+      "member": "TimeStamp",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x640",
+      "new_offset": "0x608"
+    },
+    {
+      "member": "CombatSkillTicks",
+      "type": "unsigned int",
+      "size": 8,
+      "old_offset": "0x644",
+      "new_offset": "0x41c"
+    },
+    {
+      "member": "RealEstateItemId",
+      "type": "int",
+      "size": 4,
+      "old_offset": "0x64c",
+      "new_offset": "0x300"
+    },
+    {
+      "member": "IntimidateCount",
+      "type": "uint8_t",
+      "size": 1,
+      "old_offset": "0x650",
+      "new_offset": "0x2a8"
+    },
+    {
+      "member": "Zone",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x654",
+      "new_offset": "0x588"
+    },
+    {
+      "member": "LastMealTime",
+      "type": "unsigned int",
+      "size": 4,
+      "old_offset": "0x658",
+      "new_offset": "0x5c8"
+    }
+  ],
+  "extra_positions": {
+    "DragNames": "0x1ec",
+    "DraggingPlayer": "0x425",
+    "CorpseDragCount": "0x4bc"
+  },
+  "unidentified_legacy_names": [
+    "TitleVisible",
+    "CharClass"
+  ],
+  "unnamed_bytes": [
+    "0x4c0",
+    "0x58e"
+  ],
+  "notes": [
+    "The two remaining byte fields are preserved without assigning unverified legacy names. No core or selected plugin uses the removed CharClass or TitleVisible data members. GetClass continues to use the actor class.",
+    "Buffer sizes and scalar-copy operations corroborate the two drag buffers and CorpseDragCount.",
+    "The reset alignment has coalesced stores; CurrIOState remains 0x638 and bShowHelm is 0x318. The naive whole-copy alignment was rejected."
+  ],
+  "physics": [
+    {
+      "old_offset": "0x0",
+      "new_offset": "0x0",
+      "old_instruction": "0x1402821f2",
+      "new_instruction": "0x1402884a2",
+      "block": 1508
+    },
+    {
+      "old_offset": "0x10",
+      "new_offset": "0x10",
+      "old_instruction": "0x140282200",
+      "new_instruction": "0x1402884b0",
+      "block": 1508
+    },
+    {
+      "old_offset": "0x20",
+      "new_offset": "0x20",
+      "old_instruction": "0x14028220d",
+      "new_instruction": "0x1402884bd",
+      "block": 1508
+    },
+    {
+      "old_offset": "0x4",
+      "new_offset": "0x14",
+      "old_instruction": "0x140282519",
+      "new_instruction": "0x1402887c9",
+      "block": 1508
+    },
+    {
+      "old_offset": "0x1c",
+      "new_offset": "0x1c",
+      "old_instruction": "0x140282548",
+      "new_instruction": "0x1402887f8",
+      "block": 3614
+    },
+    {
+      "old_offset": "0xc",
+      "new_offset": "0x4",
+      "old_instruction": "0x14028255f",
+      "new_instruction": "0x14028880f",
+      "block": 3614
+    },
+    {
+      "old_offset": "0x0",
+      "new_offset": "0xc",
+      "old_instruction": "0x140282570",
+      "new_instruction": "0x140288820",
+      "block": 3614
+    },
+    {
+      "old_offset": "0x14",
+      "new_offset": "0x0",
+      "old_instruction": "0x14028258d",
+      "new_instruction": "0x14028883d",
+      "block": 3614
+    },
+    {
+      "old_offset": "0x10",
+      "new_offset": "0x18",
+      "old_instruction": "0x1402825aa",
+      "new_instruction": "0x14028885a",
+      "block": 3614
+    },
+    {
+      "old_offset": "0x8",
+      "new_offset": "0x20",
+      "old_instruction": "0x1402825c7",
+      "new_instruction": "0x140288877",
+      "block": 3614
+    },
+    {
+      "old_offset": "0x18",
+      "new_offset": "0x10",
+      "old_instruction": "0x1402825df",
+      "new_instruction": "0x14028888f",
+      "block": 3614
+    },
+    {
+      "old_offset": "0x20",
+      "new_offset": "0x8",
+      "old_instruction": "0x1402825f7",
+      "new_instruction": "0x1402888a7",
+      "block": 3614
+    },
+    {
+      "old_offset": "0x0",
+      "new_offset": "0x0",
+      "old_instruction": "0x14028277f",
+      "new_instruction": "0x140288a2f",
+      "block": 3614
+    },
+    {
+      "old_offset": "0x10",
+      "new_offset": "0x10",
+      "old_instruction": "0x14028278d",
+      "new_instruction": "0x140288a3d",
+      "block": 3614
+    },
+    {
+      "old_offset": "0x20",
+      "new_offset": "0x20",
+      "old_instruction": "0x14028279a",
+      "new_instruction": "0x140288a4a",
+      "block": 3614
+    }
+  ],
+  "runtime": "pending",
+  "physics_bit_masks": {
+    "Heading": {
+      "offset": "0x14",
+      "mask": "0xfff"
+    },
+    "ZHeading": {
+      "offset": "0x4",
+      "mask": "0xfff"
+    },
+    "Acceleration": {
+      "offset": "0x4",
+      "mask": "0x3ff000"
+    },
+    "DeltaHeading": {
+      "offset": "0x1c",
+      "mask": "0x3ff"
+    }
+  },
+  "windows_packing_test": "passed: 0x155abc, 0x345, 0x2aa"
+}

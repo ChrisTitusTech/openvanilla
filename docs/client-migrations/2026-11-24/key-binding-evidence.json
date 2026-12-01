@@ -1,0 +1,13 @@
+{
+  "old_count": 553,
+  "new_count": 554,
+  "old_bound_instruction": "0x1402ceff2",
+  "new_bound_instruction": "0x1402d52d2",
+  "old_command_state": "0x1148",
+  "new_command_state": "0x1150",
+  "new_alt_key": "0x8a8",
+  "new_modeled_handler_size": "0x137a",
+  "native_handler_allocation_size": "not independently recovered",
+  "last_tell_buffer": "0xfa2",
+  "runtime": "pending"
+}
