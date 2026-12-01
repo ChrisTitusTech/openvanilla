@@ -152,22 +152,24 @@ function R:abilityReady(name)
     return TLO.Me.CombatAbilityReady(name)()
 end
 -- Wait for MQ2Cast to go idle. While the cleric is casting, the tank monitor
--- may interrupt the spell for a more urgent heal.
+-- may interrupt the spell for a more urgent heal. The monitor runs on the
+-- script between short waits; delay predicates stay one-line state checks.
 function R:waitCast(ms)
     local function idle() return TLO.Cast.Status() == 'I' end
     if self.tankMonitor and self.activeCast then
-        local preempt=false
-        mq.delay(ms,function()
+        local deadline=mq.gettime()+ms
+        while mq.gettime()<deadline do
             local done=idle()
-            if self.tankMonitor(self,not done) then preempt=true;return true end
-            return done
-        end)
-        if preempt then
-            self:command({},'/interrupt')
-            mq.delay(1000,idle)
+            if self.tankMonitor(self,not done) then
+                self:command({},'/interrupt')
+                mq.delay(1000,idle)
+                return
+            end
+            if done then return end
+            mq.delay(20)
         end
     else
-        mq.delay(ms,function() return TLO.Cast.Status.Equal('I')() == true end)
+        mq.delay(ms,idle)
     end
 end
 function R:set(s,name,value)
