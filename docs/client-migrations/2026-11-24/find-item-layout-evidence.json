@@ -1,0 +1,325 @@
+{
+  "old": {
+    "constructor": "0x14014fdf0",
+    "widgets": [
+      {
+        "widget": "FIW_CharacterView",
+        "offset": "0x348",
+        "string_instruction": "0x140150182",
+        "store_instruction": "0x1401501a2"
+      },
+      {
+        "widget": "FIW_ItemList",
+        "offset": "0x350",
+        "string_instruction": "0x1401501c0",
+        "store_instruction": "0x1401501e2"
+      },
+      {
+        "widget": "FIW_QueryButton",
+        "offset": "0x358",
+        "string_instruction": "0x140150203",
+        "store_instruction": "0x140150225"
+      },
+      {
+        "widget": "FIW_RequestItemButton",
+        "offset": "0x360",
+        "string_instruction": "0x140150246",
+        "store_instruction": "0x140150268"
+      },
+      {
+        "widget": "FIW_RequestPreviewButton",
+        "offset": "0x368",
+        "string_instruction": "0x140150289",
+        "store_instruction": "0x1401502ab"
+      },
+      {
+        "widget": "FIW_Default",
+        "offset": "0x370",
+        "string_instruction": "0x1401502cc",
+        "store_instruction": "0x1401502ee"
+      },
+      {
+        "widget": "FIW_GrabButton",
+        "offset": "0x378",
+        "string_instruction": "0x14015030f",
+        "store_instruction": "0x140150331"
+      },
+      {
+        "widget": "FIW_HighlightButton",
+        "offset": "0x380",
+        "string_instruction": "0x140150352",
+        "store_instruction": "0x140150374"
+      },
+      {
+        "widget": "FIW_DestroyItem",
+        "offset": "0x388",
+        "string_instruction": "0x140150395",
+        "store_instruction": "0x1401503b5"
+      },
+      {
+        "widget": "FIW_SearchDepotButton",
+        "offset": "0x390",
+        "string_instruction": "0x1401503d3",
+        "store_instruction": "0x1401503f3"
+      },
+      {
+        "widget": "FIW_AutoUnlock",
+        "offset": "0x398",
+        "string_instruction": "0x140150411",
+        "store_instruction": "0x140150431"
+      },
+      {
+        "widget": "FIW_ItemSlotCombobox",
+        "offset": "0x3a8",
+        "string_instruction": "0x14015044f",
+        "store_instruction": "0x14015046f"
+      },
+      {
+        "widget": "FIW_StatSlotCombobox",
+        "offset": "0x3b0",
+        "string_instruction": "0x14015048d",
+        "store_instruction": "0x1401504ad"
+      },
+      {
+        "widget": "FIW_RaceSlotCombobox",
+        "offset": "0x3b8",
+        "string_instruction": "0x1401504cb",
+        "store_instruction": "0x1401504eb"
+      },
+      {
+        "widget": "FIW_ClassSlotCombobox",
+        "offset": "0x3c0",
+        "string_instruction": "0x140150509",
+        "store_instruction": "0x140150529"
+      },
+      {
+        "widget": "FIW_ItemTypeCombobox",
+        "offset": "0x3c8",
+        "string_instruction": "0x140150547",
+        "store_instruction": "0x140150567"
+      },
+      {
+        "widget": "FIW_ItemLocationCombobox",
+        "offset": "0x3a0",
+        "string_instruction": "0x140150585",
+        "store_instruction": "0x1401505a5"
+      },
+      {
+        "widget": "FIW_ItemPrestigeCombobox",
+        "offset": "0x3d0",
+        "string_instruction": "0x1401505c3",
+        "store_instruction": "0x1401505e3"
+      },
+      {
+        "widget": "FIW_ItemAugmentCombobox",
+        "offset": "0x3d8",
+        "string_instruction": "0x140150601",
+        "store_instruction": "0x140150621"
+      },
+      {
+        "widget": "FIW_ItemExpansionCombobox",
+        "offset": "0x3e0",
+        "string_instruction": "0x14015063f",
+        "store_instruction": "0x14015065f"
+      },
+      {
+        "widget": "FIW_ItemNameInput",
+        "offset": "0x3e8",
+        "string_instruction": "0x14015067d",
+        "store_instruction": "0x14015069d"
+      },
+      {
+        "widget": "FIW_MaxLevelInput",
+        "offset": "0x3f0",
+        "string_instruction": "0x1401506bb",
+        "store_instruction": "0x1401506db"
+      },
+      {
+        "widget": "FIW_MinLevelInput",
+        "offset": "0x3f8",
+        "string_instruction": "0x1401506f9",
+        "store_instruction": "0x140150719"
+      },
+      {
+        "widget": "FIW_DragonHoardLabel",
+        "offset": "0x400",
+        "string_instruction": "0x140150737",
+        "store_instruction": "0x140150757"
+      },
+      {
+        "widget": "FIW_ClassAnim",
+        "offset": "0x340",
+        "string_instruction": "0x140150783",
+        "store_instruction": "0x1401507ab"
+      }
+    ]
+  },
+  "new": {
+    "constructor": "0x140154df0",
+    "widgets": [
+      {
+        "widget": "FIW_CharacterView",
+        "offset": "0x348",
+        "string_instruction": "0x140155186",
+        "store_instruction": "0x1401551a6"
+      },
+      {
+        "widget": "FIW_ItemList",
+        "offset": "0x350",
+        "string_instruction": "0x1401551c4",
+        "store_instruction": "0x1401551e6"
+      },
+      {
+        "widget": "FIW_QueryButton",
+        "offset": "0x358",
+        "string_instruction": "0x140155207",
+        "store_instruction": "0x140155229"
+      },
+      {
+        "widget": "FIW_RequestItemButton",
+        "offset": "0x360",
+        "string_instruction": "0x14015524a",
+        "store_instruction": "0x14015526c"
+      },
+      {
+        "widget": "FIW_RequestPreviewButton",
+        "offset": "0x368",
+        "string_instruction": "0x14015528d",
+        "store_instruction": "0x1401552af"
+      },
+      {
+        "widget": "FIW_Default",
+        "offset": "0x370",
+        "string_instruction": "0x1401552d0",
+        "store_instruction": "0x1401552f2"
+      },
+      {
+        "widget": "FIW_GrabButton",
+        "offset": "0x378",
+        "string_instruction": "0x140155313",
+        "store_instruction": "0x140155335"
+      },
+      {
+        "widget": "FIW_HighlightButton",
+        "offset": "0x380",
+        "string_instruction": "0x140155356",
+        "store_instruction": "0x140155378"
+      },
+      {
+        "widget": "FIW_DestroyItem",
+        "offset": "0x388",
+        "string_instruction": "0x140155399",
+        "store_instruction": "0x1401553bb"
+      },
+      {
+        "widget": "FIW_SearchDepotButton",
+        "offset": "0x390",
+        "string_instruction": "0x1401553dc",
+        "store_instruction": "0x1401553fe"
+      },
+      {
+        "widget": "FIW_SearchCollectionDepotButton",
+        "offset": "0x398",
+        "string_instruction": "0x14015541f",
+        "store_instruction": "0x140155441"
+      },
+      {
+        "widget": "FIW_AutoUnlock",
+        "offset": "0x3a0",
+        "string_instruction": "0x140155462",
+        "store_instruction": "0x140155484"
+      },
+      {
+        "widget": "FIW_ItemSlotCombobox",
+        "offset": "0x3b0",
+        "string_instruction": "0x1401554a5",
+        "store_instruction": "0x1401554c5"
+      },
+      {
+        "widget": "FIW_StatSlotCombobox",
+        "offset": "0x3b8",
+        "string_instruction": "0x1401554e3",
+        "store_instruction": "0x140155503"
+      },
+      {
+        "widget": "FIW_RaceSlotCombobox",
+        "offset": "0x3c0",
+        "string_instruction": "0x140155521",
+        "store_instruction": "0x140155541"
+      },
+      {
+        "widget": "FIW_ClassSlotCombobox",
+        "offset": "0x3c8",
+        "string_instruction": "0x14015555f",
+        "store_instruction": "0x14015557f"
+      },
+      {
+        "widget": "FIW_ItemTypeCombobox",
+        "offset": "0x3d0",
+        "string_instruction": "0x14015559d",
+        "store_instruction": "0x1401555bd"
+      },
+      {
+        "widget": "FIW_ItemLocationCombobox",
+        "offset": "0x3a8",
+        "string_instruction": "0x1401555db",
+        "store_instruction": "0x1401555fb"
+      },
+      {
+        "widget": "FIW_ItemPrestigeCombobox",
+        "offset": "0x3d8",
+        "string_instruction": "0x140155619",
+        "store_instruction": "0x140155639"
+      },
+      {
+        "widget": "FIW_ItemAugmentCombobox",
+        "offset": "0x3e0",
+        "string_instruction": "0x140155657",
+        "store_instruction": "0x140155677"
+      },
+      {
+        "widget": "FIW_ItemExpansionCombobox",
+        "offset": "0x3e8",
+        "string_instruction": "0x140155695",
+        "store_instruction": "0x1401556b5"
+      },
+      {
+        "widget": "FIW_ItemNameInput",
+        "offset": "0x3f0",
+        "string_instruction": "0x1401556d3",
+        "store_instruction": "0x1401556f3"
+      },
+      {
+        "widget": "FIW_MaxLevelInput",
+        "offset": "0x3f8",
+        "string_instruction": "0x140155711",
+        "store_instruction": "0x140155731"
+      },
+      {
+        "widget": "FIW_MinLevelInput",
+        "offset": "0x400",
+        "string_instruction": "0x14015574f",
+        "store_instruction": "0x14015576f"
+      },
+      {
+        "widget": "FIW_DragonHoardLabel",
+        "offset": "0x408",
+        "string_instruction": "0x14015578d",
+        "store_instruction": "0x1401557ad"
+      },
+      {
+        "widget": "FIW_ClassAnim",
+        "offset": "0x340",
+        "string_instruction": "0x1401557d9",
+        "store_instruction": "0x140155801"
+      }
+    ]
+  },
+  "validation": {
+    "old_widgets": 25,
+    "new_widgets": 26,
+    "matched_existing_widgets": 25,
+    "new_size": "0x410",
+    "runtime": "pending"
+  }
+}

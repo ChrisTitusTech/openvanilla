@@ -179,3 +179,12 @@ The character checks cover 139 recovered existing members, the four new
 members, and class sizes. The 36-member item reconstruction remains separate
 from the still incomplete player shuffle. Live behavior and a complete core
 and plugin rebuild remain pending.
+
+## Find Item window correction
+
+The target constructor looks up `FIW_SearchCollectionDepotButton` and stores it
+at `+0x398`. All 25 existing named controls were matched by their XML strings
+and native member stores; controls after this insertion move by eight bytes.
+`0007-nov24-find-item-layout.patch` adds the control and updates the class size
+to `0x410`. See `find-item-layout-evidence.json`. The combined ABI compile now
+passes 223 assertions. Runtime behavior remains pending.
