@@ -1,0 +1,220 @@
+{
+  "build_source_commit": "bdf4ccb3d1cf5d6ce3bf950527a14001f93ca54d",
+  "installation": "build/linux-x64/bin/release",
+  "build": "full all-target build passed; exit0",
+  "validation": {
+    "linux_tests": 38,
+    "msvc_x64_layout_assertions": 747,
+    "filename_case_problems": 0,
+    "eqlib_patch_reproducibility": "Clean submodule plus all18 tracked patches reproduces all24 modified files exactly"
+  },
+  "runtime": "Installed binaries copied with matching PDBs into isolated settings. AutoLogin reached world; read-only data checks passed; automatic camp to desktop completed. Normal production loader restored.",
+  "observed": {
+    "state": "INGAME ok=true",
+    "level": "115 ok=true",
+    "class": "7 ok=true",
+    "hp": "246867 ok=true",
+    "hp_max": "246867 ok=true",
+    "mana": "0 ok=true",
+    "endurance": "93347 ok=true",
+    "zone": "824 ok=true",
+    "spawn_id": "12680 ok=true",
+    "spawn_count": "358 ok=true",
+    "primary_id": "NULL ok=true",
+    "primary_name": "NULL ok=true",
+    "primary_type": "NULL ok=true",
+    "free_inventory": "147 ok=true",
+    "buff1": "717 ok=true",
+    "ability": "5225 ok=true",
+    "bank_window": "NULL ok=true",
+    "find_item_window": "FindItemWnd ok=true",
+    "find_collection_button": "FIW_SearchCollectionDepotButton ok=true",
+    "zone_guide_window": "ZoneGuideWnd ok=true",
+    "collection_window": "CollectionDepotWnd ok=true",
+    "target_class": "NULL ok=true",
+    "item_0_id": "147561 ok=true",
+    "item_0_name": "Grim Scale of Brawny Bits ok=true",
+    "item_0_type": "Charm ok=true",
+    "item_1_id": "148716 ok=true",
+    "item_1_name": "Pondshard ok=true",
+    "item_1_type": "Jewelry ok=true",
+    "item_2_id": "167046 ok=true",
+    "item_2_name": "Waxing Crescent Soulforge Cowl ok=true",
+    "item_2_type": "Armor ok=true",
+    "occupied_inventory_slots": "32",
+    "buff_1_spell_id": "717 ok=true",
+    "buff_1_spell_name": "Selo's Accelerando ok=true",
+    "buff_2_spell_id": "58636 ok=true",
+    "buff_2_spell_name": "Righteousness ok=true",
+    "buff_3_spell_id": "58579 ok=true",
+    "buff_3_spell_name": "Benediction of Reverence ok=true",
+    "resolved_long_buffs": "8",
+    "pack1_name": "Journeyman's Pocketed Rucksack ok=true",
+    "pack1_slots": "32 ok=true",
+    "pack1_contents": "20 ok=true",
+    "buff_slots": "47 ok=true",
+    "free_buff_slots": "39 ok=true",
+    "ability_spell_name": "Throw Stone ok=true",
+    "big_bank_window": "BigBankWnd ok=true",
+    "bank_collection_button": "NULL ok=true"
+  },
+  "core_log_errors": [],
+  "disabled_crashpad_database_error": false,
+  "limits": [
+    "Cached matching-server branch was matched to native code but not deliberately exercised at runtime.",
+    "Windows build/runtime not tested.",
+    "Two unused player byte names and one window word remain unidentified.",
+    "Custom bank skin lacks the Collection Depot control; default XML contains it.",
+    "No combat, navigation movement, spell casts or item transfers initiated."
+  ],
+  "installed_binary_fingerprints": {
+    "MacroQuest.exe": {
+      "size": 5896704,
+      "sha256": "a5d151b54c985f87bdb588b51d40c7ca499351e5ac08f7594f0b8dc0bfc8f423"
+    },
+    "MQ2Main.dll": {
+      "size": 9207296,
+      "sha256": "9a5a021d1afcd5f898085c26505ebc3a6163ec599edff1ba76c1f8fb6965c561"
+    },
+    "imgui-64.dll": {
+      "size": 6164480,
+      "sha256": "dd8d0c71c198b402990c0c570de1cd17640274cec35657bf840c62a5853d1b6f"
+    },
+    "eqlib.dll": {
+      "size": 2516992,
+      "sha256": "3fa68bb917fcedc9e03e824205a153817f4b4b3cfa528fb42ded7785eb120c04"
+    },
+    "plugins/MQ2CustomBinds.dll": {
+      "size": 1035776,
+      "sha256": "2526411c3a71569d28ea22c716ecc7778e333a115742dfe9e5cfd16502a14496"
+    },
+    "plugins/MQ2Relocate.dll": {
+      "size": 1019392,
+      "sha256": "595830172051bc6fbb4aa6becc81203753375d8fb6deda7ceeae31c6e893c0fe"
+    },
+    "plugins/MQItemColor.dll": {
+      "size": 1019904,
+      "sha256": "e4f44ace4df325a0da4dde8091afd482b73aec3f7abfc75f50f2b74196d6890a"
+    },
+    "plugins/MQ2DanNet.dll": {
+      "size": 2584576,
+      "sha256": "67140276ded84bb0bab3ff82fbee87ccf94d950819683b5c5fb9ad7a9d91d2ce"
+    },
+    "plugins/MQ2EQBC.dll": {
+      "size": 1089024,
+      "sha256": "9a73deca2cbb67b6e8e43a05b2f01bfcf04ee0284818930ad19ccb81045fbbb3"
+    },
+    "plugins/MQ2DPSAdv.dll": {
+      "size": 1085440,
+      "sha256": "5940008b3b8d85c86f770346c23bf4c9a8855a9701495b5cf617d57178650c50"
+    },
+    "plugins/MQ2Rez.dll": {
+      "size": 1020928,
+      "sha256": "b57d0d9f4eecdb345821351aab9c5f2e8dfff51fbf64a65caf9da237dba7e930"
+    },
+    "plugins/MQ2Cast.dll": {
+      "size": 1073664,
+      "sha256": "22f6123a32d26d68b7bd6fff17e388b5f3da68af63a8d788a272e8cfac41d3d4"
+    },
+    "plugins/MQ2Nav.dll": {
+      "size": 2543104,
+      "sha256": "4a1960ec6d52de141050ccd68149423a84abf1d632186a924f467a70c212d213"
+    },
+    "plugins/MQ2Labels.dll": {
+      "size": 995328,
+      "sha256": "2c9c89a78ff9c03b54d66309b5d19c3c916e6be5daaf9b1e211660587afa703e"
+    },
+    "plugins/MQ2AutoBank.dll": {
+      "size": 1004544,
+      "sha256": "066b83df623061748ebab8308cd3aa349d2ad51d2974846f0f97705676bf91f6"
+    },
+    "plugins/MQ2PortalSetter.dll": {
+      "size": 1021952,
+      "sha256": "f8ec0c51f6b5389039c9e45a58963ce1e76922b0c0a6d97dcf4b55a8c5255a13"
+    },
+    "plugins/MQ2TargetInfo.dll": {
+      "size": 1250304,
+      "sha256": "5ac773a91d9966d4152a493c92a3a8ec60ac0c5a4b130dedbf4dbe280a4611ab"
+    },
+    "plugins/MQ2Lua.dll": {
+      "size": 15570944,
+      "sha256": "a01a5373849a7f3619d2c79dc8395f7c11de051e263817541748f2245785e97c"
+    },
+    "plugins/MQ2ItemDisplay.dll": {
+      "size": 1083904,
+      "sha256": "8a28075abf86e8a7ab40a9b5c0c8736128244b7e1ccb98c4ab4701fd2c68e039"
+    },
+    "plugins/MQ2MoveUtils.dll": {
+      "size": 1265152,
+      "sha256": "869d54b073a5da861f84158b421fc1529c6a6f2d7cb2a5ab997cdaab2371cd9c"
+    },
+    "plugins/MQ2EasyFind.dll": {
+      "size": 2810880,
+      "sha256": "f5564d75a36b0ce298b5c36cf05edd2e99d29a861a9d84c4ddfb82766af9dfb1"
+    },
+    "plugins/MQ2AASpend.dll": {
+      "size": 1059840,
+      "sha256": "9df1c79829e221cd5f59d8695a7d33545175444621695b246f0b1aea5512696c"
+    },
+    "plugins/MQ2XTarInfo.dll": {
+      "size": 1065472,
+      "sha256": "59220b461934a8f53fc40b94f58b5b4650d5fbf21fe7e47493e27bdc919b3ea5"
+    },
+    "plugins/MQ2EQBugFix.dll": {
+      "size": 991232,
+      "sha256": "5382ddac6c1042ce1ac5b490cb0048fe30375497b972822c185bed8fa31f1d6c"
+    },
+    "plugins/MQ2Bzsrch.dll": {
+      "size": 1034752,
+      "sha256": "85d5d6c4c65c8ec621b6d7a45e495e508d0ba8850e8330dfdd3ec3ed134698b6"
+    },
+    "plugins/MQ2ChatWnd.dll": {
+      "size": 1122816,
+      "sha256": "a7cd69ccd7b1525b6a74a269f634ec8c6ed9e09fb1af17349e48f88ba02db942"
+    },
+    "plugins/MQ2HUD.dll": {
+      "size": 1051648,
+      "sha256": "c997d5bcbf91bc645a105b3695dcb5a313ff3ed065a2c1d95b82413a2ad3f3a6"
+    },
+    "plugins/MQ2GroupInfo.dll": {
+      "size": 1151488,
+      "sha256": "14d2f38e06033b9fb5ad70f28fb2ab1c88b625415136912cd6b7d486b7238749"
+    },
+    "plugins/MQ2AutoAccept.dll": {
+      "size": 1060864,
+      "sha256": "ab0acac1ea21d4edf114c0a1e52a7ea827276b35e5ab710c2c47e10b2287f054"
+    },
+    "plugins/MQ2Status.dll": {
+      "size": 1242624,
+      "sha256": "219de5cfa4069ebeefc9d016e4de8b51aeb603b27f1470b89c903b61abebfcab"
+    },
+    "plugins/MQ2Camera.dll": {
+      "size": 1078272,
+      "sha256": "1c868d2f92930f5fb2d91092fe3affeadd69ce8a8302f1000f50c4e40228feff"
+    },
+    "plugins/MQ2Exchange.dll": {
+      "size": 1013248,
+      "sha256": "078b139a0a3d4427a0d4449cffe2be137727a1776f7e652744c622ebfec03017"
+    },
+    "plugins/MQ2AutoLogin.dll": {
+      "size": 4767232,
+      "sha256": "a46e52f3db67d6b76e639d728d51d336699b67364d030d207b60c2326392e015"
+    },
+    "plugins/MQ2Melee.dll": {
+      "size": 1355776,
+      "sha256": "2134c701d75b20bcda08f3f070ec029f4ba56bab77c5bad9cf01527af3f2fbf9"
+    },
+    "plugins/MQ2AdvPath.dll": {
+      "size": 1092096,
+      "sha256": "26a75fc77cb4b7476e4cef9b5ee34b1490a6d2f8b9ac75d0801011a6ae26b0ef"
+    },
+    "plugins/MQ2Chat.dll": {
+      "size": 990208,
+      "sha256": "e7f5b64b52b6ef9db000fcc5eab102a57a5c3676968b93d7a28b72aae9a24f87"
+    },
+    "plugins/MQ2Map.dll": {
+      "size": 1352704,
+      "sha256": "a96d7e18fd4d63f4923a20cbb536d1170a9eec231d783b90c1dc115eee4cd5e2"
+    }
+  }
+}

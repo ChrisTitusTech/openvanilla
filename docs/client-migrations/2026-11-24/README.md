@@ -1,14 +1,15 @@
 # November 24, 2026 client migration investigation
 
-Status: the earlier November 24 port passed in-world validation. A later
-independent skeptic audit found additional login field/argument mismatches.
-Their fixes pass the full isolated candidate build and static checks. The normal
-installation is frozen after its in-progress rebuild was stopped when the
-user reported active play. No client, plugin or loader was restarted or
-reloaded for this audit. The latest candidate has not been promoted.
+Status: the normal November 24 installation is rebuilt and smoke-tested.
+The full all-target build, 38 Linux checks, 747 ABI assertions and filename-case
+scan pass. The latest installed binaries completed AutoLogin, world entry,
+live data checks and clean camp/exit using isolated settings. The normal
+production loader is restored. See `installed-acceptance.json`.
 
-The earlier acceptance below remains historical evidence for its recorded
-binary fingerprints, not a runtime pass for these new fixes.
+The historical records below describe the earlier audit and play-session
+freeze. Two unused player byte names and one window word remain unidentified;
+the cached matching-server branch has native evidence but no deliberate
+runtime test. Windows testing remains outstanding.
 
 ## Inputs
 
@@ -456,3 +457,22 @@ validation or deployment. All 43 frozen installed binaries remained unchanged
 during the final isolated build, and all four game processes remained running.
 Live login/reconnect testing and promotion remain deferred while the user plays. No claim is made that the
 matching-server branch has been exercised at runtime.
+
+## Final installation after the play session
+
+After the user exited the game, the full normal build completed successfully.
+The 38 tests, 747 x64 layout assertions and filename-case scan passed again.
+A clean eqlib checkout plus the 18 tracked patches reproduces every one of
+the 24 modified eqlib files exactly, so the port does not depend on untracked
+submodule edits. Unrelated external-plugin changes were not staged.
+
+The installed binaries were smoke-tested with isolated settings: login,
+character selection, world entry, live player/inventory/buff/spell/window
+queries, and clean camp to desktop all passed. The optional disabled-Crashpad
+initialization error no longer appears. User configuration was preserved;
+the normal production loader was restored afterward. Binary fingerprints and
+observations are in `installed-acceptance.json`.
+
+This completes installation of the candidate held during active play. The
+matching cached-server branch remains statically verified rather than
+runtime-exercised, and the native Windows build is still untested.
