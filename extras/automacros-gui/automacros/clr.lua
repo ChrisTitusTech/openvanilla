@@ -164,8 +164,6 @@ function M.classvarsetup(r, ...)
     r:define(s, 'extrahealcasttime', 'timer', 'outer', '0')
     r:define(s, 'oldtank', 'string', 'outer', 'NULL')
     r:define(s, 'newtank', 'int', 'outer', '0')
-    r:define(s, 'ShitOnCursor', 'string', 'outer', 'NULL')
-    r:define(s, 'CursorTimer', 'timer', 'outer', '0')
     r:define(s, 'DurationMod', 'float', 'outer', '1')
     -- -Grab Options from INI
     r:call('loadini', 'Spells', 'mountitem', 'string', 'Bracelet of the Severed Hand')

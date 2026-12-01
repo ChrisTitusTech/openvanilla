@@ -34,7 +34,24 @@ local function clamp(v,low,high) return math.max(low,math.min(high,v)) end
 local function command(r,line) r:command({},line) end
 local function now() return mq.gettime() end
 local function state(r)
-    if not r.monk then r.monk={phase='idle',status='Set Group Camp Here first',rejected={},nextPull=0} end
+    if not r.monk then
+        local s={phase='idle',status='Set Group Camp Here first',rejected={},nextPull=0,pullImmune={},stickByName={}}
+        r.monk=s
+        -- Client rejections the TLOs cannot predict.
+        mq.event('autolua_mnk_toofar','Your target is too far away, get closer!',function()
+            -- Only a sustained run counts; stray rejections happen while a mob repositions.
+            local t=mq.gettime()
+            if t-(s.tooFarStart or 0)>3000 then s.tooFarStart=t;s.tooFar=0 end
+            s.tooFar=(s.tooFar or 0)+1
+        end)
+        mq.event('autolua_mnk_pullimmune','#1# is immune to pull spells.',function(_,name)
+            name=tostring(name or ''):lower()
+            if name~='' and not s.pullImmune[name] then
+                s.pullImmune[name]=true
+                r:log('Monk camp pickup: '..name..' is immune to Moving Mountains; skipping it this session')
+            end
+        end)
+    end
     return r.monk
 end
 -- Keep one character INI entry. Percent-encode punctuation that could
@@ -144,7 +161,7 @@ end
 local function stopCombat(r,s)
     if s.attackOwned then command(r,'/squelch /attack off') end
     if s.stickOwned then command(r,'/stick off') end
-    s.attackOwned=nil;s.stickOwned=nil;s.combatId=nil;s.nextAttack=nil;s.nextStick=nil
+    s.attackOwned=nil;s.stickOwned=nil;s.combatId=nil;s.nextAttack=nil;s.nextStick=nil;s.tooFar=nil
     s.normalTarget=nil;s.normalUsed=nil
 end
 local function reset(r,s,message)
@@ -152,7 +169,7 @@ local function reset(r,s,message)
     s.phase='idle';s.pullId=nil;s.pullName=nil;s.nextPull=now()+1000;s.nextCrowdCheck=nil;s.reacquireAttempts=nil;s.reacquireDeadline=nil
     s.action=nil;s.engageDeadline=nil;s.navApproachRange=nil;s.waitMobId=nil;s.pausedAt=nil;s.feign=nil;s.restOwned=nil;s.nextRestCommand=nil
     s.pullTagAt=nil;s.pullFadeCast=nil;s.pullFadeAt=nil;s.pullFadeEnded=nil;s.abortPullUntil=nil;s.abilityPending=nil
-    s.campPickupUntil=nil
+    s.campPickupUntil=nil;s.campPickupFor=nil
     if message then status(r,s,message) end
 end
 local function invalidateCamp(r,s,message)
@@ -168,7 +185,7 @@ function M.pausereturntocamp(r)
     -- active combat ability. Keep the exact group camp for later resumption.
     s.phase='idle';s.pullId=nil;s.pullName=nil;s.waitMobId=nil
     s.action=nil;s.engageDeadline=nil;s.navApproachRange=nil;s.reacquireDeadline=nil
-    s.pullTagAt=nil;s.pullFadeCast=nil;s.pullFadeAt=nil;s.pullFadeEnded=nil;s.campPickupUntil=nil
+    s.pullTagAt=nil;s.pullFadeCast=nil;s.pullFadeAt=nil;s.pullFadeEnded=nil;s.campPickupUntil=nil;s.campPickupFor=nil
 end
 local function rememberCamp(r,s)
     local p=position(TLO.Me)
@@ -220,7 +237,7 @@ local function returnHome(r,s,reason,waitMobId)
     s.phase='returning';s.nextNav=0;s.waitMobId=waitMobId;s.returnDeadline=now()+120000
     s.returnPos=position(TLO.Me);s.returnProgressAt=now()
     s.action=nil;s.engageDeadline=nil;s.navApproachRange=nil
-    s.campPickupUntil=nil
+    s.campPickupUntil=nil;s.campPickupFor=nil
     status(r,s,'Returning to camp: '..reason)
 end
 
@@ -578,7 +595,10 @@ local function reject(r,s,reason)
         r:log('Monk pull rejected id='..s.pullId..' reason='..reason)
         local n=(s.pullFailures[s.pullId] or 0)+1
         s.pullFailures[s.pullId]=n
-        s.rejected[s.pullId]=t+math.min(300000,30000*2^math.min(n-1,4))
+        -- A mob still hidden after the full approach is usually standing
+        -- somewhere unreachable by sight; wait longer before walking out again.
+        local step=reason:find('Navigation ended',1,true) and n+1 or n-1
+        s.rejected[s.pullId]=t+math.min(300000,30000*2^math.min(step,4))
     end
     if s.phase=='outbound' and t<(s.tripDeadline or 0) then
         local id,path=selectTarget(r,s,pullMethod(r))
@@ -621,7 +641,8 @@ local function requestTag(r,s,method,t)
     end
     if stunned() then status(r,s,'Stunned; waiting before tagging');return end
     if not yes(TLO.Me.Standing()) then command(r,'/stand');status(r,s,'Standing to pull');return end
-    if yes(TLO.Navigation.Active()) or yes(TLO.Me.Moving()) then status(r,s,'Waiting for movement to stop before tagging');return end
+    -- An instant tag fires on the move; only a cast time needs a full stop.
+    if method.castTime>0 and (yes(TLO.Navigation.Active()) or yes(TLO.Me.Moving())) then status(r,s,'Waiting for movement to stop before tagging');return end
     if s.abilityPending or num(TLO.Me.Casting.ID())>0 then status(r,s,'Waiting for current ability before tagging');return end
     if not yes(method.ready()) then status(r,s,'Waiting for '..method.name..' readiness');return end
     if not canTag(r,s.pullId,method) then return end
@@ -774,7 +795,7 @@ local function observeAbility(r,s,t)
         s.abilityPending=nil;s.lastAbility=a.name
         r:trace('Monk ability confirmed: '..a.name)
     elseif t>=p.deadline then
-        s.abilityPending=nil;s.abilityRetry[a.name]=t+3000
+        s.abilityPending=nil;s.abilityRetry[a.name]=t+(p.retry or 3000)
         r:log('Monk ability unconfirmed: '..a.name..'; retry deferred')
     end
 end
@@ -811,6 +832,7 @@ local function campPickup(r,s,hostile,assist,t)
     if not listed then return false end
     if t<(s.campPickupUntil or 0) then return true end
     local a=s.abilities and s.abilities.aa['Moving Mountains']
+    if s.pullImmune[read(spawn(id).CleanName()):lower()] then return false end
     if not a or s.abilityPending or not yes(a.ready()) or t<(s.abilityRetry[a.name] or 0) then return false end
     local e=spawn(id)
     local dist=tonumber(e.Distance3D())
@@ -826,7 +848,13 @@ local function campPickup(r,s,hostile,assist,t)
         return true
     end
     if num(TLO.Target.Mezzed.SpellID())>0 then return false end
+    -- A failed activation is retried once while the mob is still inbound.
+    -- Further failures mean the mob cannot be moved; fight it normally.
+    if s.campPickupFor~=id then s.campPickupFor=id;s.campPickupTries=0 end
+    if s.campPickupTries>=2 then return false end
     if useAbility(r,s,a) then
+        s.campPickupTries=s.campPickupTries+1
+        s.abilityPending.retry=250
         s.campPickupUntil=now()+1500
         r:log(string.format('Monk camp pickup: Moving Mountains target=%d distance=%.1f range=%.1f',id,dist,range))
         return true
@@ -1185,11 +1213,30 @@ local function engageCombat(r,s,hostile,assist)
     local maxRange=num(TLO.Target.MaxRangeTo())
     local targetDistance=tonumber(spawn(id).Distance3D())
     local inRange=maxRange>0 and targetDistance and targetDistance<=maxRange*0.95 and yes(spawn(id).LineOfSight())
+    local name=read(spawn(id).CleanName()):lower()
+    -- The client can report a longer reach than the server allows on
+    -- large NPCs. When swings are rejected as too far, stick closer and
+    -- remember the working distance for that NPC type.
+    if (s.tooFar or 0)>=3 and t>=(s.nextTighten or 0) and yes(TLO.Me.Combat()) and maxRange>0 then
+        local base=maxRange*0.8
+        local current=s.stickByName[name] or (base>29 and 25 or base)
+        local closer=math.max(8,current*0.7)
+        s.tooFar=0;s.nextTighten=t+2000
+        if closer<current-0.5 then
+            s.stickByName[name]=closer
+            if yes(TLO.Plugin('MQ2MoveUtils').IsLoaded()) then
+                command(r,string.format('/stick %.1f moveback loose uw',closer))
+                s.stickOwned=true;s.nextStick=t+500
+            end
+            r:log(string.format('Monk combat: target too far; stick tightened to %.1f for %s',closer,name))
+            return true
+        end
+    end
     local function approach()
         if (not yes(TLO.Stick.Active()) or read(TLO.Stick.Status())=='PAUSED') and yes(TLO.Plugin('MQ2MoveUtils').IsLoaded()) and t>=(s.nextStick or 0) then
             local range=maxRange*0.8
             if range>0 then
-                command(r,string.format('/stick %.1f moveback loose uw',range>29 and 25 or range))
+                command(r,string.format('/stick %.1f moveback loose uw',s.stickByName[name] or (range>29 and 25 or range)))
                 s.stickOwned=true;s.nextStick=t+500
                 return true
             end
@@ -1631,22 +1678,31 @@ function M.classmainloop(r)
             s.nextCrowdCheck=t+1000
             if crowdedTarget(s.pullId) then rejectCrowded(r,s);return end
         end
+        -- Target during the approach so the tag can fire the moment the
+        -- mob is in range and visible.
+        if not taggable and num(TLO.Target.ID())~=s.pullId and t>=(s.nextPullTarget or 0) then
+            command(r,'/squelch /target id '..s.pullId);s.nextPullTarget=t+250
+        end
         if taggable then
             requestTag(r,s,method,t)
         elseif not s.navOwned or (not yes(TLO.Navigation.Active()) and t-(s.navStarted or 0)>1000) then
             if yes(TLO.Navigation.Active()) and not s.navOwned then status(r,s,'Waiting for navigation to stop');return end
             -- MQ2Nav stops itself at the first point inside tag range with
             -- a clear line to the mob. If the mob still cannot be tagged
-            -- there, one more leg closes to half range, and no further.
+            -- there, one more leg closes to half range, and no further. That
+            -- leg ignores MQ2Nav's own sight test, which can stop early while
+            -- the mob is still hidden; the tag fires on the move once visible.
             local first=math.max(standoff,math.floor(method.range*0.9))
             local second=math.max(standoff,math.floor(method.range/2))
             local stage=not s.navOwned and 1 or (s.navStage==1 and dist>second+10 and 2) or nil
             if not stage then
+                r:log(string.format('Monk pull approach ended id=%d distance=%.1f los=%s stage=%s range=%s',s.pullId,dist,
+                    read(spawn(s.pullId).LineOfSight()),tostring(s.navStage),tostring(s.navApproachRange)))
                 reject(r,s,'Navigation ended without a safe visible tag position');return
             end
             local range=stage==1 and first or second
             s.navStage=stage;s.navApproachRange=range
-            if not startNav(r,s,'id '..s.pullId,range,true) then reject(r,s,'No path to pull target') end
+            if not startNav(r,s,'id '..s.pullId,range,stage==1) then reject(r,s,'No path to pull target') end
         end
         return
     end
@@ -1662,7 +1718,8 @@ function M.classmainloop(r)
             reject(r,s,'Pull not confirmed before timeout');return
         end
         local ready,reason=groupReady(r)
-        if not ready then returnHome(r,s,reason);return end
+        -- After a confirmed tag the mob is coming; keep tracking it.
+        if not ready then returnHome(r,s,reason,s.action and s.action.confirmed and s.pullId or nil);return end
         if assist then returnHome(r,s,'Group already fighting');return end
         if t<(s.nextAction or 0) or (s.action and s.action.aggroGrace and t<s.action.aggroGrace) then return end
         local method=pullMethod(r)

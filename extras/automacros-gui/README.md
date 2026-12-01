@@ -331,8 +331,9 @@ faces the published kill target, and uses forward/back/strafe movement toward
 the camp anchor until within 5 units. Add-taunt detours wait during recovery;
 urgent defensive abilities remain available. Recovery releases its movement
 key on arrival, lost encounter, camp off, travel, or script stop. Direct combat
-recovery requires the same floor (within 10 Z units); it does not navigate
-around obstacles. Five seconds without progress releases movement and delays
+recovery requires the same floor; it does not navigate around obstacles.
+The allowed height difference is 10 Z units, growing with distance on sloped
+ground to at most 30. Five seconds without progress releases movement and delays
 the next attempt, so verify the route is clear in game.
 
 The warrior selects the lowest-HP NPC already in the encounter. Equal HP
@@ -619,8 +620,9 @@ Crowd, exclusion, cooldown and readiness checks still apply.
 
 The monk uses **Distant Strike** and waits for its cooldown instead of
 falling back to short-range Throw Stone. Pull range is capped at 300 units
-and never exceeds the client-reported AA range. Clear LOS and stopped movement
-are required before tagging.
+and never exceeds the client-reported AA range. The monk targets the mob
+while approaching and, because Distant Strike is instant, tags on the move
+as soon as it is in range with clear LOS.
 
 Pull selection and approach follow the rgmercs model. Candidates are ordered
 by MQ2Nav path length, not straight-line distance, so a mob that is close
@@ -683,6 +685,12 @@ The monk holds attack only for the initial handoff before the tank
 engages. An accidental pack aborted outside camp can be rejoined when
 the tank takes it over in camp, using the shared focus or local victim
 evidence even if the monk still has extended targets.
+A failed pickup is retried once. NPC types the game reports as immune to
+pull spells are skipped for the rest of the session.
+
+In melee, when the game rejects swings as too far away (large NPCs such as
+mammoths), the monk sticks progressively closer and remembers the working
+distance for that NPC type for the session.
 
 On pulls and returns, instant Mend, Purify Body and usable self-only
 defensives may protect the monk without stopping navigation. Mend can also

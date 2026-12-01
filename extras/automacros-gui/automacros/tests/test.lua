@@ -212,6 +212,12 @@ for _,class in ipairs({'clr','brd','war'}) do
     r:call('inichanges')
     eq(mock.ini['General/UseMelee'],'1','saved melee')
     eq(mock.ini['General/AutoCampRadius'],'45','saved radius')
+    -- An item on the cursor must not crash classes other than the cleric.
+    local cursor,free=mock.values['Cursor.ID'],mock.values['Me.FreeInventory']
+    mock.values['Cursor.ID']='1234';mock.values['Cursor']='Rusty Dagger';mock.values['Me.FreeInventory']='5'
+    r:call('bagmodrods')
+    eq(r:get({},'ShitOnCursor'),'Rusty Dagger','cursor item remembered for '..class)
+    mock.values['Cursor.ID']=cursor;mock.values['Cursor']=nil;mock.values['Me.FreeInventory']=free
     assert(mock.binds['/autolua'])
     print('PASS '..class..' initialization, spell selection, idle cycle, binds, INI save')
 end
@@ -695,7 +701,11 @@ do
     mock.values['Me.Y']=4
     eq(War.returnToCamp(warrior,801),false,'stop within five units of camp')
     eq(mock.commands[#mock.commands],'/keypress back','release owned movement on arrival')
-    mock.values['Me.Y']=45;War.returnToCamp(warrior,801)
+    mock.values['Me.Y']=45;mock.values['Me.Z']=20
+    eq(War.returnToCamp(warrior,801),true,'a hillside height difference does not block recovery')
+    mock.values['Me.Z']=25
+    eq(War.returnToCamp(warrior,801),false,'a different floor still blocks recovery')
+    mock.values['Me.Z']=0;War.returnToCamp(warrior,801)
     warrior:set({},'ReturnToCamp',0)
     eq(War.returnToCamp(warrior,801),false,'camp off cancels combat recovery')
     eq(warrior.warrior.campReturnKey,nil,'camp off releases movement')

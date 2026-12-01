@@ -66,6 +66,9 @@ end
 function M.varsetup(r, ...)
     local s = r:frame({}, ...)
     r:define(s, 'autotargetid', 'int', 'outer', '0')
+    -- Used by bagmodrods, which every class calls.
+    r:define(s, 'ShitOnCursor', 'string', 'outer', 'NULL')
+    r:define(s, 'CursorTimer', 'timer', 'outer', '0')
     r:define(s, 'sittimer', 'timer', 'outer', '0')
     r:define(s, 'enablesit', 'int', 'outer', '0')
     r:define(s, 'ReturnToCamp', 'int', 'outer', '0')

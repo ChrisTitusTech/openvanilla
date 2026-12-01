@@ -442,8 +442,9 @@ function M.returnToCamp(r, targetId)
     if distance<=5 or (not w.returningToCamp and distance<=40) then
         M.stopCampReturn(r);return false
     end
-    -- Direct combat recovery is limited to the camp's floor.
-    if math.abs(z-cz)>10 then
+    -- Direct combat recovery is limited to the camp's floor. Sloped ground
+    -- is allowed: the height tolerance grows with distance, up to 30 units.
+    if math.abs(z-cz)>math.max(10,math.min(30,distance*0.5)) then
         M.stopCampReturn(r)
         r:logAction('camp-return-floor','Warrior camp return blocked: different floor')
         return false
