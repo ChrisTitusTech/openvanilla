@@ -344,6 +344,29 @@ eq(r:get(s,'PromisedTimer'),50,'failure cooldown')
 assert(r.messages[#r.messages]:find('source=cache',1,true))
 print('PASS Actors active/absent/unavailable, success and failure cooldowns, timer and variable semantics')
 
+do
+    local lazy=setup('clr')
+    local scope={}
+    local queried={}
+    local realParse=fake.parse
+    fake.parse=function(e) queried[e]=(queried[e] or 0)+1;return realParse(e) end
+    mock.values['Lazy.Zero']='0';mock.values['Lazy.One']='1';mock.values['Lazy.Text']='ACTIVE'
+    eq(lazy:condition(scope,'${Lazy.Zero}&&${Lazy.One}'),false,'false first clause')
+    eq(queried['${Lazy.One}'],nil,'later clause not queried after a false clause')
+    eq(lazy:condition(scope,'${Lazy.One} && (${Lazy.One}||${Lazy.Zero})&&!${Lazy.Zero}'),true,'all clauses true')
+    eq(lazy:condition(scope,'${Lazy.One}&&${Lazy.Zero}||${Lazy.One}'),true,'top-level or is not split')
+    eq(lazy:condition(scope,'${If[${Lazy.One}&&${Lazy.Zero},0,1]}&&${Lazy.One}'),true,'operators inside a TLO are not split')
+    -- A non-numeric clause is evaluated as the whole line, as MQ would.
+    mock.values['Math.Calc[1&&ACTIVE]']='NULL'
+    local before=#(lazy.messages or {})
+    eq(lazy:condition(scope,'${Lazy.One}&&${Lazy.Text}'),false,'non-numeric clause fails closed')
+    eq(#lazy.messages,before+1,'invalid whole condition still logged')
+    fake.parse=realParse
+    mock.values['Lazy.Zero']=nil;mock.values['Lazy.One']=nil;mock.values['Lazy.Text']=nil
+    mock.values['Math.Calc[1&&ACTIVE]']=nil
+    print('PASS short-circuit conditions skip later TLO queries and keep full-line fallback')
+end
+
 for _,cmd in ipairs(mock.commands) do
     assert(not cmd:match('^/alias') and not cmd:match('^/noparse%s+/alias') and not cmd:match('^/squelch%s+/alias'),cmd)
     assert(not cmd:match('^/varset') and not cmd:match('^/varcalc') and not cmd:match('^/declare') and not cmd:match('^/macro '),cmd)

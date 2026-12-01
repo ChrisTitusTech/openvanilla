@@ -37,6 +37,10 @@ local function duration(v)
 end
 local function args(line)
     local out, i = {}, 1
+    if not line:find('"',1,true) then
+        for word in line:gmatch('%S+') do out[i]=word;i=i+1 end
+        return out
+    end
     while i <= #line do
         while i <= #line and line:sub(i,i):match('%s') do i=i+1 end
         if i > #line then break end
@@ -52,15 +56,44 @@ local function args(line)
     return out
 end
 
+-- Bounded string-keyed memo; contents are pure functions of the key.
+local function memo(limit)
+    local cache,count={},0
+    return function(key,value)
+        if value==nil then return cache[key] end
+        if count>=limit then cache,count={},0 end
+        cache[key]=value;count=count+1
+        return value
+    end
+end
+-- Classify an expression once; R:resolve only does table lookups afterwards.
+local described=memo(4096)
+local function describe(expr)
+    local d=described(expr)
+    if d then return d end
+    d={lower=expr:lower(),tlo='${'..expr..'}'}
+    local defined=expr:match('^[Dd]efined%[(.*)%]$')
+    if defined then d.defined=defined:lower() end
+    local name,member=expr:match('^([%w_]+)%.(.+)$')
+    if name then
+        local kind,arg=member:match('^(%w+)%[(.*)%]$')
+        d.name=name:lower();d.member=member;d.memberLower=member:lower()
+        d.kind=kind and kind:lower();d.arg=arg and arg:lower()
+    end
+    d.disc=expr:match('^Me%.CombatAbilityReady%[(.*)%]$')
+    d.calc=expr:match('^[Mm]ath%.[Cc]alc%[(.*)%]$')
+    return described(expr,d)
+end
 -- Cache parsed interpolation templates, not game values.
-local templates = {}
+local templates = memo(8192)
 local function compile(str)
-    if templates[str] then return templates[str] end
+    local cached=templates(str)
+    if cached then return cached end
     local parts, pos = {}, 1
     while pos <= #str do
         local a = str:find('${', pos, true)
-        if not a then parts[#parts+1]=str:sub(pos); break end
-        if a>pos then parts[#parts+1]=str:sub(pos,a-1) end
+        if not a then parts[#parts+1]={text=str:sub(pos)}; break end
+        if a>pos then parts[#parts+1]={text=str:sub(pos,a-1)} end
         local d,i=1,a+2
         while i<=#str and d>0 do
             local c=str:sub(i,i)
@@ -69,16 +102,66 @@ local function compile(str)
             else i=i+1 end
         end
         assert(d==0,'Unbalanced TLO expression: '..str)
-        parts[#parts+1]={parts=compile(str:sub(a+2,i-2))}
+        local inner=compile(str:sub(a+2,i-2))
+        -- A literal expression is classified now; nested ones when rendered.
+        if #inner==1 and inner[1].text then parts[#parts+1]={d=describe(inner[1].text)}
+        else parts[#parts+1]={parts=inner} end
         pos=i
     end
-    templates[str]=parts
-    return parts
+    return templates(str,parts)
 end
 local function numericExpression(s)
+    if not s:find('%a') then return s end
     return (s:gsub('%f[%a][Tt][Rr][Uu][Ee]%f[%A]','1')
              :gsub('%f[%a][Ff][Aa][Ll][Ss][Ee]%f[%A]','0')
              :gsub('%f[%a][Nn][Uu][Ll][Ll]%f[%A]','0'))
+end
+
+local calculated=memo(4096)
+-- Numeric value of an expanded expression, or nil when it is not plain arithmetic.
+local function quick(expr)
+    local known=calculated(expr)
+    if known then return known end
+    local numeric=numericExpression(trim(expr))
+    local n=tonumber(numeric)
+    if n then return calculated(expr,n) end
+    local ok,value=pcall(calculate,numeric)
+    if ok then return calculated(expr,value) end
+end
+-- A clause must satisfy the expression grammar itself: tonumber alone also
+-- accepts forms such as "+5" that are invalid inside a larger expression.
+local operands=memo(4096)
+local function operand(expr)
+    local known=operands(expr)
+    if known then return known end
+    local ok,value=pcall(calculate,numericExpression(expr))
+    if ok then return operands(expr,value) end
+end
+-- Split a condition at its top-level && operators so R:condition can stop at
+-- the first false clause instead of querying every TLO. && binds loosest
+-- when there is no top-level ||, so each clause is a complete operand.
+local clauses=memo(8192)
+local function split(line)
+    local known=clauses(line)
+    if known~=nil then return known end
+    local out,depth,brace,start,i,n={},0,0,1,1,#line
+    while i<=n do
+        local two=line:sub(i,i+1)
+        local c=two:sub(1,1)
+        if two=='${' then brace=brace+1;i=i+2
+        elseif brace>0 then
+            if c=='}' then brace=brace-1 end
+            i=i+1
+        elseif c=='(' then depth=depth+1;i=i+1
+        elseif c==')' then depth=depth-1;i=i+1
+        elseif depth==0 and two=='||' then return clauses(line,false)
+        elseif depth==0 and two=='&&' then
+            out[#out+1]=compile(line:sub(start,i-1));start=i+2;i=i+2
+        else i=i+1 end
+    end
+    if #out==0 or depth~=0 or brace~=0 then return clauses(line,false) end
+    out[#out+1]=compile(line:sub(start))
+    return clauses(line,out)
 end
 
 function R.new(shared, class, character)
@@ -108,8 +191,18 @@ end
 
 function R:logAction(key,message)
     local now=mq.gettime()
-    if not self.logThrottle[key] or now-self.logThrottle[key]>=2000 then
-        self.logThrottle[key]=now
+    local throttle=self.logThrottle
+    if not throttle[key] or now-throttle[key]>=2000 then
+        -- Keys embed spawn IDs and names; drop expired ones in long sessions.
+        self.logThrottleCount=(self.logThrottleCount or 0)+(throttle[key] and 0 or 1)
+        if self.logThrottleCount>512 then
+            local kept=0
+            for k,at in pairs(throttle) do
+                if now-at>=2000 then throttle[k]=nil else kept=kept+1 end
+            end
+            self.logThrottleCount=kept+1
+        end
+        throttle[key]=now
         self:log(message)
     end
 end
@@ -132,6 +225,16 @@ function R:store(tab,name,typ,value)
     else v=clean(value);if v=='' then v='NULL' end end
     tab[name:lower()]={typ=typ,value=v}
 end
+local function value(v)
+    if v.typ=='timer' then return math.max(0,math.ceil((v.value-mq.gettime())/100)) end
+    return v.value
+end
+local function show(entry)
+    local v=entry.value
+    if entry.typ=='timer' then return tostring(math.max(0,math.ceil((v-mq.gettime())/100))) end
+    if type(v)=='string' then return v end
+    return text(v)
+end
 function R:entry(s,name)
     name=name:lower()
     return s[name] or self.vars[name]
@@ -139,8 +242,7 @@ end
 function R:get(s,name)
     local v=self:entry(s,name)
     if not v then return nil end
-    if v.typ=='timer' then return math.max(0,math.ceil((v.value-mq.gettime())/100)) end
-    return v.value
+    return value(v)
 end
 function R:set(s,name,value)
     local key=name:lower()
@@ -166,11 +268,9 @@ function R:assign(s,line,calculate)
 end
 
 function R:calc(expr)
+    local value=quick(expr)
+    if value then return value end
     expr=numericExpression(trim(expr))
-    local n=tonumber(expr)
-    if n then return n end
-    local ok,value=pcall(calculate,expr)
-    if ok then return value end
     -- Keep uncommon MQ operators compatible; invalid expressions fail closed.
     local result=mq.parse('${Math.Calc['..expr..']}')
     if tonumber(result) then return tonumber(result) end
@@ -181,40 +281,60 @@ function R:calc(expr)
     end
     return number(result)
 end
-function R:resolve(s,expr)
-    local lower=expr:lower()
-    if lower=='macro.return' then return self.last end
-    local defined=expr:match('^[Dd]efined%[(.*)%]$')
-    if defined then return self:entry(s,defined) and 'TRUE' or 'FALSE' end
-    local direct=self:entry(s,expr)
-    if direct then return text(self:get(s,expr)) end
-    local name,member=expr:match('^([%w_]+)%.(.+)$')
-    if name and self:entry(s,name) then
-        local v=text(self:get(s,name))
-        local kind,arg=member:match('^(%w+)%[(.*)%]$')
-        kind=kind and kind:lower()
-        if member:lower()=='length' then return tostring(#v) end
-        if kind=='equal' then return text(v:lower()==arg:lower()) end
-        if kind=='notequal' then return text(v:lower()~=arg:lower()) end
-        if kind=='find' then return tostring(v:lower():find(arg:lower(),1,true) or 0) end
-        return mq.parse('${String['..v..'].'..member..'}')
+local function lookup(self,s,d)
+    local vars=self.vars
+    local direct=s[d.lower] or vars[d.lower]
+    if direct then return show(direct) end
+    if d.lower=='macro.return' then return self.last end
+    if d.defined then return (s[d.defined] or vars[d.defined]) and 'TRUE' or 'FALSE' end
+    local owner=d.name and (s[d.name] or vars[d.name])
+    if owner then
+        local v=show(owner)
+        local kind,arg=d.kind,d.arg
+        if d.memberLower=='length' then return tostring(#v) end
+        if kind=='equal' then return text(v:lower()==arg) end
+        if kind=='notequal' then return text(v:lower()~=arg) end
+        if kind=='find' then return tostring(v:lower():find(arg,1,true) or 0) end
+        return mq.parse('${String['..v..'].'..d.member..'}') or 'NULL'
     end
-    local disc=expr:match('^Me%.CombatAbilityReady%[(.*)%]$')
-    if disc and self.warriorReady then return text(self.warriorReady(disc)) end
-    local calc=expr:match('^[Mm]ath%.[Cc]alc%[(.*)%]$')
-    if calc then return text(self:calc(calc)) end
-    return mq.parse('${'..expr..'}')
+    if d.disc and self.warriorReady then return text(self.warriorReady(d.disc)) end
+    if d.calc then return text(self:calc(d.calc)) end
+    return mq.parse(d.tlo) or 'NULL'
 end
+function R:resolve(s,expr) return lookup(self,s,describe(expr)) end
 function R:render(s,parts)
+    local n=#parts
+    if n==1 then
+        local part=parts[1]
+        return part.text or lookup(self,s,part.d or describe(self:render(s,part.parts)))
+    end
+    if n==0 then return '' end
     local out={}
-    for i,part in ipairs(parts) do
-        out[i]=type(part)=='string' and part or text(self:resolve(s,self:render(s,part.parts)))
+    for i=1,n do
+        local part=parts[i]
+        out[i]=part.text or lookup(self,s,part.d or describe(self:render(s,part.parts)))
     end
     return table.concat(out)
 end
-function R:expand(s,line) return self:render(s,compile(line)) end
+function R:expand(s,line)
+    -- Literal lines (most native commands) need no template.
+    if not line:find('${',1,true) then return line end
+    return self:render(s,compile(line))
+end
 function R:number(s,line) return number(self:expand(s,line)) end
-function R:condition(s,line) return self:calc(self:expand(s,line))~=0 end
+function R:condition(s,line)
+    local list=split(line)
+    if list then
+        for i=1,#list do
+            local value=operand(self:render(s,list[i]))
+            -- Unusual operand: evaluate the whole line exactly as before.
+            if not value then break end
+            if value==0 then return false end
+            if i==#list then return true end
+        end
+    end
+    return self:calc(self:expand(s,line))~=0
+end
 function R:delay(s,t,expr)
     local ms=math.min(3600000,math.max(0,duration(self:expand(s,t))))
     if self.tankMonitor and self.activeCast and expr=='${Cast.Status.Equal[I]}' then
@@ -247,8 +367,8 @@ function R:call(name,...)
     end
     local startup=self.gui and not self.gui.ready and startupPhases[key]
     if startup then self.gui:setPhase(startup) end
-    local cast=name:lower()=='autocastmemorized'
-    local discipline=name:lower()=='discqueue' or name:lower()=='discnow'
+    local cast=key=='autocastmemorized'
+    local discipline=key=='discqueue' or key=='discnow'
     local target,hp
     if cast then
         target=self:expand({},'${Target.CleanName}')
