@@ -936,6 +936,34 @@ eq(mock.commands[beforeSongCount+3],'/cast 4','resume scheduled song')
 mock.values=savedSeloValues
 print('PASS Selo rank fallback, early buff loss, combat refresh and song safety')
 
+do
+    -- A resting bard holding a song still answers a puller's Selo request.
+    local saved=mock.values
+    mock.values={["Me.AltAbilityReady[Selo's Sonata]"]='TRUE',['Me.Casting.ID']='4242',
+        ['Me.Standing']='FALSE',['Me.Sitting']='TRUE'}
+    local resting=setup('brd')
+    local BardSelo=require('automacros.bard')
+    resting.seloNext=0;resting:set({},'castready','3s')
+    local before=#mock.commands
+    eq(BardSelo.selo(resting),false,'held song blocks an unrequested refresh')
+    eq(#mock.commands,before,'no command without a pull request')
+    local mq=require('mq');local send=mq.cmd
+    mq.cmd=function(line)
+        send(line)
+        if line=='/stand' then mock.values['Me.Standing']='TRUE';mock.values['Me.Sitting']='FALSE' end
+        if line=='/stopcast' then mock.values['Me.Casting.ID']='0' end
+    end
+    resting.pullSeloUntil=mock.time+10000
+    eq(BardSelo.selo(resting),true,'pull request refreshes Selo immediately')
+    mq.cmd=send
+    eq(mock.commands[#mock.commands-2],'/stand','resting bard stands')
+    eq(mock.commands[#mock.commands-1],'/stopcast','held song released')
+    eq(mock.commands[#mock.commands],'/squelch /alt act 3704','Selo activated')
+    eq(resting:get({},'castready'),0,'songs resume without waiting out the old timer')
+    mock.values=saved
+    print('PASS puller Selo request interrupts a resting or singing bard')
+end
+
 -- Monitor emergency tank HP while a non-tank cast is in progress.
 mock.values['Me.XTarget[1].ID']='99'
 mock.values['Spawn[id 123].PctHPs']='26'

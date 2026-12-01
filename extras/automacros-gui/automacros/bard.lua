@@ -35,15 +35,17 @@ end
 
 function M.selo(r)
     local now=mq.gettime()
-    if now<(r.seloNext or 0) or (r:get({},'castready') or 0)>0 then return false end
-    if read(TLO.Me.Invis())=='TRUE' or read(TLO.Me.State())=='FEIGN' or
-       (tonumber(TLO.Me.Casting.ID()) or 0)>0 then return false end
+    -- A puller waiting on Selo gets it now, not at the next song boundary.
+    local pullRefresh=now<(r.pullSeloUntil or 0)
+    if now<(r.seloNext or 0) then return false end
+    if read(TLO.Me.Invis())=='TRUE' or read(TLO.Me.State())=='FEIGN' then return false end
+    local singing=(r:get({},'castready') or 0)>0 or (tonumber(TLO.Me.Casting.ID()) or 0)>0
+    if singing and not pullRefresh then return false end
     local remaining,active=0,nil
     for effect in pairs(effects(r)) do
         local ms=tonumber(TLO.Me.BuffDuration('='..effect).Raw()) or 0
         if ms>remaining then remaining,active=ms,effect end
     end
-    local pullRefresh=now<(r.pullSeloUntil or 0)
     if remaining>3000 and not pullRefresh then
         -- Recheck periodically, rather than sleeping until the original
         -- expiration: a dispel, zone or canceled buff can remove it early.
@@ -57,6 +59,22 @@ function M.selo(r)
     if read(TLO.Me.AltAbilityReady('Selo\'s Sonata')())~='TRUE' and read(TLO.Me.AltAbilityReady(3704)())~='TRUE' then
         r.seloNext=now+1000
         return false
+    end
+    if pullRefresh then
+        -- A resting bard holds its last song and never reaches a song
+        -- boundary, so make the slot: stand and release the song.
+        if read(TLO.Me.Standing())~='TRUE' then
+            r:set({},'enablesit',0)
+            r:command({},'/stand')
+            mq.delay(1000,function() return TLO.Me.Standing()==true end)
+        end
+        if (tonumber(TLO.Me.Casting.ID()) or 0)>0 then
+            r:command({},'/stopcast')
+            mq.delay(500,function() return (tonumber(TLO.Me.Casting.ID()) or 0)==0 end)
+        end
+        if (tonumber(TLO.Me.Casting.ID()) or 0)>0 then r.seloNext=now+500;return false end
+        r:set({},'castready',0)
+        r:log('Selo pull request: releasing song for immediate refresh')
     end
     -- Bound failed attempts and allow the server time to populate the buff.
     r.pullSeloUntil=nil
