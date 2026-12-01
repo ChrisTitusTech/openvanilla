@@ -95,6 +95,10 @@ Rules for new code:
   not `NULL`. `Window.Child` yields the integer 0 for a missing child:
   wrap it in `tlo.window(...)` before chaining. `Me.Gem`, `Me.Book` and
   `Me.CombatAbility` return a spell for a number and a number for a name.
+- Keep `mq.delay` predicates to a one-line state check. MacroQuest runs
+  them every frame in a temporary Lua thread; do real work on the script
+  between short waits instead (see `R:waitCast`).
+- Class passes are skipped unless `MacroQuest.GameState` is `INGAME`.
 - An error inside a class main-loop pass is logged as `ERROR` in the
   character log and printed once every 30 seconds; the script keeps running.
 

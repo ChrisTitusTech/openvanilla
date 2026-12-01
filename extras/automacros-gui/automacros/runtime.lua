@@ -76,11 +76,22 @@ function R.new(shared, class, character)
     return self
 end
 
+-- The log stays open and is flushed per line. It is reopened once a minute
+-- so a rotated or deleted file is picked up again.
 function R:log(message)
-    local f=io.open(self.logPath,'a') or io.open(self.fallbackLog,'a')
+    local now=mq.gettime()
+    local f=self.logFile
+    if not f or now>=(self.logReopenAt or 0) then
+        if f then f:close() end
+        f=io.open(self.logPath,'a') or io.open(self.fallbackLog,'a')
+        self.logFile=f;self.logReopenAt=now+60000
+    end
     if not f then print('[AutoLua] Unable to open log: '..message); return end
     f:write(os.date('[%Y/%m/%d %H:%M:%S] '),message,'\n')
-    f:close()
+    f:flush()
+end
+function R:closeLog()
+    if self.logFile then self.logFile:close();self.logFile=nil end
 end
 
 function R:logAction(key,message)
@@ -190,6 +201,8 @@ function R:call(name,...)
     local key=name:lower()
     local f=assert(self.funcs[key],'Missing routine '..name)
     if key=='classmainloop' then
+        -- Character select, loading and zoning: game data is not usable.
+        if TLO.MacroQuest.GameState()~='INGAME' then return end
         if Travel.tick(self) then return end
         Camp.beforePulse(self)
     end
@@ -264,6 +277,7 @@ function R:stop(reload)
     Obs.dropAll(self)
     Bus.stop(self)
     self:log('Stopped')
+    self:closeLog()
     if reload then
         -- MQ's native timer survives this runtime. Schedule only after
         -- cleanup, which may yield across several frames in a slow client.

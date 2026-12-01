@@ -79,6 +79,7 @@ local function data(e)
     end
     if e:match('^String%[') then return e:match('^String%[(.-)%]') end
     if e=='Me.Class.ShortName' then return mock.class end
+    if e=='MacroQuest.GameState' then return 'INGAME' end
     if e=='Me.Class' then return mock.class end
     if e=='Me.CleanName' or e=='Me.Name' then return mock.character end
     if e=='Me.ID' then return '1' end
@@ -378,6 +379,19 @@ for _,cmd in ipairs(mock.commands) do
     assert(not cmd:match('^/varset') and not cmd:match('^/varcalc') and not cmd:match('^/declare') and not cmd:match('^/macro '),cmd)
 end
 print('PASS no macro control or global alias commands sent to MQ')
+
+do
+    local loading=setup('war')
+    local passes=0
+    loading.funcs.classmainloop=function() passes=passes+1 end
+    mock.values['MacroQuest.GameState']='CHARSELECT'
+    loading:call('classmainloop')
+    eq(passes,0,'no class pass outside the game world')
+    mock.values['MacroQuest.GameState']=nil
+    loading:call('classmainloop')
+    eq(passes,1,'class pass resumes in game')
+    print('PASS class pass skipped while not in game')
+end
 
 -- Actual dispatcher in read-only mode and protection against simultaneous macros.
 mock.values['Macro.Name']='auto_CLR.mac'
