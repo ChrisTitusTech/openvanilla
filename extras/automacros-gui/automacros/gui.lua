@@ -50,6 +50,8 @@ local classes = {
     },
 }
 local names = {war='Warrior', brd='Bard', clr='Cleric', mnk='Monk'}
+-- Read-only scope for the per-frame draw path; avoids a table per lookup.
+local none = {}
 
 function G.new(r, class)
     local self = setmetatable({r=r, class=class, open=true, ready=false, loaded=false,
@@ -176,7 +178,7 @@ end
 
 function G:drawField(imgui, field)
     local key,label,kind=field[1],field[2],field[3]
-    local value=self.r:get({},key)
+    local value=self.r:get(none,key)
     if value==nil then return end
     if kind=='toggle' then
         local nextValue,changed=imgui.Checkbox(label,value~=0)
@@ -280,7 +282,7 @@ function G:draw(imgui)
             imgui.Separator()
             imgui.Text('General')
             for _,field in ipairs(common) do self:drawField(imgui,field) end
-            local follow=self.r:get({},'FollowToonName') or 'NULL'
+            local follow=self.r:get(none,'FollowToonName') or 'NULL'
             if follow=='NULLNULLNULLNULLNULL' or follow=='NULL' then follow='None' end
             if self.r.travel then
                 follow=self.r.travel.leader:lower()==self.r.character:lower() and 'Leading group' or self.r.travel.leader
@@ -291,8 +293,8 @@ function G:draw(imgui)
                 local t=self.r.travel
                 imgui.TextWrapped((t.phase=='pending' and 'Travel waiting for combat to clear | ' or 'Travel mode | ')..'Leader: '..t.leader)
             end
-            imgui.Text(string.format('Camp Y %.1f X %.1f Z %.1f', self.r:get({},'AutoCampY') or 0,
-                self.r:get({},'AutoCampX') or 0, self.r:get({},'AutoCampZ') or 0)..(self.r:get({},'ReturnToCamp')==1 and '' or ' (return paused)'))
+            imgui.Text(string.format('Camp Y %.1f X %.1f Z %.1f', self.r:get(none,'AutoCampY') or 0,
+                self.r:get(none,'AutoCampX') or 0, self.r:get(none,'AutoCampZ') or 0)..(self.r:get(none,'ReturnToCamp')==1 and '' or ' (return paused)'))
             if self.r.pendingCamp then imgui.TextWrapped('Camp change accepted; return movement waits until safe.') end
             if imgui.Button('Set Group Camp Here') then self:queue('groupCampHere') end
             imgui.SameLine()
@@ -317,7 +319,7 @@ function G:draw(imgui)
                     imgui.TextWrapped('Bring your own spells applies to spell setup on restart.')
                 end
                 if self.class=='clr' then
-                    imgui.Text('Quiet Miracle target ID: '..tostring(self.r:get({},'qmtarget') or 0))
+                    imgui.Text('Quiet Miracle target ID: '..tostring(self.r:get(none,'qmtarget') or 0))
                     if imgui.Button('Set Quiet Miracle target') then self:queue('quietTarget') end
                     imgui.SameLine()
                     if imgui.Button('Clear') then self:queue('clearQuietTarget') end

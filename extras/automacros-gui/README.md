@@ -67,6 +67,26 @@ the current source tree. Tests use mocked MQ data and do not operate on the
 game or real INIs. Running scripts still need a graceful reload to read
 changes; no game rebuild or relog is required.
 
+## Runtime performance
+
+MacroQuest forces a Lua script to yield to the next frame after `turboNum`
+VM instructions (default 500), so a main-loop pass that needs more
+instructions reacts later. The shared runtime therefore keeps the legacy
+condition strings but minimises the Lua work spent on them:
+
+- Templates and their `${...}` expressions are classified once; later
+  evaluations are table lookups plus one `mq.parse` per game value.
+- A condition made of top-level `&&` clauses stops at the first false clause
+  and does not query the remaining TLOs. Lines with a top-level `||`, or
+  with a clause that is not plain arithmetic, are evaluated whole as before.
+- Arithmetic results are memoised by expanded text. All caches are bounded
+  and hold only pure parse results, never game values.
+
+Order cheap, usually-false checks first in new `&&` conditions. Native
+modules should keep reading game data only when a decision needs it, and
+throttle spawn scans. `/lua conf turboNum 1000` raises MacroQuest's
+per-frame budget for all scripts if a class still reacts slowly.
+
 ## Bard Selo refresh
 
 The additional `selo-refresh.patch` applies to the AutoLua 1.5 Bard
