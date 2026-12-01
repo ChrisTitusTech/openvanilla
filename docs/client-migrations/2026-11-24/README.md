@@ -1,5 +1,9 @@
 # November 24, 2026 client migration investigation
 
+For the reusable procedure, read the [migration README](../README.md) and
+[Patch HowTo](../PATCH-HOWTO.md). This dated record applies only to its
+identified binaries.
+
 Status: the normal installation includes the native review-feedback fixes.
 All four reported issues were present in the earlier port: character-select
 packing, the STML binding, the expansion level, and the Options binding stub.
@@ -29,7 +33,8 @@ copied into Live without validation.
 ## Address evidence
 
 `offset-candidates.json` records candidates for all 654 address declarations
-(653 distinct baseline addresses) in `offsets/eqgame.h`. The original report labels each entry
+(653 distinct baseline addresses) in `offsets/eqgame.h`. The original report
+labels each entry
 explicitly unverified. The later address-acceptance record below supersedes
 those investigation labels.
 
@@ -69,7 +74,8 @@ Confirmed allocation operands show these incompatible sizes:
 
 Matched function bodies also show shuffled fields. For example, accesses to
 PlayerZoneClient::StandState move from `0x248` to `0x2A9`, MasterID from `0x298`
-to `0x5E8`, and Mercenary from `0x578` to `0x5C4`. CharacterZoneClient's location
+to `0x5E8`, and Mercenary from `0x578` to `0x5C4`. CharacterZoneClient's
+location
 within PcClient also changes. Updating only global and function addresses
 would leave incompatible member reads and calls.
 
@@ -105,13 +111,16 @@ checked. This is a bounded search result, not proof that no archive exists.
 - [SteamDB depot 205711](https://steamdb.info/depot/205711/manifests/) lists its
   latest public content update as April 8, 2026, which does not match either
   November binary baseline.
-- [EverQuestBot Live executable archive](https://everquestbot.com/home/index.php/eqgame-files?sub_folder=EverQuest%20Live%20Archived%20Old%20EQGames)
+- [EverQuestBot Live executable
+archive](https://everquestbot.com/home/index.php/eqgame-files?sub_folder=EverQuest%20Live%20Archived%20Old%20EQGames)
   lists older eqgame executables, not the required November DLL pair.
 - [dbsanfte/eq-archives](https://github.com/dbsanfte/eq-archives) is primarily a
   historical website/data archive; its examined listing did not supply the
   required binaries.
-- [RedGuides eqlib Live definitions](https://github.com/RedGuides/eqlib/blob/65d7230/include/eqlib/offsets/eqgame.h)
-  and [MacroQuest eqlib Live definitions](https://github.com/macroquest/eqlib/blob/b5598ba/include/eqlib/offsets/eqgame.h)
+- [RedGuides eqlib Live
+definitions](https://github.com/RedGuides/eqlib/blob/65d7230/include/eqlib/offsets/eqgame.h)
+  and [MacroQuest eqlib Live
+definitions](https://github.com/macroquest/eqlib/blob/b5598ba/include/eqlib/offsets/eqgame.h)
   do not target this executable.
 
 No third-party executable was downloaded or installed. The local patcher log
@@ -329,7 +338,8 @@ blocking failure path; no Linux ptrace or process-memory access was used.
 
 `0014-nov24-runtime-patch-sites.patch` maps all 26 sites within the matched
 `0x140280820` to `0x140286AD0` function pair. Each source and target site
-passes the existing compare/conditional-branch byte precondition. All 26 distinct
+passes the existing compare/conditional-branch byte precondition. All 26
+distinct
 condition-byte identities map consistently. The runtime precondition and
 failure behavior remain enabled. The source scan found no other absolute
 client code/data addresses outside the offset headers, apart from these
@@ -376,8 +386,10 @@ the filename-case scan reports zero problems.
 The final check used the actual production binaries from
 `build/linux-x64/bin/release`, copied into an isolated settings directory.
 SHA-256 fingerprints of the 37 production loader/DLL artifacts staged for
-that check are in `runtime-acceptance.json`. At that acceptance point, the normal `mq-launch` path used the rebuilt
-installation. See the later skeptic audit for current deployment status. The temporary game client camped to desktop
+that check are in `runtime-acceptance.json`. At that acceptance point, the
+normal `mq-launch` path used the rebuilt
+installation. See the later skeptic audit for current deployment status. The
+temporary game client camped to desktop
 cleanly; the normal production loader was restarted afterward. User settings
 were preserved, and test Lua startup files remain only in the ignored
 isolated build.
@@ -443,19 +455,22 @@ slots instead of stopping at the hardcoded slot 42. The previous observed
 six buffs were within that old range; it was a coverage limitation, not a
 missed buff in the recorded acceptance.
 
-`skeptic-vtable-evidence.json` records the vtable audit. Seven declared game vtable prefixes show no
+`skeptic-vtable-evidence.json` records the vtable audit. Seven declared game
+vtable prefixes show no
 conflicting mapped function identity. Equal instruction shapes are supporting
 evidence, not complete method ABI proofs. A separate RTTI scan found the same
 209 library-oriented tables and pointer-run counts in both binaries; it does
 not cover all game classes. All four input binary fingerprints are unchanged.
 
 The skeptic rechecked the revised fixes and found no remaining code blocker.
-The compiler verification now has 747 assertions. The full isolated build, 38 checks, 747 ABI assertions and filename-case
+The compiler verification now has 747 assertions. The full isolated build, 38
+checks, 747 ABI assertions and filename-case
 scan pass. `skeptic-audit.json` records that validation. The normal-install
 build was intentionally interrupted, so it is not claimed as a completed
 validation or deployment. All 43 frozen installed binaries remained unchanged
 during the final isolated build, and all four game processes remained running.
-Live login/reconnect testing and promotion remain deferred while the user plays. No claim is made that the
+Live login/reconnect testing and promotion remain deferred while the user plays.
+No claim is made that the
 matching-server branch has been exercised at runtime.
 
 ## Final installation after the play session

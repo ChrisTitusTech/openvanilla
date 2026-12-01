@@ -8,6 +8,10 @@ For a complete new-machine installation, start with the
 [main README](../../README.md). This document covers the build implementation
 and maintenance details.
 
+For client compatibility updates, read the [migration README](../../docs/client-migrations/README.md)
+and [Patch HowTo](../../docs/client-migrations/PATCH-HOWTO.md). They cover native
+address/layout validation, patch replay, safe builds and runtime acceptance.
+
 ## Filename case
 
 Windows ignores letter case in file names. The Linux build (`clang-cl` and
@@ -54,8 +58,10 @@ and pointing at the real file. For example,
 The Linux toolchain must add `tools/linux/case-shims` to the include path
 (`/I`). The compiler resolves quoted includes inside a shimmed header from
 the shim's directory, so a shim works only when the target header includes
-by full path (such as `"eqlib/game/Actors.h"`), as eqlib does. The checker fails if a shim is broken, or if it is no longer used
-because upstream fixed the name. In that case, delete the shim.
+by full path (such as `"eqlib/game/Actors.h"`), as eqlib does. The checker
+fails if a shim is broken,
+or if it is no longer used because upstream fixed the name. In that case,
+delete the shim.
 
 ## Checking
 
@@ -162,6 +168,7 @@ tools/linux/build.sh            # output: build/linux-x64/bin/release
    launcher also ensures these links exist, so edits are always made to
    the same Git-tracked files. To recreate missing links independently,
    run `tools/linux/link-autolua.sh` from the repository root.
+
 ### Clang compatibility fixes
 
 Clang rejects some code that MSVC accepts. The fixes stay valid for MSVC and
@@ -275,9 +282,10 @@ shared wineserver opens files outside the client's namespace.
 Before each launch the script writes the client's size to its `eqclient.ini`:
 `WindowedWidth`/`WindowedHeight`, zero window offsets and windowed mode.
 EverQuest reads this file at startup, so each client opens at exactly the
-size of its tile. Other settings in the file are left alone. `GS_RES` sets the size, either one value for every client
-or one per `TAGS` entry. The default `auto` uses the monitor that shows the
-tag, minus any panel docked to its edges. dwm-titus gives each monitor its
+size of its tile. Other settings in the file are left alone. `GS_RES` sets
+the size, either one value for every client or one per `TAGS` entry. The
+default `auto` uses the monitor that shows the tag, minus any panel docked to
+its edges. dwm-titus gives each monitor its
 own tags, so on a 2560x1440 + 1920x1080 setup with a 30px bar, tag 3 gets
 2560x1410 and tags 4 to 6 get 1920x1050.
 

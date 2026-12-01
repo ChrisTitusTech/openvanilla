@@ -16,6 +16,7 @@ a Windows game; this is not a native Linux port of the game or MacroQuest.
 - [Set up Steam and GE-Proton](#3-install-everquest-and-ge-proton)
 - [Launch and multibox](#4-run-macroquest-and-everquest)
 - [Updates and backups](#5-keep-the-build-and-settings-up-to-date)
+- [Client patching guide](docs/client-migrations/README.md)
 - [Troubleshooting](#troubleshooting)
 
 ## Supported setup
@@ -594,10 +595,14 @@ python3 tools/linux/playerstate_web.py --host 0.0.0.0 --port 8787 --file /path/t
 On a host using firewalld, permit the dashboard only from the intended LAN.
 For example, for a `10.0.0.0/24` LAN on the active `public` zone:
 
+<!-- markdownlint-disable MD013 -->
+
 ```bash
 sudo firewall-cmd --zone=public --add-rich-rule='rule family="ipv4" source address="10.0.0.0/24" port port="8787" protocol="tcp" accept'
 sudo firewall-cmd --permanent --zone=public --add-rich-rule='rule family="ipv4" source address="10.0.0.0/24" port port="8787" protocol="tcp" accept'
 ```
+
+<!-- markdownlint-enable MD013 -->
 
 Check operation and logs with:
 
@@ -611,11 +616,15 @@ The service starts with your user session; clients and the Lua collector must
 still be running to provide fresh data. To stop it and remove the example LAN
 access rule:
 
+<!-- markdownlint-disable MD013 -->
+
 ```bash
 systemctl --user disable --now playerstate-web.service
 sudo firewall-cmd --zone=public --remove-rich-rule='rule family="ipv4" source address="10.0.0.0/24" port port="8787" protocol="tcp" accept'
 sudo firewall-cmd --permanent --zone=public --remove-rich-rule='rule family="ipv4" source address="10.0.0.0/24" port port="8787" protocol="tcp" accept'
 ```
+
+<!-- markdownlint-enable MD013 -->
 
 ## 5. Keep the build and settings up to date
 
@@ -646,8 +655,9 @@ Back up these directories before moving to a new checkout or machine:
 - `build/linux-x64/bin/release/config/` (MacroQuest and plugin settings, and
   private AutoLogin profiles).
 - `build/linux-x64/bin/release/macros/`, `lua/`, and user-created files in
-  `resources/` (including Nav meshes). AutoLua and its spellbook audit are source links; the build recreates
-  them, so do not replace them with copies from an old build. See [AutoLua](extras/automacros-gui/README.md).
+  `resources/` (including Nav meshes). AutoLua and its spellbook audit are
+  source links; the build recreates them, so do not replace them with copies
+  from an old build. See [AutoLua](extras/automacros-gui/README.md).
 - `~/.config/openvanilla/` (launcher settings).
 - `~/.local/share/openvanilla/eq-instances/tag<N>/eqclient.ini` (per-client
   video and game options; the other entries are generated links).
