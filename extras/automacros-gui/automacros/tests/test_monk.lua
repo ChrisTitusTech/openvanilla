@@ -1296,14 +1296,47 @@ return function(setup,mock,eq)
     assert(commandsSince(before,'/doability Mend'),'Mend when escape cooldowns are unavailable')
     eq(monk.monk.phase,'returning','retreat instead of remaining under lethal damage')
     -- HP can become zero and FD disappear before Hovering is reported.
+    local Health=require('automacros.health')
+    value('Me.PctHPs','NULL')
+    eq(Health.percent(),nil,'missing health is unavailable')
+    value('Me.PctHPs',101)
+    eq(Health.percent(),nil,'invalid health is unavailable')
+    value('Me.PctHPs',0);value('Me.CurrentHPs',100);value('Me.State','STAND')
+    eq(Health.percent(),1,'living fractional health remains eligible for survival')
+    value('Me.State','DEAD')
+    eq(Health.percent(),nil,'confirmed death overrides stale positive current HP')
+    value('Me.PctHPs',50)
+    eq(Health.percent(),nil,'confirmed death overrides stale positive percent')
+    value('Me.CurrentHPs','NULL')
     local savedCamp=monk.monk.camp
     value('Me.PctHPs',0);value('Me.State','STAND');value('Me.Hovering','FALSE')
     before=#mock.commands;tick(monk)
     eq(monk.monk.camp,savedCamp,'rounded zero HP does not erase camp')
     eq(monk:get({},'ReturnToCamp'),1,'rounded zero HP preserves return setting')
     assert(not commandsSince(before,'/squelch /attack on'),'zero HP sample blocks attack')
+    value('Me.CurrentHPs',100)
+    readySkill('Mend',true);monk.monk.abilityPending=nil;monk.monk.nextFeign=mock.time+10000
+    before=#mock.commands;tick(monk,2000)
+    assert(commandsSince(before,'/doability Mend'),'living fractional health requests emergency Mend')
     value('Me.PctHPs',28);tick(monk)
     eq(monk.monk.camp,savedCamp,'living recovery retains the return destination')
+    -- Replay recovery away from camp, then arrival at the original anchor.
+    monk.monk.feign=nil;monk.monk.phase='returning'
+    monk.monk.returnDeadline=mock.time+60000;monk.monk.nextNav=0
+    monk.monk.navOwned=false;value('Navigation.Active','FALSE')
+    value('Me.PctHPs',100);value('Me.XTarget',0)
+    value('Me.XTarget[5].ID',0);value('Me.XTarget[7].ID',0)
+    move(savedCamp.x+100,savedCamp.y,savedCamp.z)
+    before=#mock.commands;tick(monk)
+    local requestedReturn=false
+    for i=before+1,#mock.commands do
+        if mock.commands[i]:match('^/nav loc') then requestedReturn=true end
+    end
+    assert(requestedReturn,'health recovery restarts navigation to camp')
+    move(savedCamp.x,savedCamp.y,savedCamp.z);tick(monk)
+    eq(monk.monk.phase,'idle','arrival completes camp return')
+    eq(monk.monk.camp,savedCamp,'arrival preserves original anchor')
+
     monk.monk.feign={mode='pull',stage='down',name='Feign Death',lastHP=55,abortAdds=true}
     value('Me.PctHPs',0);value('Me.State','DEAD');value('Me.Hovering','FALSE');value('Me.Standing','FALSE')
     before=#mock.commands;tick(monk)

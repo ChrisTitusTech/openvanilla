@@ -1,5 +1,6 @@
 -- AutoLua monk: one pull at a time, navigate back to an explicitly set camp.
 local mq = require('mq')
+local Health = require('automacros.health')
 local Buffs = require('automacros.buffs')
 local shared = require('automacros.shared')
 local Obs = require('automacros.observer')
@@ -100,10 +101,7 @@ local function trap(id)
     return tostring(read(spawn(id)..'.CleanName') or ''):lower():find('%f[%a]trap%f[%A]')~=nil
 end
 local function feigning() return yes('Me.Feigning') or read('Me.State')=='FEIGN' end
-local function dead()
-    local state=read('Me.State')
-    return yes('Me.Hovering') or state=='DEAD' or state=='HOVER'
-end
+local function dead() return Health.dead() end
 local function stunned() return yes('Me.Stunned') or read('Me.State')=='STUN' end
 local function followName(r)
     local name=cfg(r,'FollowToonName') or ''
@@ -331,7 +329,7 @@ local function tankHoldingCamp(r,s,hostile,assist,tank)
     return false
 end
 local function groupReady(r)
-    if num('Me.PctHPs')<cfg(r,'PullMinHP') then return false,'Waiting for monk health' end
+    if (Health.percent() or 0)<cfg(r,'PullMinHP') then return false,'Waiting for monk health' end
     local endu=num('Me.PctEndurance')
     if endu<cfg(r,'PullMinEndurance') then
         return false,string.format('Waiting for endurance (%d%% / %d%% required)',endu,cfg(r,'PullMinEndurance'))
@@ -836,7 +834,7 @@ local function selfProtection(r,s,mode)
     if cfg(r,'MonkUseAbilities')~=1 or not s.abilities or s.abilityPending or
        num('Me.Casting.ID')>0 or not yes('Me.Standing') or feigning() or yes('Me.Stunned') then return false end
     local kit=s.abilities
-    local hp=num('Me.PctHPs')
+    local hp=(Health.percent() or 0)
     local moving=mode=='pull'
     local function use(a,options)
         options=options or {};options.instant=moving
@@ -898,7 +896,7 @@ local function requestFeign(r,s,mode,reason)
     s.feign={mode=mode,stage='requested',name=a.name,deadline=t+math.max(750,(a.cast or 0)+500,3*num('EverQuest.Ping')),wasInvis=wasInvis}
     s.feign.clearInvis=a.name=='Imitate Death' and not wasInvis
     status(r,s,'Emergency feign: '..a.name..' ('..reason..')')
-    r:log('Monk FD request: '..a.name..' mode='..mode..' hp='..num('Me.PctHPs')..' reason='..reason)
+    r:log('Monk FD request: '..a.name..' mode='..mode..' hp='..(Health.percent() or 0)..' reason='..reason)
     return true
 end
 -- Quarantine every observed member of an accidental pack, not just its
@@ -915,7 +913,10 @@ local function quarantinePack(s,hostile)
     if s.pullId then s.rejected[s.pullId]=untilTime end
 end
 local function finishFeign(r,s,p)
-    s.feign=nil;s.nextFeign=now()+1500;s.nextPull=now()+1500;s.pausedAt=nil
+    s.feign = nil
+    s.nextFeign = now() + 1500
+    s.nextPull = now() + 1500
+    s.pausedAt = nil
     if p.mode=='pull' then
         if p.abortAdds then s.abortPullUntil=math.max(s.abortPullUntil or 0,now()+30000) end
         if s.pullId then s.rejected[s.pullId]=now()+30000 end
@@ -933,7 +934,7 @@ local function handleFeign(r,s,hostile,hate,assist)
     -- The death animation may clear Me.Feigning before Me.Hovering is set.
     -- Never interpret that transition as successful recovery.
     if dead() then invalidateCamp(r,s,'Died during feign; waiting for resurrection');return true end
-    local hp=num('Me.PctHPs')
+    local hp=(Health.percent() or 0)
     local underHate=hate.top or hate.max>=80
     if p.abortAdds and #hostile>0 then quarantinePack(s,hostile) end
     local function failedEscape(reason)
@@ -1005,6 +1006,7 @@ local function handleFeign(r,s,hostile,hate,assist)
         if requestFeign(r,s,p.mode,'previous feign failed under damage') then
             if s.feign then
                 s.feign.abortAdds=p.abortAdds
+                -- A fallback skill must still clean up the first AA's invisibility.
                 s.feign.clearInvis=s.feign.clearInvis or p.clearInvis or
                     (p.name=='Imitate Death' and not p.wasInvis)
             end
@@ -1041,7 +1043,7 @@ local function abilityTick(r,s,mode,hostile)
        not yes('Me.Standing') or yes('Me.Invis') or feigning() or stunned() then return false end
     if selfProtection(r,s,mode) then return true end
     local kit=s.abilities
-    local hp,endu=num('Me.PctHPs'),num('Me.PctEndurance')
+    local hp,endu=(Health.percent() or 0),num('Me.PctEndurance')
     local function d(key,options) return useAbility(r,s,kit.disc[key],options) end
     local function aa(name,options) return useAbility(r,s,kit.aa[name],options) end
     local function skill(name) return useAbility(r,s,kit.skill[name]) end
@@ -1336,11 +1338,11 @@ function M.classmainloop(r)
         invalidateCamp(r,s,'Died; waiting for resurrection')
         return
     end
-    -- PctHPs is integer arithmetic in MQ: a living character below 1%
-    -- reports zero. Stop actions until the next sample without deleting camp.
-    if num('Me.PctHPs')<=0 then
-        stopNav(r,s);stopCombat(r,s)
-        status(r,s,'Waiting for positive health or confirmed death')
+    -- Unknown health must not erase camp or trigger abilities as if it were zero.
+    if not Health.percent() then
+        stopNav(r,s)
+        stopCombat(r,s)
+        status(r,s,'Waiting for valid health or confirmed death')
         return
     end
     suspendMelee(r,s)
@@ -1431,7 +1433,7 @@ function M.classmainloop(r)
         end
     end
     local pullPhase=s.phase=='outbound' or s.phase=='awaitAggro' or s.phase=='returning' or s.phase=='reacquire'
-    local hp=num('Me.PctHPs')
+    local hp=(Health.percent() or 0)
     local stuckReturn=false
     if s.phase=='returning' then
         local pos=position('Me')
@@ -1692,7 +1694,7 @@ function M.classmainloop(r)
     -- needs attention. Sitting permits fast out-of-combat regeneration.
     if not busyMovement and num('Me.Casting.ID')==0 and not s.abilityPending then
         local endu=num('Me.PctEndurance')
-        local health=num('Me.PctHPs')
+        local health=(Health.percent() or 0)
         local endGoal,hpGoal=cfg(r,'PullMinEndurance'),cfg(r,'PullMinHP')
         if endu<endGoal or (health>0 and health<hpGoal) then
             local message=endu<endGoal and string.format('Recovering endurance (%d%% / %d%%)',endu,endGoal)
