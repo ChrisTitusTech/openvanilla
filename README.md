@@ -278,6 +278,16 @@ for each character; they need the shared Wine session.
 
 ## 4. Run MacroQuest and EverQuest
 
+To open the EverQuest patcher (`LaunchPad.exe`), run:
+
+```bash
+./tools/linux/mq-patch
+```
+
+This uses the same default Proton version and prefix as the game launcher.
+For a nonstandard Steam library, set `STEAM_ROOT`, `PROTON`, `EQ_DIR`,
+`STEAM_COMPAT_DATA_PATH`, or `STEAM_COMPAT_CLIENT_INSTALL_PATH` as needed.
+
 Run these commands from a terminal in your X11 graphical session, not an SSH
 shell or a managed process scope that kills child applications on exit.
 

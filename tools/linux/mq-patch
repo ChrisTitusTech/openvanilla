@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Run the EverQuest patcher using the same Proton version and prefix as mq-launch.sh.
+# Usage: tools/linux/mq-patch
+# Override STEAM_ROOT, PROTON, EQ_DIR, STEAM_COMPAT_DATA_PATH, or
+# STEAM_COMPAT_CLIENT_INSTALL_PATH for a nonstandard Steam installation.
+set -euo pipefail
+
+steam="${STEAM_ROOT:-$HOME/.steam/steam}"
+proton="${PROTON:-$steam/compatibilitytools.d/GE-Proton10-34/proton}"
+eq_dir="${EQ_DIR:-$steam/steamapps/common/Everquest F2P}"
+
+export STEAM_COMPAT_DATA_PATH="${STEAM_COMPAT_DATA_PATH:-$steam/steamapps/compatdata/205710}"
+export STEAM_COMPAT_CLIENT_INSTALL_PATH="${STEAM_COMPAT_CLIENT_INSTALL_PATH:-$steam}"
+export SteamAppId=205710 SteamGameId=205710
+
+die() {
+    printf 'mq-patch: %s\n' "$*" >&2
+    exit 1
+}
+
+[[ -x "$proton" ]] || die "proton not found: $proton"
+[[ -f "$eq_dir/LaunchPad.exe" ]] || die "LaunchPad.exe not found in: $eq_dir"
+
+cd "$eq_dir"
+exec "$proton" run LaunchPad.exe
