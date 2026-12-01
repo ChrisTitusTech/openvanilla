@@ -1,0 +1,21 @@
+--- a/include/eqlib/offsets/eqmain.h
++++ b/include/eqlib/offsets/eqmain.h
+@@ -26,12 +26,12 @@
+ #define EQMain__LoginServerAPI__JoinServer_x                       0x180018060
+ #define EQMain__WndProc_x                                          0x18000C220
+ 
+-#define EQMain__pinstCEQSuiteTextureLoader_x                       0x180175DE0
+-#define EQMain__pinstCLoginViewManager_x                           0x18017D4F8
+-#define EQMain__pinstCXWndManager_x                                0x1803804C8
+-#define EQMain__pinstCSidlManager_x                                0x1803804D0
+-#define EQMain__pinstLoginController_x                             0x18017D500
+-#define EQMain__pinstLoginServerAPI_x                              0x18017D4E0
++#define EQMain__pinstCEQSuiteTextureLoader_x                       0x180174DE0
++#define EQMain__pinstCLoginViewManager_x                           0x18017C4F8
++#define EQMain__pinstCXWndManager_x                                0x18037F4C8
++#define EQMain__pinstCSidlManager_x                                0x18037F4D0
++#define EQMain__pinstLoginController_x                             0x18017C500
++#define EQMain__pinstLoginServerAPI_x                              0x18017C4E0
+ 
+ #if __has_include("../../../../private/eqmain-private.h")
+ #include "../../../../private/eqmain-private.h"

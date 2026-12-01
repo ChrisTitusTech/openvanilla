@@ -334,3 +334,25 @@ sites and the unchanged preferred image-base constants.
 See `runtime-patch-evidence.json`. The isolated build and startup check are
 being repeated after this correction. The earlier successful injection is
 not evidence of successful core initialization or AutoLogin.
+
+## Login globals and server-call ABI
+
+The next runtime check passed executable initialization and reached
+InitializeWindowList, exposing six stale eqmain data addresses.
+`0015-nov24-login-global-addresses.patch` moves these globals down by
+`0x1000`. Direct native references identify each manager/controller/API
+object and the in-place texture loader; the derived LoginClient pointer
+remains eight bytes before LoginViewManager. The two EQGraphics data
+addresses were independently checked and remain unchanged.
+
+`0016-nov24-login-server-call-abi.patch` supplies the fifth Boolean argument
+read by LoginServerAPI::JoinServer. Native callers explicitly initialize
+that stack argument; the binding previously omitted it. Its meaning is
+unknown, so it is named unknownFlag and defaults to false. Existing calls
+remain source compatible. The used LoginClient prefix was checked against
+its native constructor and has not moved.
+
+See `companion-global-evidence.json`. The complete isolated build, nine
+build/patch checks, and all 735 ABI assertions pass after both corrections.
+Runtime acceptance continues; neither injection nor a successful build
+alone proves login or in-game compatibility.
