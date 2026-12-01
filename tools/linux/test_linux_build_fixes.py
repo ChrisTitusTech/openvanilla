@@ -95,23 +95,15 @@ class UpstreamFileGuards(unittest.TestCase):
 
 @unittest.skipUnless((EQLIB / ".git").exists(), "src/eqlib submodule not checked out")
 class EqlibPatches(unittest.TestCase):
-    def git_apply(self, *args):
-        return subprocess.run(["git", "-C", str(EQLIB), "apply", "--check", *args],
-                              capture_output=True, text=True)
-
     def test_patches_exist(self):
         self.assertTrue(EQLIB_PATCHES)
 
     def test_patches_apply_or_are_applied(self):
-        for patch in EQLIB_PATCHES:
-            with self.subTest(patch=patch.name):
-                forward = self.git_apply(str(patch))
-                if forward.returncode == 0:
-                    continue
-                reverse = self.git_apply("--reverse", str(patch))
-                self.assertEqual(reverse.returncode, 0,
-                                 f"{patch.name} neither applies nor is applied; refresh it against "
-                                 f"the current eqlib:\n{forward.stderr}")
+        result = subprocess.run(
+            ["python3", str(REPO / "tools/linux/apply-patches.py"), "--check",
+             str(EQLIB), *map(str, EQLIB_PATCHES)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
 
 
 class ExternalPluginPatches(unittest.TestCase):

@@ -13,20 +13,14 @@ export XWIN_ROOT="${XWIN_ROOT:-$HOME/.local/share/xwin}"
 export VCPKG_ROOT="$repo/contrib/vcpkg"
 export PATH="$linux/bin:$PATH"
 
-for tool in iconv clang-cl lld-link llvm-rc llvm-lib llvm-mt nasm ninja cmake pwsh; do
+for tool in python3 iconv clang-cl lld-link llvm-rc llvm-lib llvm-mt nasm ninja cmake pwsh; do
     command -v "$tool" >/dev/null || { echo "missing required tool: $tool" >&2; exit 1; }
 done
 [[ -d "$XWIN_ROOT/winsdk" ]] || { echo "xwin splat not found (see tools/linux/README.md): $XWIN_ROOT" >&2; exit 1; }
 [[ -x "$VCPKG_ROOT/vcpkg" ]] || "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
 
 # The fork can't commit to the eqlib submodule; carry its clang fixes as patches (idempotent).
-for patch in "$linux"/patches/eqlib/*.patch; do
-    if git -C "$repo/src/eqlib" apply --reverse --check "$patch" 2>/dev/null; then
-        continue
-    fi
-    echo "applying $(basename "$patch") to src/eqlib"
-    git -C "$repo/src/eqlib" apply "$patch"
-done
+python3 "$linux/apply-patches.py" "$repo/src/eqlib" "$linux"/patches/eqlib/*.patch
 
 # External plugin sources are pinned submodules. Keep Linux compatibility
 # changes in this repository, just as for eqlib.
