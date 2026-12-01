@@ -130,6 +130,9 @@ std::unique_ptr<crashpad::CrashReportDatabase> s_database;
 // Use this function to start crashpad with a new crashpad process.
 bool InitializeCrashpad()
 {
+	if (!gEnableCrashpad)
+		return false;
+
 	// Don't replace another crashpad instance if it exists.
 	if (gCrashpadClient != nullptr)
 		return true;
