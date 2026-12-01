@@ -217,3 +217,20 @@ text in UTF-8 and fix the SDL OpenGL header spelling. CMake creates a
 build-local alias for the SDK's `GL/gl.h` include. No shared SDK file changed.
 All 38 Linux tests and the filename-case check pass. Full logs are retained
 in the ignored migration build directory. Runtime validation is pending.
+
+## Window base correction
+
+`0009-nov24-window-layout.patch` reconstructs the 105 shuffled window members
+in the game and login DLL. Of these, 98 have paired control-flow access
+evidence, six are corroborated by constructor and window-manager operations,
+and the last four-byte slot follows the complete-layout constraint. That
+last slot (`BackgroundDrawType`, `+0x148`) has no recovered direct native
+access and remains an inference, recorded explicitly in the evidence.
+
+The game window remains `0x268` bytes; its two fixed flags move to `+0x260`
+and `+0x261`. The login window shrinks to `0x260` bytes: its native deleting
+destructor passes that size at `0x1800778E9`. Login edit, list, and STML fields
+follow the smaller base. The actual login base vtable is `0x180136D88`; a
+`0x268` deleting destructor on another derived vtable is not base-size proof.
+The combined compile passes 456 ABI assertions. See
+`window-layout-evidence.json`. A rebuild after this window patch is pending.

@@ -1,0 +1,2532 @@
+{
+  "members": [
+    {
+      "member": "StartAlpha",
+      "old_offset": "0x30",
+      "new_offset": "0x1f9",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405dcb70",
+          "old_instruction": "0x1405dcd05",
+          "new_instruction": "0x1405db39c",
+          "new_offset": "0x1f9"
+        },
+        {
+          "function": "0x1405dcda0",
+          "old_instruction": "0x1405dcdb0",
+          "new_instruction": "0x1405db44d",
+          "new_offset": "0x1f9"
+        }
+      ]
+    },
+    {
+      "member": "bKeepOnScreen",
+      "old_offset": "0x38",
+      "new_offset": "0x58",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405db4b0",
+          "old_instruction": "0x1405db4bf",
+          "new_instruction": "0x1405d9b7f",
+          "new_offset": "0x58"
+        }
+      ]
+    },
+    {
+      "member": "bIsParentOrContextMenuWindow",
+      "old_offset": "0x39",
+      "new_offset": "0x200",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405dc970",
+          "old_instruction": "0x1405dca79",
+          "new_instruction": "0x1405db109",
+          "new_offset": "0x200"
+        },
+        {
+          "function": "0x140601150",
+          "old_instruction": "0x140601165",
+          "new_instruction": "0x1405e0b85",
+          "new_offset": "0x200"
+        },
+        {
+          "function": "0x140601150",
+          "old_instruction": "0x14060116f",
+          "new_instruction": "0x1405e0b96",
+          "new_offset": "0x200"
+        }
+      ]
+    },
+    {
+      "member": "BlinkStartTimer",
+      "old_offset": "0x3c",
+      "new_offset": "0x1f0",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbcf0",
+          "new_instruction": "0x1405da380",
+          "new_offset": "0x1f0"
+        }
+      ]
+    },
+    {
+      "member": "IconTextureAnim",
+      "old_offset": "0x40",
+      "new_offset": "0x230",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d7920",
+          "old_instruction": "0x1405d7a5e",
+          "new_instruction": "0x1405d618e",
+          "new_offset": "0x230"
+        },
+        {
+          "function": "0x1405d7920",
+          "old_instruction": "0x1405d7b4c",
+          "new_instruction": "0x1405d627f",
+          "new_offset": "0x230"
+        },
+        {
+          "function": "0x1405d7920",
+          "old_instruction": "0x1405d7c39",
+          "new_instruction": "0x1405d636f",
+          "new_offset": "0x230"
+        }
+      ]
+    },
+    {
+      "member": "VScrollMax",
+      "old_offset": "0x48",
+      "new_offset": "0x1bc",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1403c92e0",
+          "old_instruction": "0x1403c933a",
+          "new_instruction": "0x1403cf7ba",
+          "new_offset": "0x1bc"
+        },
+        {
+          "function": "0x1403c92e0",
+          "old_instruction": "0x1403c961c",
+          "new_instruction": "0x1403cfa9f",
+          "new_offset": "0x1bc"
+        },
+        {
+          "function": "0x1403c9670",
+          "old_instruction": "0x1403c96bf",
+          "new_instruction": "0x1403cfb4f",
+          "new_offset": "0x1bc"
+        },
+        {
+          "function": "0x1405cfa80",
+          "old_instruction": "0x1405cfaa8",
+          "new_instruction": "0x1405e1fa5",
+          "new_offset": "0x1bc"
+        },
+        {
+          "function": "0x1405cfa80",
+          "old_instruction": "0x1405cfb4a",
+          "new_instruction": "0x1405e204a",
+          "new_offset": "0x1bc"
+        }
+      ]
+    },
+    {
+      "member": "bEscapable",
+      "old_offset": "0x4c",
+      "new_offset": "0x8a",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405eda00",
+          "old_instruction": "0x1405edb29",
+          "new_instruction": "0x1405f9a70",
+          "new_offset": "0x8a"
+        }
+      ]
+    },
+    {
+      "member": "Tooltip",
+      "old_offset": "0x50",
+      "new_offset": "0x168",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x140073d50",
+          "old_instruction": "0x140073d50",
+          "new_instruction": "0x14005bdd0",
+          "new_offset": "0x168"
+        },
+        {
+          "function": "0x140073d50",
+          "old_instruction": "0x140073d5c",
+          "new_instruction": "0x14005bddf",
+          "new_offset": "0x168"
+        }
+      ]
+    },
+    {
+      "member": "bClientRectChanged",
+      "old_offset": "0x58",
+      "new_offset": "0x1a5",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d8c10",
+          "old_instruction": "0x1405d8c1a",
+          "new_instruction": "0x1405d731a",
+          "new_offset": "0x1a5"
+        },
+        {
+          "function": "0x1405d8c10",
+          "old_instruction": "0x1405d8c5f",
+          "new_instruction": "0x1405d7362",
+          "new_offset": "0x1a5"
+        },
+        {
+          "function": "0x1405db9e0",
+          "old_instruction": "0x1405dba9e",
+          "new_instruction": "0x1405da13e",
+          "new_offset": "0x1a5"
+        },
+        {
+          "function": "0x1405dd2f0",
+          "old_instruction": "0x1405dd306",
+          "new_instruction": "0x1405db9a6",
+          "new_offset": "0x1a5"
+        },
+        {
+          "function": "0x1405dc730",
+          "old_instruction": "0x1405dc748",
+          "new_instruction": "0x1405dadd8",
+          "new_offset": "0x1a5"
+        }
+      ]
+    },
+    {
+      "member": "MinClientSize",
+      "old_offset": "0x5c",
+      "new_offset": "0x250",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d22b0",
+          "old_instruction": "0x1405d2463",
+          "new_instruction": "0x1405e492a",
+          "new_offset": "0x250"
+        },
+        {
+          "function": "0x1405dc300",
+          "old_instruction": "0x1405dc44f",
+          "new_instruction": "0x1405daadf",
+          "new_offset": "0x250"
+        },
+        {
+          "function": "0x140073d40",
+          "old_instruction": "0x140073d40",
+          "new_instruction": "0x14005bdc0",
+          "new_offset": "0x250"
+        }
+      ]
+    },
+    {
+      "member": "Transition",
+      "old_offset": "0x64",
+      "new_offset": "0x1c0",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405db1c0",
+          "old_instruction": "0x1405db1e8",
+          "new_instruction": "0x1405d98a8",
+          "new_offset": "0x1c0"
+        },
+        {
+          "function": "0x1405db1c0",
+          "old_instruction": "0x1405db22c",
+          "new_instruction": "0x1405d98ef",
+          "new_offset": "0x1c0"
+        },
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbd11",
+          "new_instruction": "0x1405da3a7",
+          "new_offset": "0x1c0"
+        },
+        {
+          "function": "0x1405dc0d0",
+          "old_instruction": "0x1405dc0d6",
+          "new_instruction": "0x1405da756",
+          "new_offset": "0x1c0"
+        },
+        {
+          "function": "0x1405dc0d0",
+          "old_instruction": "0x1405dc0eb",
+          "new_instruction": "0x1405da76e",
+          "new_offset": "0x1c0"
+        }
+      ]
+    },
+    {
+      "member": "managerArrayIndex",
+      "old_offset": "0x68",
+      "new_offset": "0x160",
+      "method": "native constructor and window-manager access",
+      "evidence": []
+    },
+    {
+      "member": "BlinkDuration",
+      "old_offset": "0x6c",
+      "new_offset": "0xe8",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbcf3",
+          "new_instruction": "0x1405da386",
+          "new_offset": "0xe8"
+        }
+      ]
+    },
+    {
+      "member": "Unlockable",
+      "old_offset": "0x70",
+      "new_offset": "0x120",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405eda00",
+          "old_instruction": "0x1405edb12",
+          "new_instruction": "0x1405f9a56",
+          "new_offset": "0x120"
+        }
+      ]
+    },
+    {
+      "member": "bMarkedForDelete",
+      "old_offset": "0x71",
+      "new_offset": "0x218",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d5f80",
+          "old_instruction": "0x1405d5f92",
+          "new_instruction": "0x1405d46d2",
+          "new_offset": "0x218"
+        }
+      ]
+    },
+    {
+      "member": "TopOffset",
+      "old_offset": "0x74",
+      "new_offset": "0xd8",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405db5e0",
+          "old_instruction": "0x1405db6e9",
+          "new_instruction": "0x1405d9d8d",
+          "new_offset": "0xd8"
+        }
+      ]
+    },
+    {
+      "member": "FocusProxy",
+      "old_offset": "0x78",
+      "new_offset": "0x118",
+      "method": "native constructor and window-manager access",
+      "evidence": []
+    },
+    {
+      "member": "FadeAlpha",
+      "old_offset": "0x80",
+      "new_offset": "0x59",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d6080",
+          "old_instruction": "0x1405d60fe",
+          "new_instruction": "0x1405d4848",
+          "new_offset": "0x59"
+        },
+        {
+          "function": "0x1405dcb70",
+          "old_instruction": "0x1405dccfe",
+          "new_instruction": "0x1405db398",
+          "new_offset": "0x59"
+        },
+        {
+          "function": "0x1405dcda0",
+          "old_instruction": "0x1405dcda6",
+          "new_instruction": "0x1405db446",
+          "new_offset": "0x59"
+        }
+      ]
+    },
+    {
+      "member": "dShow",
+      "old_offset": "0x81",
+      "new_offset": "0x24c",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x14042c770",
+          "old_instruction": "0x14042cd47",
+          "new_instruction": "0x140433103",
+          "new_offset": "0x24c"
+        },
+        {
+          "function": "0x14042c770",
+          "old_instruction": "0x14042d1c2",
+          "new_instruction": "0x140433581",
+          "new_offset": "0x24c"
+        },
+        {
+          "function": "0x1404a39a0",
+          "old_instruction": "0x1404a39aa",
+          "new_instruction": "0x1404a9dda",
+          "new_offset": "0x24c"
+        },
+        {
+          "function": "0x1404a6da0",
+          "old_instruction": "0x1404a6da4",
+          "new_instruction": "0x1404ad1e4",
+          "new_offset": "0x24c"
+        },
+        {
+          "function": "0x1405d3120",
+          "old_instruction": "0x1405d3141",
+          "new_instruction": "0x1405e5611",
+          "new_offset": "0x24c"
+        }
+      ]
+    },
+    {
+      "member": "IconRect",
+      "old_offset": "0x84",
+      "new_offset": "0x194",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d7920",
+          "old_instruction": "0x1405d7a7a",
+          "new_instruction": "0x1405d61ad",
+          "new_offset": "0x194"
+        }
+      ]
+    },
+    {
+      "member": "bNeedsSaving",
+      "old_offset": "0x94",
+      "new_offset": "0x208",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d0510",
+          "old_instruction": "0x1405d0553",
+          "new_instruction": "0x1405e2a63",
+          "new_offset": "0x208"
+        },
+        {
+          "function": "0x1405ff280",
+          "old_instruction": "0x1405ff61a",
+          "new_instruction": "0x1405df05a",
+          "new_offset": "0x208"
+        },
+        {
+          "function": "0x1405ff280",
+          "old_instruction": "0x1405ff8a8",
+          "new_instruction": "0x1405df2eb",
+          "new_offset": "0x208"
+        },
+        {
+          "function": "0x1405ff280",
+          "old_instruction": "0x1405ff91b",
+          "new_instruction": "0x1405df35e",
+          "new_offset": "0x208"
+        },
+        {
+          "function": "0x1405ff280",
+          "old_instruction": "0x1405ff98a",
+          "new_instruction": "0x1405df3cd",
+          "new_offset": "0x208"
+        }
+      ]
+    },
+    {
+      "member": "HScrollPos",
+      "old_offset": "0x98",
+      "new_offset": "0xe0",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d5890",
+          "old_instruction": "0x1405d58a5",
+          "new_instruction": "0x1405d3ff5",
+          "new_offset": "0xe0"
+        },
+        {
+          "function": "0x1405d5890",
+          "old_instruction": "0x1405d58c0",
+          "new_instruction": "0x1405d4010",
+          "new_offset": "0xe0"
+        },
+        {
+          "function": "0x1405d72f0",
+          "old_instruction": "0x1405d743e",
+          "new_instruction": "0x1405d5b71",
+          "new_offset": "0xe0"
+        },
+        {
+          "function": "0x1405db9e0",
+          "old_instruction": "0x1405dba13",
+          "new_instruction": "0x1405da0b3",
+          "new_offset": "0xe0"
+        },
+        {
+          "function": "0x1405db9e0",
+          "old_instruction": "0x1405dba2f",
+          "new_instruction": "0x1405da0cf",
+          "new_offset": "0xe0"
+        }
+      ]
+    },
+    {
+      "member": "XMLToolTip",
+      "old_offset": "0xa0",
+      "new_offset": "0x80",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405dc7a0",
+          "old_instruction": "0x1405dc7ab",
+          "new_instruction": "0x1405dae3b",
+          "new_offset": "0x80"
+        },
+        {
+          "function": "0x1405dc7a0",
+          "old_instruction": "0x1405dc7ba",
+          "new_instruction": "0x1405dae4a",
+          "new_offset": "0x80"
+        }
+      ]
+    },
+    {
+      "member": "bShowBorder",
+      "old_offset": "0xa8",
+      "new_offset": "0x1d8",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405eda00",
+          "old_instruction": "0x1405edb60",
+          "new_instruction": "0x1405f9aaa",
+          "new_offset": "0x1d8"
+        }
+      ]
+    },
+    {
+      "member": "TitlePiece2",
+      "old_offset": "0xb0",
+      "new_offset": "0x90",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x140370b60",
+          "old_instruction": "0x140371772",
+          "new_instruction": "0x140377c7f",
+          "new_offset": "0x90"
+        },
+        {
+          "function": "0x140374550",
+          "old_instruction": "0x14037484f",
+          "new_instruction": "0x14037ad4c",
+          "new_offset": "0x90"
+        },
+        {
+          "function": "0x1405d7920",
+          "old_instruction": "0x1405d7cb6",
+          "new_instruction": "0x1405d63e6",
+          "new_offset": "0x90"
+        },
+        {
+          "function": "0x1405d7920",
+          "old_instruction": "0x1405d7cdd",
+          "new_instruction": "0x1405d640d",
+          "new_offset": "0x90"
+        },
+        {
+          "function": "0x1405d7920",
+          "old_instruction": "0x1405d7d02",
+          "new_instruction": "0x1405d6432",
+          "new_offset": "0x90"
+        }
+      ]
+    },
+    {
+      "member": "LeftOffset",
+      "old_offset": "0xb8",
+      "new_offset": "0xd0",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405db5e0",
+          "old_instruction": "0x1405db78e",
+          "new_instruction": "0x1405d9e2c",
+          "new_offset": "0xd0"
+        }
+      ]
+    },
+    {
+      "member": "bClickThroughToBackground",
+      "old_offset": "0xbc",
+      "new_offset": "0x1ed",
+      "method": "native constructor and window-manager access",
+      "evidence": []
+    },
+    {
+      "member": "TransitionStartTick",
+      "old_offset": "0xc0",
+      "new_offset": "0x78",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405db1c0",
+          "old_instruction": "0x1405db25d",
+          "new_instruction": "0x1405d9923",
+          "new_offset": "0x78"
+        },
+        {
+          "function": "0x1405dc0d0",
+          "old_instruction": "0x1405dc0f6",
+          "new_instruction": "0x1405da77c",
+          "new_offset": "0x78"
+        },
+        {
+          "function": "0x1405dcb70",
+          "old_instruction": "0x1405dcd33",
+          "new_instruction": "0x1405db3d0",
+          "new_offset": "0x78"
+        },
+        {
+          "function": "0x1405dcda0",
+          "old_instruction": "0x1405dcdcd",
+          "new_instruction": "0x1405db470",
+          "new_offset": "0x78"
+        }
+      ]
+    },
+    {
+      "member": "BottomOffset",
+      "old_offset": "0xc4",
+      "new_offset": "0x214",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405db5e0",
+          "old_instruction": "0x1405db6ee",
+          "new_instruction": "0x1405d9d95",
+          "new_offset": "0x214"
+        }
+      ]
+    },
+    {
+      "member": "LastBlinkFadeRefreshTime",
+      "old_offset": "0xc8",
+      "new_offset": "0x20c",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d5a40",
+          "old_instruction": "0x1405d5a6b",
+          "new_instruction": "0x1405d41b8",
+          "new_offset": "0x20c"
+        },
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbc4f",
+          "new_instruction": "0x1405da2df",
+          "new_offset": "0x20c"
+        },
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbc68",
+          "new_instruction": "0x1405da2f8",
+          "new_offset": "0x20c"
+        }
+      ]
+    },
+    {
+      "member": "bClickThroughMenuItemStatus",
+      "old_offset": "0xcc",
+      "new_offset": "0x14c",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405eda00",
+          "old_instruction": "0x1405edb97",
+          "new_instruction": "0x1405f9ae1",
+          "new_offset": "0x14c"
+        }
+      ]
+    },
+    {
+      "member": "pFont",
+      "old_offset": "0xd0",
+      "new_offset": "0x178",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d7920",
+          "old_instruction": "0x1405d7df9",
+          "new_instruction": "0x1405d651a",
+          "new_offset": "0x178"
+        },
+        {
+          "function": "0x1405d7920",
+          "old_instruction": "0x1405d7e20",
+          "new_instruction": "0x1405d6541",
+          "new_offset": "0x178"
+        },
+        {
+          "function": "0x1405d7920",
+          "old_instruction": "0x1405d7e96",
+          "new_instruction": "0x1405d65b4",
+          "new_offset": "0x178"
+        },
+        {
+          "function": "0x1405d7f80",
+          "old_instruction": "0x1405d801d",
+          "new_instruction": "0x1405d673d",
+          "new_offset": "0x178"
+        },
+        {
+          "function": "0x1405d7f80",
+          "old_instruction": "0x1405d807c",
+          "new_instruction": "0x1405d679c",
+          "new_offset": "0x178"
+        }
+      ]
+    },
+    {
+      "member": "Locked",
+      "old_offset": "0xd8",
+      "new_offset": "0xe4",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405eda00",
+          "old_instruction": "0x1405edaf5",
+          "new_instruction": "0x1405f9a39",
+          "new_offset": "0xe4"
+        }
+      ]
+    },
+    {
+      "member": "RightOffset",
+      "old_offset": "0xdc",
+      "new_offset": "0x25c",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405db5e0",
+          "old_instruction": "0x1405db796",
+          "new_instruction": "0x1405d9e34",
+          "new_offset": "0x25c"
+        }
+      ]
+    },
+    {
+      "member": "TransitionRect",
+      "old_offset": "0xe0",
+      "new_offset": "0x21c",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405db1c0",
+          "old_instruction": "0x1405db26e",
+          "new_instruction": "0x1405d9931",
+          "new_offset": "0x21c"
+        }
+      ]
+    },
+    {
+      "member": "BlinkFadeStartTime",
+      "old_offset": "0xf0",
+      "new_offset": "0xc4",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d5a40",
+          "old_instruction": "0x1405d5a65",
+          "new_instruction": "0x1405d41b2",
+          "new_offset": "0xc4"
+        },
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbc81",
+          "new_instruction": "0x1405da311",
+          "new_offset": "0xc4"
+        }
+      ]
+    },
+    {
+      "member": "LastTimeMouseOver",
+      "old_offset": "0xf4",
+      "new_offset": "0x1e8",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbdb6",
+          "new_instruction": "0x1405da44f",
+          "new_offset": "0x1e8"
+        },
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbd9d",
+          "new_instruction": "0x1405da436",
+          "new_offset": "0x1e8"
+        },
+        {
+          "function": "0x1405dcb70",
+          "old_instruction": "0x1405dccf8",
+          "new_instruction": "0x1405db392",
+          "new_offset": "0x1e8"
+        }
+      ]
+    },
+    {
+      "member": "MaxClientSize",
+      "old_offset": "0xf8",
+      "new_offset": "0x6c",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d22b0",
+          "old_instruction": "0x1405d247e",
+          "new_instruction": "0x1405e4948",
+          "new_offset": "0x6c"
+        },
+        {
+          "function": "0x1405dc300",
+          "old_instruction": "0x1405dc46c",
+          "new_instruction": "0x1405daaff",
+          "new_offset": "0x6c"
+        },
+        {
+          "function": "0x140073d30",
+          "old_instruction": "0x140073d30",
+          "new_instruction": "0x14005bdb0",
+          "new_offset": "0x6c"
+        }
+      ]
+    },
+    {
+      "member": "bScreenClipRectChanged",
+      "old_offset": "0x100",
+      "new_offset": "0x51",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d6080",
+          "old_instruction": "0x1405d609f",
+          "new_instruction": "0x1405d47ef",
+          "new_offset": "0x51"
+        },
+        {
+          "function": "0x1405da710",
+          "old_instruction": "0x1405da71a",
+          "new_instruction": "0x1405d8dfa",
+          "new_offset": "0x51"
+        },
+        {
+          "function": "0x1405da710",
+          "old_instruction": "0x1405da815",
+          "new_instruction": "0x1405d8ef2",
+          "new_offset": "0x51"
+        },
+        {
+          "function": "0x1405db4b0",
+          "old_instruction": "0x1405db550",
+          "new_instruction": "0x1405d9c10",
+          "new_offset": "0x51"
+        },
+        {
+          "function": "0x1405db5e0",
+          "old_instruction": "0x1405db64b",
+          "new_instruction": "0x1405d9cf8",
+          "new_offset": "0x51"
+        }
+      ]
+    },
+    {
+      "member": "BGColor",
+      "old_offset": "0x104",
+      "new_offset": "0xa0",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d6080",
+          "old_instruction": "0x1405d615d",
+          "new_instruction": "0x1405d489e",
+          "new_offset": "0xa0"
+        },
+        {
+          "function": "0x1405d6290",
+          "old_instruction": "0x1405d62e1",
+          "new_instruction": "0x1405d4a1e",
+          "new_offset": "0xa0"
+        },
+        {
+          "function": "0x140074c60",
+          "old_instruction": "0x140074c60",
+          "new_instruction": "0x14005d2c0",
+          "new_offset": "0xa0"
+        }
+      ]
+    },
+    {
+      "member": "BlinkFadeFreq",
+      "old_offset": "0x108",
+      "new_offset": "0x248",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d5a40",
+          "old_instruction": "0x1405d5a71",
+          "new_instruction": "0x1405d41be",
+          "new_offset": "0x248"
+        },
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbc55",
+          "new_instruction": "0x1405da2e5",
+          "new_offset": "0x248"
+        }
+      ]
+    },
+    {
+      "member": "bShowClickThroughMenuItem",
+      "old_offset": "0x10c",
+      "new_offset": "0xff",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405eda00",
+          "old_instruction": "0x1405edbb4",
+          "new_instruction": "0x1405f9afe",
+          "new_offset": "0xff"
+        }
+      ]
+    },
+    {
+      "member": "bResizableMask",
+      "old_offset": "0x10d",
+      "new_offset": "0x1ec",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d22b0",
+          "old_instruction": "0x1405d2309",
+          "new_instruction": "0x1405e47d3",
+          "new_offset": "0x1ec"
+        }
+      ]
+    },
+    {
+      "member": "Faded",
+      "old_offset": "0x10e",
+      "new_offset": "0x1a4",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbdbc",
+          "new_instruction": "0x1405da455",
+          "new_offset": "0x1a4"
+        },
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbdc5",
+          "new_instruction": "0x1405da45e",
+          "new_offset": "0x1a4"
+        },
+        {
+          "function": "0x1405dcb70",
+          "old_instruction": "0x1405dcd15",
+          "new_instruction": "0x1405db3af",
+          "new_offset": "0x1a4"
+        }
+      ]
+    },
+    {
+      "member": "TargetAlpha",
+      "old_offset": "0x10f",
+      "new_offset": "0x238",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405dcb70",
+          "old_instruction": "0x1405dcd0f",
+          "new_instruction": "0x1405db3a9",
+          "new_offset": "0x238"
+        },
+        {
+          "function": "0x1405dcda0",
+          "old_instruction": "0x1405dcdba",
+          "new_instruction": "0x1405db45d",
+          "new_offset": "0x238"
+        }
+      ]
+    },
+    {
+      "member": "DisabledBackground",
+      "old_offset": "0x110",
+      "new_offset": "0x1f4",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d22b0",
+          "old_instruction": "0x1405d2529",
+          "new_instruction": "0x1405e49f0",
+          "new_offset": "0x1f4"
+        },
+        {
+          "function": "0x1405d6080",
+          "old_instruction": "0x1405d6166",
+          "new_instruction": "0x1405d48a7",
+          "new_offset": "0x1f4"
+        },
+        {
+          "function": "0x1405d6290",
+          "old_instruction": "0x1405d6318",
+          "new_instruction": "0x1405d4a55",
+          "new_offset": "0x1f4"
+        }
+      ]
+    },
+    {
+      "member": "ValidCXWnd",
+      "old_offset": "0x114",
+      "new_offset": "0x88",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x140073dd0",
+          "old_instruction": "0x140073dd0",
+          "new_instruction": "0x14005c540",
+          "new_offset": "0x88"
+        }
+      ]
+    },
+    {
+      "member": "bBottomAnchoredToTop",
+      "old_offset": "0x115",
+      "new_offset": "0x21b",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405db5e0",
+          "old_instruction": "0x1405db6c3",
+          "new_instruction": "0x1405d9d67",
+          "new_offset": "0x21b"
+        },
+        {
+          "function": "0x1405db5e0",
+          "old_instruction": "0x1405db6cb",
+          "new_instruction": "0x1405d9d6f",
+          "new_offset": "0x21b"
+        }
+      ]
+    },
+    {
+      "member": "pTipTextObject",
+      "old_offset": "0x118",
+      "new_offset": "0x108",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d7f80",
+          "old_instruction": "0x1405d81f2",
+          "new_instruction": "0x1405d6912",
+          "new_offset": "0x108"
+        },
+        {
+          "function": "0x1405dc300",
+          "old_instruction": "0x1405dc3f0",
+          "new_instruction": "0x1405daa80",
+          "new_offset": "0x108"
+        },
+        {
+          "function": "0x1405dc300",
+          "old_instruction": "0x1405dc42a",
+          "new_instruction": "0x1405daaba",
+          "new_offset": "0x108"
+        },
+        {
+          "function": "0x1405dc690",
+          "old_instruction": "0x1405dc6bd",
+          "new_instruction": "0x1405dad4d",
+          "new_offset": "0x108"
+        },
+        {
+          "function": "0x1405dc690",
+          "old_instruction": "0x1405dc717",
+          "new_instruction": "0x1405dada7",
+          "new_offset": "0x108"
+        }
+      ]
+    },
+    {
+      "member": "Enabled",
+      "old_offset": "0x120",
+      "new_offset": "0x1f8",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d6080",
+          "old_instruction": "0x1405d6154",
+          "new_instruction": "0x1405d4895",
+          "new_offset": "0x1f8"
+        },
+        {
+          "function": "0x1405d6290",
+          "old_instruction": "0x1405d630f",
+          "new_instruction": "0x1405d4a4c",
+          "new_offset": "0x1f8"
+        }
+      ]
+    },
+    {
+      "member": "Location",
+      "old_offset": "0x124",
+      "new_offset": "0x1c8",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d5680",
+          "old_instruction": "0x1405d57cb",
+          "new_instruction": "0x1405d3f1b",
+          "new_offset": "0x1c8"
+        },
+        {
+          "function": "0x1405db4b0",
+          "old_instruction": "0x1405db549",
+          "new_instruction": "0x1405d9c09",
+          "new_offset": "0x1c8"
+        },
+        {
+          "function": "0x1405db4b0",
+          "old_instruction": "0x1405db557",
+          "new_instruction": "0x1405d9c14",
+          "new_offset": "0x1c8"
+        },
+        {
+          "function": "0x1405db4b0",
+          "old_instruction": "0x1405db4f7",
+          "new_instruction": "0x1405d9bb7",
+          "new_offset": "0x1c8"
+        },
+        {
+          "function": "0x1405db4b0",
+          "old_instruction": "0x1405db575",
+          "new_instruction": "0x1405d9c2f",
+          "new_offset": "0x1c8"
+        }
+      ]
+    },
+    {
+      "member": "MouseOver",
+      "old_offset": "0x134",
+      "new_offset": "0x74",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405dcb70",
+          "old_instruction": "0x1405dcca6",
+          "new_instruction": "0x1405db343",
+          "new_offset": "0x74"
+        }
+      ]
+    },
+    {
+      "member": "CRNormal",
+      "old_offset": "0x138",
+      "new_offset": "0x1a8",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1401ce910",
+          "old_instruction": "0x1401cea72",
+          "new_instruction": "0x1401d470f",
+          "new_offset": "0x1a8"
+        },
+        {
+          "function": "0x1401cee50",
+          "old_instruction": "0x1401cf1db",
+          "new_instruction": "0x1401d4e78",
+          "new_offset": "0x1a8"
+        },
+        {
+          "function": "0x1401cf350",
+          "old_instruction": "0x1401cf4b7",
+          "new_instruction": "0x1401d5144",
+          "new_offset": "0x1a8"
+        },
+        {
+          "function": "0x1401d0b80",
+          "old_instruction": "0x1401d0e67",
+          "new_instruction": "0x1401d6af7",
+          "new_offset": "0x1a8"
+        },
+        {
+          "function": "0x1403d1bc0",
+          "old_instruction": "0x1403d1c09",
+          "new_instruction": "0x1403d8089",
+          "new_offset": "0x1a8"
+        }
+      ]
+    },
+    {
+      "member": "HScrollMax",
+      "old_offset": "0x13c",
+      "new_offset": "0x124",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d6920",
+          "old_instruction": "0x1405d6a53",
+          "new_instruction": "0x1405d5183",
+          "new_offset": "0x124"
+        },
+        {
+          "function": "0x1405d6920",
+          "old_instruction": "0x1405d6d07",
+          "new_instruction": "0x1405d5437",
+          "new_offset": "0x124"
+        },
+        {
+          "function": "0x1405d72f0",
+          "old_instruction": "0x1405d7349",
+          "new_instruction": "0x1405d5a79",
+          "new_offset": "0x124"
+        },
+        {
+          "function": "0x1405d72f0",
+          "old_instruction": "0x1405d7447",
+          "new_instruction": "0x1405d5b7a",
+          "new_offset": "0x124"
+        },
+        {
+          "function": "0x1405db9e0",
+          "old_instruction": "0x1405dba35",
+          "new_instruction": "0x1405da0d5",
+          "new_offset": "0x124"
+        }
+      ]
+    },
+    {
+      "member": "bRightAnchoredToLeft",
+      "old_offset": "0x140",
+      "new_offset": "0x50",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405db5e0",
+          "old_instruction": "0x1405db768",
+          "new_instruction": "0x1405d9e0c",
+          "new_offset": "0x50"
+        },
+        {
+          "function": "0x1405db5e0",
+          "old_instruction": "0x1405db770",
+          "new_instruction": "0x1405d9e11",
+          "new_offset": "0x50"
+        }
+      ]
+    },
+    {
+      "member": "OldLocation",
+      "old_offset": "0x144",
+      "new_offset": "0x150",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405db1c0",
+          "old_instruction": "0x1405db200",
+          "new_instruction": "0x1405d98c3",
+          "new_offset": "0x150"
+        },
+        {
+          "function": "0x1405dc1e0",
+          "old_instruction": "0x1405dc223",
+          "new_instruction": "0x1405da8b3",
+          "new_offset": "0x150"
+        }
+      ]
+    },
+    {
+      "member": "ZLayer",
+      "old_offset": "0x154",
+      "new_offset": "0x1b8",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405fc8c0",
+          "old_instruction": "0x1405fc928",
+          "new_instruction": "0x1405dc378",
+          "new_offset": "0x1b8"
+        },
+        {
+          "function": "0x1405fca50",
+          "old_instruction": "0x1405fcaa2",
+          "new_instruction": "0x1405dc4f2",
+          "new_offset": "0x1b8"
+        },
+        {
+          "function": "0x1405fca50",
+          "old_instruction": "0x1405fcbaf",
+          "new_instruction": "0x1405dc5ff",
+          "new_offset": "0x1b8"
+        },
+        {
+          "function": "0x1405dcb50",
+          "old_instruction": "0x1405dcb50",
+          "new_instruction": "0x1405db1f0",
+          "new_offset": "0x1b8"
+        }
+      ]
+    },
+    {
+      "member": "pController",
+      "old_offset": "0x158",
+      "new_offset": "0xb8",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d5ed0",
+          "old_instruction": "0x1405d5ee7",
+          "new_instruction": "0x1405d4627",
+          "new_offset": "0xb8"
+        },
+        {
+          "function": "0x1405d5ed0",
+          "old_instruction": "0x1405d5ef6",
+          "new_instruction": "0x1405d4636",
+          "new_offset": "0xb8"
+        },
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbbf6",
+          "new_instruction": "0x1405da286",
+          "new_offset": "0xb8"
+        },
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbc10",
+          "new_instruction": "0x1405da2a0",
+          "new_offset": "0xb8"
+        },
+        {
+          "function": "0x1405dd3a0",
+          "old_instruction": "0x1405dd3c9",
+          "new_instruction": "0x1405dba69",
+          "new_offset": "0xb8"
+        }
+      ]
+    },
+    {
+      "member": "BlinkFadeDuration",
+      "old_offset": "0x160",
+      "new_offset": "0x110",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d5a40",
+          "old_instruction": "0x1405d5a5a",
+          "new_instruction": "0x1405d41a7",
+          "new_offset": "0x110"
+        },
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbc2a",
+          "new_instruction": "0x1405da2ba",
+          "new_offset": "0x110"
+        },
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbcc1",
+          "new_instruction": "0x1405da351",
+          "new_offset": "0x110"
+        },
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbcce",
+          "new_instruction": "0x1405da35e",
+          "new_offset": "0x110"
+        }
+      ]
+    },
+    {
+      "member": "bUseInLayoutHorizontal",
+      "old_offset": "0x164",
+      "new_offset": "0x170",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d22b0",
+          "old_instruction": "0x1405d24e8",
+          "new_instruction": "0x1405e49af",
+          "new_offset": "0x170"
+        }
+      ]
+    },
+    {
+      "member": "XMLIndex",
+      "old_offset": "0x168",
+      "new_offset": "0x68",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d22b0",
+          "old_instruction": "0x1405d22e2",
+          "new_instruction": "0x1405e47b2",
+          "new_offset": "0x68"
+        },
+        {
+          "function": "0x1405e34f0",
+          "old_instruction": "0x1405e3529",
+          "new_instruction": "0x1405e9a29",
+          "new_offset": "0x68"
+        },
+        {
+          "function": "0x1405e3c00",
+          "old_instruction": "0x1405e3c90",
+          "new_instruction": "0x1405ea1a0",
+          "new_offset": "0x68"
+        },
+        {
+          "function": "0x1405e3c00",
+          "old_instruction": "0x1405e3c9f",
+          "new_instruction": "0x1405ea1ac",
+          "new_offset": "0x68"
+        },
+        {
+          "function": "0x1400aec50",
+          "old_instruction": "0x1400aefd0",
+          "new_instruction": "0x1400b4460",
+          "new_offset": "0x68"
+        }
+      ]
+    },
+    {
+      "member": "ClipRectClient",
+      "old_offset": "0x16c",
+      "new_offset": "0x180",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d8ac0",
+          "old_instruction": "0x1405d8bd0",
+          "new_instruction": "0x1405d72d0",
+          "new_offset": "0x180"
+        },
+        {
+          "function": "0x1405d8ac0",
+          "old_instruction": "0x1405d8ba5",
+          "new_instruction": "0x1405d72a5",
+          "new_offset": "0x180"
+        },
+        {
+          "function": "0x1405d8ac0",
+          "old_instruction": "0x1405d8b86",
+          "new_instruction": "0x1405d7286",
+          "new_offset": "0x180"
+        },
+        {
+          "function": "0x1405da4c0",
+          "old_instruction": "0x1405da532",
+          "new_instruction": "0x1405d8c12",
+          "new_offset": "0x180"
+        },
+        {
+          "function": "0x1405da4c0",
+          "old_instruction": "0x1405da502",
+          "new_instruction": "0x1405d8be2",
+          "new_offset": "0x180"
+        }
+      ]
+    },
+    {
+      "member": "TransitionDuration",
+      "old_offset": "0x17c",
+      "new_offset": "0x138",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405db1c0",
+          "old_instruction": "0x1405db1ef",
+          "new_instruction": "0x1405d98b2",
+          "new_offset": "0x138"
+        },
+        {
+          "function": "0x1405db1c0",
+          "old_instruction": "0x1405db233",
+          "new_instruction": "0x1405d98f9",
+          "new_offset": "0x138"
+        },
+        {
+          "function": "0x1405dcb70",
+          "old_instruction": "0x1405dcd23",
+          "new_instruction": "0x1405db3c0",
+          "new_offset": "0x138"
+        },
+        {
+          "function": "0x1405dcda0",
+          "old_instruction": "0x1405dcdc0",
+          "new_instruction": "0x1405db463",
+          "new_offset": "0x138"
+        }
+      ]
+    },
+    {
+      "member": "pLayoutStrategy",
+      "old_offset": "0x180",
+      "new_offset": "0x1b0",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405dc8a0",
+          "old_instruction": "0x1405dc8b0",
+          "new_instruction": "0x1405daf40",
+          "new_offset": "0x1b0"
+        },
+        {
+          "function": "0x1405dc8a0",
+          "old_instruction": "0x1405dc8ce",
+          "new_instruction": "0x1405daf5e",
+          "new_offset": "0x1b0"
+        },
+        {
+          "function": "0x1405dd2f0",
+          "old_instruction": "0x1405dd333",
+          "new_instruction": "0x1405db9d3",
+          "new_offset": "0x1b0"
+        }
+      ]
+    },
+    {
+      "member": "bCaptureTitle",
+      "old_offset": "0x188",
+      "new_offset": "0x134",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x140370b60",
+          "old_instruction": "0x14037161e",
+          "new_instruction": "0x140377b2e",
+          "new_offset": "0x134"
+        },
+        {
+          "function": "0x140374550",
+          "old_instruction": "0x1403746fb",
+          "new_instruction": "0x14037abfb",
+          "new_offset": "0x134"
+        }
+      ]
+    },
+    {
+      "member": "ParentWindow",
+      "old_offset": "0x190",
+      "new_offset": "0x140",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d5ca0",
+          "old_instruction": "0x1405d5cb6",
+          "new_instruction": "0x1405d43f3",
+          "new_offset": "0x140"
+        },
+        {
+          "function": "0x1405d5d50",
+          "old_instruction": "0x1405d5d66",
+          "new_instruction": "0x1405d44a3",
+          "new_offset": "0x140"
+        },
+        {
+          "function": "0x1405d5f80",
+          "old_instruction": "0x1405d5fe3",
+          "new_instruction": "0x1405d4726",
+          "new_offset": "0x140"
+        },
+        {
+          "function": "0x1405d5f80",
+          "old_instruction": "0x1405d606e",
+          "new_instruction": "0x1405d47b1",
+          "new_offset": "0x140"
+        },
+        {
+          "function": "0x1405d68f0",
+          "old_instruction": "0x1405d68f4",
+          "new_instruction": "0x1405d5024",
+          "new_offset": "0x140"
+        }
+      ]
+    },
+    {
+      "member": "bMaximizable",
+      "old_offset": "0x198",
+      "new_offset": "0x211",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405db1c0",
+          "old_instruction": "0x1405db223",
+          "new_instruction": "0x1405d98e6",
+          "new_offset": "0x211"
+        }
+      ]
+    },
+    {
+      "member": "bActive",
+      "old_offset": "0x199",
+      "new_offset": "0xdc",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405dbe70",
+          "old_instruction": "0x1405dbe76",
+          "new_instruction": "0x1405da506",
+          "new_offset": "0xdc"
+        },
+        {
+          "function": "0x1405dcb70",
+          "old_instruction": "0x1405dccce",
+          "new_instruction": "0x1405db368",
+          "new_offset": "0xdc"
+        }
+      ]
+    },
+    {
+      "member": "RuntimeTypes",
+      "old_offset": "0x1a0",
+      "new_offset": "0x30",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405db0c0",
+          "old_instruction": "0x1405db0cf",
+          "new_instruction": "0x1405d979f",
+          "new_offset": "0x30"
+        }
+      ]
+    },
+    {
+      "member": "bAction",
+      "old_offset": "0x1c0",
+      "new_offset": "0x1fa",
+      "method": "native constructor and window-manager access",
+      "evidence": []
+    },
+    {
+      "member": "bFullyScreenClipped",
+      "old_offset": "0x1c1",
+      "new_offset": "0xfc",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d6080",
+          "old_instruction": "0x1405d60b2",
+          "new_instruction": "0x1405d47ff",
+          "new_offset": "0xfc"
+        },
+        {
+          "function": "0x1405da710",
+          "old_instruction": "0x1405da849",
+          "new_instruction": "0x1405d8f23",
+          "new_offset": "0xfc"
+        },
+        {
+          "function": "0x1405da710",
+          "old_instruction": "0x1405da840",
+          "new_instruction": "0x1405d8f1a",
+          "new_offset": "0xfc"
+        }
+      ]
+    },
+    {
+      "member": "ClipRectScreen",
+      "old_offset": "0x1c4",
+      "new_offset": "0xec",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405da710",
+          "old_instruction": "0x1405da850",
+          "new_instruction": "0x1405d8f2a",
+          "new_offset": "0xec"
+        },
+        {
+          "function": "0x1405da710",
+          "old_instruction": "0x1405da7f1",
+          "new_instruction": "0x1405d8ece",
+          "new_offset": "0xec"
+        },
+        {
+          "function": "0x1405da710",
+          "old_instruction": "0x1405da81c",
+          "new_instruction": "0x1405d8ef6",
+          "new_offset": "0xec"
+        },
+        {
+          "function": "0x1405da710",
+          "old_instruction": "0x1405da7d2",
+          "new_instruction": "0x1405d8eaf",
+          "new_offset": "0xec"
+        }
+      ]
+    },
+    {
+      "member": "bIsTransitioning",
+      "old_offset": "0x1d4",
+      "new_offset": "0x1c5",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405fc8c0",
+          "old_instruction": "0x1405fc8c6",
+          "new_instruction": "0x1405dc316",
+          "new_offset": "0x1c5"
+        },
+        {
+          "function": "0x1405fc8c0",
+          "old_instruction": "0x1405fc8e6",
+          "new_instruction": "0x1405dc336",
+          "new_offset": "0x1c5"
+        },
+        {
+          "function": "0x1405fcc10",
+          "old_instruction": "0x1405fccf1",
+          "new_instruction": "0x1405dc741",
+          "new_offset": "0x1c5"
+        },
+        {
+          "function": "0x1405fcc10",
+          "old_instruction": "0x1405fccfa",
+          "new_instruction": "0x1405dc74a",
+          "new_offset": "0x1c5"
+        },
+        {
+          "function": "0x1406012a0",
+          "old_instruction": "0x1406012a4",
+          "new_instruction": "0x1405e0cd4",
+          "new_offset": "0x1c5"
+        }
+      ]
+    },
+    {
+      "member": "WindowText",
+      "old_offset": "0x1d8",
+      "new_offset": "0x98",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405b6630",
+          "old_instruction": "0x1405b6640",
+          "new_instruction": "0x1405bca20",
+          "new_offset": "0x98"
+        },
+        {
+          "function": "0x1405b6630",
+          "old_instruction": "0x1405b666b",
+          "new_instruction": "0x1405bca4b",
+          "new_offset": "0x98"
+        },
+        {
+          "function": "0x1405b6630",
+          "old_instruction": "0x1405b669c",
+          "new_instruction": "0x1405bca7c",
+          "new_offset": "0x98"
+        },
+        {
+          "function": "0x140602de0",
+          "old_instruction": "0x140602e53",
+          "new_instruction": "0x140609223",
+          "new_offset": "0x98"
+        },
+        {
+          "function": "0x140602de0",
+          "old_instruction": "0x140602e5e",
+          "new_instruction": "0x14060922e",
+          "new_offset": "0x98"
+        }
+      ]
+    },
+    {
+      "member": "bClipToParent",
+      "old_offset": "0x1e0",
+      "new_offset": "0x21a",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d8ac0",
+          "old_instruction": "0x1405d8aeb",
+          "new_instruction": "0x1405d71eb",
+          "new_offset": "0x21a"
+        },
+        {
+          "function": "0x1405da4c0",
+          "old_instruction": "0x1405da4e7",
+          "new_instruction": "0x1405d8bc7",
+          "new_offset": "0x21a"
+        },
+        {
+          "function": "0x1405da710",
+          "old_instruction": "0x1405da737",
+          "new_instruction": "0x1405d8e14",
+          "new_offset": "0x21a"
+        },
+        {
+          "function": "0x1405ea3b0",
+          "old_instruction": "0x1405ea4e4",
+          "new_instruction": "0x1405f09f4",
+          "new_offset": "0x21a"
+        }
+      ]
+    },
+    {
+      "member": "bTiled",
+      "old_offset": "0x1e1",
+      "new_offset": "0xdd",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405dbea0",
+          "old_instruction": "0x1405dbea6",
+          "new_instruction": "0x1405da536",
+          "new_offset": "0xdd"
+        },
+        {
+          "function": "0x1405d8f20",
+          "old_instruction": "0x1405d9a8e",
+          "new_instruction": "0x1405d8197",
+          "new_offset": "0xdd"
+        },
+        {
+          "function": "0x1405d8f20",
+          "old_instruction": "0x1405d9ac8",
+          "new_instruction": "0x1405d81d1",
+          "new_offset": "0xdd"
+        },
+        {
+          "function": "0x1405d8f20",
+          "old_instruction": "0x1405d9b02",
+          "new_instruction": "0x1405d820b",
+          "new_offset": "0xdd"
+        },
+        {
+          "function": "0x1405d8f20",
+          "old_instruction": "0x1405d9b3c",
+          "new_instruction": "0x1405d8245",
+          "new_offset": "0xdd"
+        }
+      ]
+    },
+    {
+      "member": "pTextObject",
+      "old_offset": "0x1e8",
+      "new_offset": "0x128",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d7920",
+          "old_instruction": "0x1405d7e5f",
+          "new_instruction": "0x1405d657d",
+          "new_offset": "0x128"
+        },
+        {
+          "function": "0x1405dc300",
+          "old_instruction": "0x1405dc3df",
+          "new_instruction": "0x1405daa6f",
+          "new_offset": "0x128"
+        },
+        {
+          "function": "0x1405dc300",
+          "old_instruction": "0x1405dc41e",
+          "new_instruction": "0x1405daaae",
+          "new_offset": "0x128"
+        },
+        {
+          "function": "0x1405dc690",
+          "old_instruction": "0x1405dc6ac",
+          "new_instruction": "0x1405dad3c",
+          "new_offset": "0x128"
+        },
+        {
+          "function": "0x1405dc690",
+          "old_instruction": "0x1405dc710",
+          "new_instruction": "0x1405dada0",
+          "new_offset": "0x128"
+        }
+      ]
+    },
+    {
+      "member": "bEnableShowBorder",
+      "old_offset": "0x1f0",
+      "new_offset": "0xfd",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405eda00",
+          "old_instruction": "0x1405edb7d",
+          "new_instruction": "0x1405f9ac7",
+          "new_offset": "0xfd"
+        }
+      ]
+    },
+    {
+      "member": "DrawTemplate",
+      "old_offset": "0x1f8",
+      "new_offset": "0x240",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d22b0",
+          "old_instruction": "0x1405d22ef",
+          "new_instruction": "0x1405e47bc",
+          "new_offset": "0x240"
+        },
+        {
+          "function": "0x1405d5490",
+          "old_instruction": "0x1405d54c1",
+          "new_instruction": "0x1405d3c0e",
+          "new_offset": "0x240"
+        },
+        {
+          "function": "0x1405d5490",
+          "old_instruction": "0x1405d54e5",
+          "new_instruction": "0x1405d3c32",
+          "new_offset": "0x240"
+        },
+        {
+          "function": "0x1405d5490",
+          "old_instruction": "0x1405d5624",
+          "new_instruction": "0x1405d3d71",
+          "new_offset": "0x240"
+        },
+        {
+          "function": "0x1405d5490",
+          "old_instruction": "0x1405d556e",
+          "new_instruction": "0x1405d3cbb",
+          "new_offset": "0x240"
+        }
+      ]
+    },
+    {
+      "member": "bClickThrough",
+      "old_offset": "0x200",
+      "new_offset": "0x24d",
+      "method": "native constructor and window-manager access",
+      "evidence": []
+    },
+    {
+      "member": "WindowStyle",
+      "old_offset": "0x204",
+      "new_offset": "0x54",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1400a88c0",
+          "old_instruction": "0x1400a8cc6",
+          "new_instruction": "0x1400ae18a",
+          "new_offset": "0x54"
+        },
+        {
+          "function": "0x1403bf280",
+          "old_instruction": "0x1403c4963",
+          "new_instruction": "0x1403cadf3",
+          "new_offset": "0x54"
+        },
+        {
+          "function": "0x1405cfa80",
+          "old_instruction": "0x1405cfa86",
+          "new_instruction": "0x1405e1f86",
+          "new_offset": "0x54"
+        },
+        {
+          "function": "0x1405cfbf0",
+          "old_instruction": "0x1405cfca7",
+          "new_instruction": "0x1405e21b7",
+          "new_offset": "0x54"
+        },
+        {
+          "function": "0x1405d22b0",
+          "old_instruction": "0x1405d22fc",
+          "new_instruction": "0x1405e47c9",
+          "new_offset": "0x54"
+        }
+      ]
+    },
+    {
+      "member": "Data",
+      "old_offset": "0x208",
+      "new_offset": "0x1e0",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1400abac0",
+          "old_instruction": "0x1400abb53",
+          "new_instruction": "0x1400b1000",
+          "new_offset": "0x1e0"
+        },
+        {
+          "function": "0x140146880",
+          "old_instruction": "0x140146c20",
+          "new_instruction": "0x14014bc20",
+          "new_offset": "0x1e0"
+        },
+        {
+          "function": "0x1401bb0c0",
+          "old_instruction": "0x1401bb526",
+          "new_instruction": "0x1401c1173",
+          "new_offset": "0x1e0"
+        },
+        {
+          "function": "0x1401bb0c0",
+          "old_instruction": "0x1401bb5be",
+          "new_instruction": "0x1401c1208",
+          "new_offset": "0x1e0"
+        },
+        {
+          "function": "0x1401bb0c0",
+          "old_instruction": "0x1401bb656",
+          "new_instruction": "0x1401c129d",
+          "new_offset": "0x1e0"
+        }
+      ]
+    },
+    {
+      "member": "TitlePiece",
+      "old_offset": "0x210",
+      "new_offset": "0x60",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x140370b60",
+          "old_instruction": "0x1403716de",
+          "new_instruction": "0x140377bee",
+          "new_offset": "0x60"
+        },
+        {
+          "function": "0x140374550",
+          "old_instruction": "0x1403747bb",
+          "new_instruction": "0x14037acbb",
+          "new_offset": "0x60"
+        },
+        {
+          "function": "0x1405d7920",
+          "old_instruction": "0x1405d7c42",
+          "new_instruction": "0x1405d637b",
+          "new_offset": "0x60"
+        },
+        {
+          "function": "0x1405d7920",
+          "old_instruction": "0x1405d7c69",
+          "new_instruction": "0x1405d639f",
+          "new_offset": "0x60"
+        },
+        {
+          "function": "0x1405d7920",
+          "old_instruction": "0x1405d7c8e",
+          "new_instruction": "0x1405d63c1",
+          "new_offset": "0x60"
+        }
+      ]
+    },
+    {
+      "member": "bUseInLayoutVertical",
+      "old_offset": "0x218",
+      "new_offset": "0x201",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d22b0",
+          "old_instruction": "0x1405d24f5",
+          "new_instruction": "0x1405e49bc",
+          "new_offset": "0x201"
+        }
+      ]
+    },
+    {
+      "member": "VScrollPos",
+      "old_offset": "0x21c",
+      "new_offset": "0x1fc",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1403c92e0",
+          "old_instruction": "0x1403c9333",
+          "new_instruction": "0x1403cf7b3",
+          "new_offset": "0x1fc"
+        },
+        {
+          "function": "0x1405cfa80",
+          "old_instruction": "0x1405cfb44",
+          "new_instruction": "0x1405e2044",
+          "new_offset": "0x1fc"
+        },
+        {
+          "function": "0x1405cfa80",
+          "old_instruction": "0x1405cfb72",
+          "new_instruction": "0x1405e2078",
+          "new_offset": "0x1fc"
+        },
+        {
+          "function": "0x1405cfa80",
+          "old_instruction": "0x1405cfb7a",
+          "new_instruction": "0x1405e2080",
+          "new_offset": "0x1fc"
+        },
+        {
+          "function": "0x1405d5920",
+          "old_instruction": "0x1405d5935",
+          "new_instruction": "0x1405d4085",
+          "new_offset": "0x1fc"
+        }
+      ]
+    },
+    {
+      "member": "FadeDuration",
+      "old_offset": "0x220",
+      "new_offset": "0x258",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbde1",
+          "new_instruction": "0x1405da47a",
+          "new_offset": "0x258"
+        }
+      ]
+    },
+    {
+      "member": "Minimized",
+      "old_offset": "0x224",
+      "new_offset": "0x219",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d6080",
+          "old_instruction": "0x1405d622f",
+          "new_instruction": "0x1405d4970",
+          "new_offset": "0x219"
+        },
+        {
+          "function": "0x1405d72f0",
+          "old_instruction": "0x1405d753e",
+          "new_instruction": "0x1405d5c71",
+          "new_offset": "0x219"
+        },
+        {
+          "function": "0x1405db1c0",
+          "old_instruction": "0x1405db1ca",
+          "new_instruction": "0x1405d988a",
+          "new_offset": "0x219"
+        },
+        {
+          "function": "0x1405fd480",
+          "old_instruction": "0x1405fd644",
+          "new_instruction": "0x1405dd091",
+          "new_offset": "0x219"
+        },
+        {
+          "function": "0x1405da3d0",
+          "old_instruction": "0x1405da3f0",
+          "new_instruction": "0x1405d8ad0",
+          "new_offset": "0x219"
+        }
+      ]
+    },
+    {
+      "member": "bEscapableLocked",
+      "old_offset": "0x225",
+      "new_offset": "0x89",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1403da8f0",
+          "old_instruction": "0x1403dca53",
+          "new_instruction": "0x1403e2eb3",
+          "new_offset": "0x89"
+        },
+        {
+          "function": "0x1403da8f0",
+          "old_instruction": "0x1403dada2",
+          "new_instruction": "0x1403e1202",
+          "new_offset": "0x89"
+        },
+        {
+          "function": "0x1403da8f0",
+          "old_instruction": "0x1403dcc8e",
+          "new_instruction": "0x1403e30ee",
+          "new_offset": "0x89"
+        },
+        {
+          "function": "0x1403da8f0",
+          "old_instruction": "0x1403db21d",
+          "new_instruction": "0x1403e167d",
+          "new_offset": "0x89"
+        },
+        {
+          "function": "0x1405eda00",
+          "old_instruction": "0x1405edb3d",
+          "new_instruction": "0x1405f9a87",
+          "new_offset": "0x89"
+        }
+      ]
+    },
+    {
+      "member": "Fades",
+      "old_offset": "0x226",
+      "new_offset": "0x210",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d6080",
+          "old_instruction": "0x1405d60f5",
+          "new_instruction": "0x1405d483f",
+          "new_offset": "0x210"
+        },
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbd3e",
+          "new_instruction": "0x1405da3d7",
+          "new_offset": "0x210"
+        }
+      ]
+    },
+    {
+      "member": "bHCenterTooltip",
+      "old_offset": "0x227",
+      "new_offset": "0x191",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1401d34a0",
+          "old_instruction": "0x1401d3617",
+          "new_instruction": "0x1401d92a4",
+          "new_offset": "0x191"
+        },
+        {
+          "function": "0x1405d7f80",
+          "old_instruction": "0x1405d7ffb",
+          "new_instruction": "0x1405d671b",
+          "new_offset": "0x191"
+        }
+      ]
+    },
+    {
+      "member": "bMaximized",
+      "old_offset": "0x228",
+      "new_offset": "0x100",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x140074b30",
+          "old_instruction": "0x140074b30",
+          "new_instruction": "0x14005c550",
+          "new_offset": "0x100"
+        }
+      ]
+    },
+    {
+      "member": "FadeDelay",
+      "old_offset": "0x22c",
+      "new_offset": "0xd4",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbda3",
+          "new_instruction": "0x1405da43c",
+          "new_offset": "0xd4"
+        }
+      ]
+    },
+    {
+      "member": "DeleteCount",
+      "old_offset": "0x230",
+      "new_offset": "0xc0",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d5f80",
+          "old_instruction": "0x1405d5fa2",
+          "new_instruction": "0x1405d46e5",
+          "new_offset": "0xc0"
+        }
+      ]
+    },
+    {
+      "member": "ParentAndContextMenuArrayIndex",
+      "old_offset": "0x234",
+      "new_offset": "0x130",
+      "method": "native constructor and window-manager access",
+      "evidence": []
+    },
+    {
+      "member": "bBringToTopWhenClicked",
+      "old_offset": "0x238",
+      "new_offset": "0x1c7",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1400a88c0",
+          "old_instruction": "0x1400a8cbe",
+          "new_instruction": "0x1400ae182",
+          "new_offset": "0x1c7"
+        },
+        {
+          "function": "0x140161c30",
+          "old_instruction": "0x140161e1a",
+          "new_instruction": "0x140167997",
+          "new_offset": "0x1c7"
+        }
+      ]
+    },
+    {
+      "member": "bLeftAnchoredToLeft",
+      "old_offset": "0x239",
+      "new_offset": "0x1d9",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405db5e0",
+          "old_instruction": "0x1405db761",
+          "new_instruction": "0x1405d9e05",
+          "new_offset": "0x1d9"
+        }
+      ]
+    },
+    {
+      "member": "bClientClipRectChanged",
+      "old_offset": "0x23a",
+      "new_offset": "0x1c6",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d8ac0",
+          "old_instruction": "0x1405d8aca",
+          "new_instruction": "0x1405d71ca",
+          "new_offset": "0x1c6"
+        },
+        {
+          "function": "0x1405d8ac0",
+          "old_instruction": "0x1405d8bc9",
+          "new_instruction": "0x1405d72c9",
+          "new_offset": "0x1c6"
+        },
+        {
+          "function": "0x1405da4c0",
+          "old_instruction": "0x1405da4ca",
+          "new_instruction": "0x1405d8baa",
+          "new_offset": "0x1c6"
+        },
+        {
+          "function": "0x1405db9e0",
+          "old_instruction": "0x1405dbaa2",
+          "new_instruction": "0x1405da145",
+          "new_offset": "0x1c6"
+        },
+        {
+          "function": "0x1405dd2f0",
+          "old_instruction": "0x1405dd30d",
+          "new_instruction": "0x1405db9b0",
+          "new_offset": "0x1c6"
+        }
+      ]
+    },
+    {
+      "member": "BGType",
+      "old_offset": "0x23c",
+      "new_offset": "0x7c",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d6080",
+          "old_instruction": "0x1405d611b",
+          "new_instruction": "0x1405d4862",
+          "new_offset": "0x7c"
+        },
+        {
+          "function": "0x140074e20",
+          "old_instruction": "0x140074e20",
+          "new_instruction": "0x14005d2d0",
+          "new_offset": "0x7c"
+        }
+      ]
+    },
+    {
+      "member": "DataStr",
+      "old_offset": "0x240",
+      "new_offset": "0xc8",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x140381370",
+          "old_instruction": "0x140381464",
+          "new_instruction": "0x140387941",
+          "new_offset": "0xc8"
+        }
+      ]
+    },
+    {
+      "member": "bTopAnchoredToTop",
+      "old_offset": "0x248",
+      "new_offset": "0xfe",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405db5e0",
+          "old_instruction": "0x1405db6bc",
+          "new_instruction": "0x1405d9d60",
+          "new_offset": "0xfe"
+        }
+      ]
+    },
+    {
+      "member": "BlinkState",
+      "old_offset": "0x24c",
+      "new_offset": "0x204",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbce1",
+          "new_instruction": "0x1405da371",
+          "new_offset": "0x204"
+        },
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbd17",
+          "new_instruction": "0x1405da3b0",
+          "new_offset": "0x204"
+        },
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbd05",
+          "new_instruction": "0x1405da39b",
+          "new_offset": "0x204"
+        },
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbd25",
+          "new_instruction": "0x1405da3be",
+          "new_offset": "0x204"
+        }
+      ]
+    },
+    {
+      "member": "FadeToAlpha",
+      "old_offset": "0x250",
+      "new_offset": "0x190",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbdda",
+          "new_instruction": "0x1405da473",
+          "new_offset": "0x190"
+        }
+      ]
+    },
+    {
+      "member": "Alpha",
+      "old_offset": "0x251",
+      "new_offset": "0x1c4",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1400a88c0",
+          "old_instruction": "0x1400a8cd8",
+          "new_instruction": "0x1400ae199",
+          "new_offset": "0x1c4"
+        },
+        {
+          "function": "0x1405d6080",
+          "old_instruction": "0x1405d60e8",
+          "new_instruction": "0x1405d4832",
+          "new_offset": "0x1c4"
+        },
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbcf8",
+          "new_instruction": "0x1405da38e",
+          "new_offset": "0x1c4"
+        },
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbc76",
+          "new_instruction": "0x1405da306",
+          "new_offset": "0x1c4"
+        },
+        {
+          "function": "0x1405dbbf0",
+          "old_instruction": "0x1405dbdd1",
+          "new_instruction": "0x1405da46a",
+          "new_offset": "0x1c4"
+        }
+      ]
+    },
+    {
+      "member": "ClientRect",
+      "old_offset": "0x254",
+      "new_offset": "0xa4",
+      "method": "paired-CFG",
+      "evidence": [
+        {
+          "function": "0x1405d8c10",
+          "old_instruction": "0x1405d8c63",
+          "new_instruction": "0x1405d7369",
+          "new_offset": "0xa4"
+        },
+        {
+          "function": "0x1405d8c10",
+          "old_instruction": "0x1405d8c3d",
+          "new_instruction": "0x1405d7340",
+          "new_offset": "0xa4"
+        }
+      ]
+    },
+    {
+      "member": "BackgroundDrawType",
+      "old_offset": "0x34",
+      "new_offset": "0x148",
+      "method": "complete-layout constraint",
+      "evidence": []
+    }
+  ],
+  "game_constructor": "0x1405d2e90",
+  "login_constructor": "0x180076c10",
+  "native_background_draw_type": [
+    "0x1405d6433",
+    "0x1405d4b6d"
+  ],
+  "background_draw_type_note": "The sole remaining four-byte member occupies the unique non-alignment hole at +0x148. Inserting it there makes every other recovered offset and both native class sizes agree. No direct native access was recovered for this member.",
+  "runtime": "pending",
+  "login_base_size": {
+    "old": "0x268",
+    "new": "0x260",
+    "sized_delete_instruction": "0x1800778e9",
+    "base_vtable": "0x180136d88",
+    "derived_member_shift": "-0x8"
+  }
+}
