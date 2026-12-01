@@ -188,3 +188,15 @@ and native member stores; controls after this insertion move by eight bytes.
 `0007-nov24-find-item-layout.patch` adds the control and updates the class size
 to `0x410`. See `find-item-layout-evidence.json`. The combined ABI compile now
 passes 223 assertions. Runtime behavior remains pending.
+
+## Bank window correction
+
+The bank adds a Collection Depot button pointer at `+0x538` and a
+`UIButtonComponent` at `+0x9D8`. Existing components move by `0x8` or `0xB0`
+at the corresponding insertion boundaries. Native XML-name lookups, component
+initializers, and the deleting destructor corroborate the new `0x2410` size
+(the latter passes that size at `0x140391B7F`).
+
+`0008-nov24-bank-layout.patch` updates the members and adds a button accessor
+that supports the classic and component UI paths. The combined ABI compile
+passes 238 assertions. See `bank-layout-evidence.json`; runtime is pending.

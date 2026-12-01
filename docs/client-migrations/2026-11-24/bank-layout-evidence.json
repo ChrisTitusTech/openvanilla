@@ -1,0 +1,4347 @@
+{
+  "old": {
+    "constructor": "0x140389db0",
+    "widgets": [
+      {
+        "widget": "BNK_DoneButton",
+        "instructions": [
+          [
+            "0x14038a42f",
+            "cmp",
+            "byte ptr [rip + 0xbb5972], 0"
+          ],
+          [
+            "0x14038a436",
+            "je",
+            "0x14038af81"
+          ],
+          [
+            "0x14038a43c",
+            "mov",
+            "qword ptr [rbp + 0xf0], 0xf"
+          ],
+          [
+            "0x14038a447",
+            "mov",
+            "qword ptr [rbp + 0xe8], 0xe"
+          ],
+          [
+            "0x14038a452",
+            "movsd",
+            "xmm0, qword ptr [rip + 0x65f506]"
+          ],
+          [
+            "0x14038a45a",
+            "movsd",
+            "qword ptr [rbp + 0xd8], xmm0"
+          ],
+          [
+            "0x14038a462",
+            "mov",
+            "eax, dword ptr [rip + 0x65f500]"
+          ],
+          [
+            "0x14038a468",
+            "mov",
+            "dword ptr [rbp + 0xe0], eax"
+          ],
+          [
+            "0x14038a46e",
+            "movzx",
+            "eax, word ptr [rip + 0x65f4f7]"
+          ],
+          [
+            "0x14038a475",
+            "mov",
+            "word ptr [rbp + 0xe4], ax"
+          ],
+          [
+            "0x14038a47c",
+            "mov",
+            "byte ptr [rbp + 0xe6], 0"
+          ],
+          [
+            "0x14038a483",
+            "mov",
+            "r9d, 1"
+          ],
+          [
+            "0x14038a489",
+            "lea",
+            "r8, [rbp + 0xd8]"
+          ],
+          [
+            "0x14038a490",
+            "mov",
+            "rdx, rbx"
+          ],
+          [
+            "0x14038a493",
+            "mov",
+            "rcx, rsi"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_ChangeButton",
+        "instructions": [
+          [
+            "0x14038a4f7",
+            "mov",
+            "ecx, 0x20"
+          ],
+          [
+            "0x14038a4fc",
+            "call",
+            "0x1406f0510"
+          ],
+          [
+            "0x14038a501",
+            "mov",
+            "qword ptr [rbp + 0x88], 0x10"
+          ],
+          [
+            "0x14038a50c",
+            "mov",
+            "qword ptr [rbp + 0x90], 0x1f"
+          ],
+          [
+            "0x14038a517",
+            "movups",
+            "xmm0, xmmword ptr [rip + 0x65f452]"
+          ],
+          [
+            "0x14038a51e",
+            "movups",
+            "xmmword ptr [rax], xmm0"
+          ],
+          [
+            "0x14038a521",
+            "mov",
+            "byte ptr [rax + 0x10], 0"
+          ],
+          [
+            "0x14038a525",
+            "mov",
+            "qword ptr [rbp + 0x78], rax"
+          ],
+          [
+            "0x14038a529",
+            "mov",
+            "r9d, 1"
+          ],
+          [
+            "0x14038a52f",
+            "lea",
+            "r8, [rbp + 0x78]"
+          ],
+          [
+            "0x14038a533",
+            "mov",
+            "rdx, r12"
+          ],
+          [
+            "0x14038a536",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x14038a539",
+            "call",
+            "0x140072c80"
+          ],
+          [
+            "0x14038a53e",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038a53f",
+            "mov",
+            "rdx, qword ptr [rbp + 0x90]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_AutoButton",
+        "instructions": [
+          [
+            "0x14038a572",
+            "ja",
+            "0x14038b47a"
+          ],
+          [
+            "0x14038a578",
+            "call",
+            "0x1406f02b8"
+          ],
+          [
+            "0x14038a57d",
+            "mov",
+            "qword ptr [rbp + 0x110], 0xf"
+          ],
+          [
+            "0x14038a588",
+            "mov",
+            "qword ptr [rbp + 0x108], 0xe"
+          ],
+          [
+            "0x14038a593",
+            "movsd",
+            "xmm0, qword ptr [rip + 0x65f3ed]"
+          ],
+          [
+            "0x14038a59b",
+            "movsd",
+            "qword ptr [rbp + 0xf8], xmm0"
+          ],
+          [
+            "0x14038a5a3",
+            "mov",
+            "eax, dword ptr [rip + 0x65f3e7]"
+          ],
+          [
+            "0x14038a5a9",
+            "mov",
+            "dword ptr [rbp + 0x100], eax"
+          ],
+          [
+            "0x14038a5af",
+            "movzx",
+            "eax, word ptr [rip + 0x65f3de]"
+          ],
+          [
+            "0x14038a5b6",
+            "mov",
+            "word ptr [rbp + 0x104], ax"
+          ],
+          [
+            "0x14038a5bd",
+            "mov",
+            "byte ptr [rbp + 0x106], 0"
+          ],
+          [
+            "0x14038a5c4",
+            "mov",
+            "r9d, 1"
+          ],
+          [
+            "0x14038a5ca",
+            "lea",
+            "r8, [rbp + 0xf8]"
+          ],
+          [
+            "0x14038a5d1",
+            "lea",
+            "rdx, [rsi + 0x688]"
+          ],
+          [
+            "0x14038a5d8",
+            "mov",
+            "rcx, rsi"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_AltStorageButton",
+        "instructions": [
+          [
+            "0x14038a629",
+            "mov",
+            "qword ptr [rbp + 0x128], rdi"
+          ],
+          [
+            "0x14038a630",
+            "mov",
+            "qword ptr [rbp + 0x130], 0xf"
+          ],
+          [
+            "0x14038a63b",
+            "mov",
+            "byte ptr [rbp + 0x118], 0"
+          ],
+          [
+            "0x14038a642",
+            "mov",
+            "r8d, 0x14"
+          ],
+          [
+            "0x14038a648",
+            "lea",
+            "rdx, [rip + 0x65f349]"
+          ],
+          [
+            "0x14038a64f",
+            "lea",
+            "rcx, [rbp + 0x118]"
+          ],
+          [
+            "0x14038a656",
+            "call",
+            "0x140063b80"
+          ],
+          [
+            "0x14038a65b",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038a65c",
+            "mov",
+            "r9d, 1"
+          ],
+          [
+            "0x14038a662",
+            "lea",
+            "r8, [rbp + 0x118]"
+          ],
+          [
+            "0x14038a669",
+            "lea",
+            "rdx, [rsi + 0x730]"
+          ],
+          [
+            "0x14038a670",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x14038a673",
+            "call",
+            "0x140072c80"
+          ],
+          [
+            "0x14038a678",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038a679",
+            "mov",
+            "rdx, qword ptr [rbp + 0x130]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_FindItemButton",
+        "instructions": [
+          [
+            "0x14038a6c1",
+            "mov",
+            "qword ptr [rbp + 0x148], rdi"
+          ],
+          [
+            "0x14038a6c8",
+            "mov",
+            "qword ptr [rbp + 0x150], 0xf"
+          ],
+          [
+            "0x14038a6d3",
+            "mov",
+            "byte ptr [rbp + 0x138], 0"
+          ],
+          [
+            "0x14038a6da",
+            "mov",
+            "r8d, 0x12"
+          ],
+          [
+            "0x14038a6e0",
+            "lea",
+            "rdx, [rip + 0x65f2c9]"
+          ],
+          [
+            "0x14038a6e7",
+            "lea",
+            "rcx, [rbp + 0x138]"
+          ],
+          [
+            "0x14038a6ee",
+            "call",
+            "0x140063b80"
+          ],
+          [
+            "0x14038a6f3",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038a6f4",
+            "mov",
+            "r9d, 1"
+          ],
+          [
+            "0x14038a6fa",
+            "lea",
+            "r8, [rbp + 0x138]"
+          ],
+          [
+            "0x14038a701",
+            "lea",
+            "rdx, [rsi + 0x7d8]"
+          ],
+          [
+            "0x14038a708",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x14038a70b",
+            "call",
+            "0x140072c80"
+          ],
+          [
+            "0x14038a710",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038a711",
+            "mov",
+            "rdx, qword ptr [rbp + 0x150]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_DragonHoard",
+        "instructions": [
+          [
+            "0x14038a759",
+            "mov",
+            "qword ptr [rbp + 0x168], rdi"
+          ],
+          [
+            "0x14038a760",
+            "mov",
+            "qword ptr [rbp + 0x170], 0xf"
+          ],
+          [
+            "0x14038a76b",
+            "mov",
+            "byte ptr [rbp + 0x158], 0"
+          ],
+          [
+            "0x14038a772",
+            "mov",
+            "r8d, 0xf"
+          ],
+          [
+            "0x14038a778",
+            "lea",
+            "rdx, [rip + 0x65f249]"
+          ],
+          [
+            "0x14038a77f",
+            "lea",
+            "rcx, [rbp + 0x158]"
+          ],
+          [
+            "0x14038a786",
+            "call",
+            "0x140063b80"
+          ],
+          [
+            "0x14038a78b",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038a78c",
+            "mov",
+            "r9d, 1"
+          ],
+          [
+            "0x14038a792",
+            "lea",
+            "r8, [rbp + 0x158]"
+          ],
+          [
+            "0x14038a799",
+            "lea",
+            "rdx, [rsi + 0x880]"
+          ],
+          [
+            "0x14038a7a0",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x14038a7a3",
+            "call",
+            "0x140072c80"
+          ],
+          [
+            "0x14038a7a8",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038a7a9",
+            "mov",
+            "rdx, qword ptr [rbp + 0x170]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_TradeskillDepot",
+        "instructions": [
+          [
+            "0x14038a7f1",
+            "mov",
+            "qword ptr [rbp + 0x188], rdi"
+          ],
+          [
+            "0x14038a7f8",
+            "mov",
+            "qword ptr [rbp + 0x190], 0xf"
+          ],
+          [
+            "0x14038a803",
+            "mov",
+            "byte ptr [rbp + 0x178], 0"
+          ],
+          [
+            "0x14038a80a",
+            "mov",
+            "r8d, 0x13"
+          ],
+          [
+            "0x14038a810",
+            "lea",
+            "rdx, [rip + 0x65f1c1]"
+          ],
+          [
+            "0x14038a817",
+            "lea",
+            "rcx, [rbp + 0x178]"
+          ],
+          [
+            "0x14038a81e",
+            "call",
+            "0x140063b80"
+          ],
+          [
+            "0x14038a823",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038a824",
+            "mov",
+            "r9d, 1"
+          ],
+          [
+            "0x14038a82a",
+            "lea",
+            "r8, [rbp + 0x178]"
+          ],
+          [
+            "0x14038a831",
+            "lea",
+            "rdx, [rsi + 0x928]"
+          ],
+          [
+            "0x14038a838",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x14038a83b",
+            "call",
+            "0x140072c80"
+          ],
+          [
+            "0x14038a840",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038a841",
+            "mov",
+            "rdx, qword ptr [rbp + 0x190]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_SharedBankLabel",
+        "instructions": [
+          [
+            "0x14038a889",
+            "mov",
+            "qword ptr [rbp + 0x1a8], rdi"
+          ],
+          [
+            "0x14038a890",
+            "mov",
+            "qword ptr [rbp + 0x1b0], 0xf"
+          ],
+          [
+            "0x14038a89b",
+            "mov",
+            "byte ptr [rbp + 0x198], 0"
+          ],
+          [
+            "0x14038a8a2",
+            "mov",
+            "r8d, 0x13"
+          ],
+          [
+            "0x14038a8a8",
+            "lea",
+            "rdx, [rip + 0x65f141]"
+          ],
+          [
+            "0x14038a8af",
+            "lea",
+            "rcx, [rbp + 0x198]"
+          ],
+          [
+            "0x14038a8b6",
+            "call",
+            "0x140063b80"
+          ],
+          [
+            "0x14038a8bb",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038a8bc",
+            "mov",
+            "r9d, 1"
+          ],
+          [
+            "0x14038a8c2",
+            "lea",
+            "r8, [rbp + 0x198]"
+          ],
+          [
+            "0x14038a8c9",
+            "lea",
+            "rdx, [rsi + 0x2218]"
+          ],
+          [
+            "0x14038a8d0",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x14038a8d3",
+            "call",
+            "0x140072c80"
+          ],
+          [
+            "0x14038a8d8",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038a8d9",
+            "mov",
+            "rdx, qword ptr [rbp + 0x1b0]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_BankerName",
+        "instructions": [
+          [
+            "0x14038a921",
+            "mov",
+            "qword ptr [rbp + 0x1c8], rdi"
+          ],
+          [
+            "0x14038a928",
+            "mov",
+            "qword ptr [rbp + 0x1d0], 0xf"
+          ],
+          [
+            "0x14038a933",
+            "mov",
+            "byte ptr [rbp + 0x1b8], 0"
+          ],
+          [
+            "0x14038a93a",
+            "mov",
+            "r8d, 0xe"
+          ],
+          [
+            "0x14038a940",
+            "lea",
+            "rdx, [rip + 0x65f0c1]"
+          ],
+          [
+            "0x14038a947",
+            "lea",
+            "rcx, [rbp + 0x1b8]"
+          ],
+          [
+            "0x14038a94e",
+            "call",
+            "0x140063b80"
+          ],
+          [
+            "0x14038a953",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038a954",
+            "mov",
+            "r9d, 1"
+          ],
+          [
+            "0x14038a95a",
+            "lea",
+            "r8, [rbp + 0x1b8]"
+          ],
+          [
+            "0x14038a961",
+            "lea",
+            "rdx, [rsi + 0x22b8]"
+          ],
+          [
+            "0x14038a968",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x14038a96b",
+            "call",
+            "0x140072c80"
+          ],
+          [
+            "0x14038a970",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038a971",
+            "mov",
+            "rdx, qword ptr [rbp + 0x1d0]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_Money%d",
+        "instructions": [
+          [
+            "0x14038a9b2",
+            "mov",
+            "ebx, edi"
+          ],
+          [
+            "0x14038a9b4",
+            "lea",
+            "r12, [rip + 0x76b02d]"
+          ],
+          [
+            "0x14038a9bb",
+            "nop",
+            "dword ptr [rax + rax]"
+          ],
+          [
+            "0x14038a9c0",
+            "mov",
+            "r9d, ebx"
+          ],
+          [
+            "0x14038a9c3",
+            "lea",
+            "r8, [rip + 0x65f04e]"
+          ],
+          [
+            "0x14038a9ca",
+            "xor",
+            "edx, edx"
+          ],
+          [
+            "0x14038a9cc",
+            "lea",
+            "rcx, [rbp - 0x10]"
+          ],
+          [
+            "0x14038a9d0",
+            "call",
+            "0x1400a45f0"
+          ],
+          [
+            "0x14038a9d5",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038a9d6",
+            "mov",
+            "rdx, qword ptr [rax + 8]"
+          ],
+          [
+            "0x14038a9da",
+            "mov",
+            "qword ptr [rbp + 0x98], rdi"
+          ],
+          [
+            "0x14038a9e1",
+            "mov",
+            "qword ptr [rbp + 0xa8], rdi"
+          ],
+          [
+            "0x14038a9e8",
+            "mov",
+            "qword ptr [rbp + 0xb0], 0xf"
+          ],
+          [
+            "0x14038a9f3",
+            "mov",
+            "byte ptr [rbp + 0x98], 0"
+          ],
+          [
+            "0x14038a9fa",
+            "mov",
+            "r8, 0xffffffffffffffff"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_SharedMoney%d",
+        "instructions": [
+          [
+            "0x14038aad2",
+            "mov",
+            "ebx, edi"
+          ],
+          [
+            "0x14038aad4",
+            "nop",
+            "dword ptr [rax]"
+          ],
+          [
+            "0x14038aad8",
+            "nop",
+            "dword ptr [rax + rax]"
+          ],
+          [
+            "0x14038aae0",
+            "mov",
+            "r9d, ebx"
+          ],
+          [
+            "0x14038aae3",
+            "lea",
+            "r8, [rip + 0x65ef3e]"
+          ],
+          [
+            "0x14038aaea",
+            "xor",
+            "edx, edx"
+          ],
+          [
+            "0x14038aaec",
+            "lea",
+            "rcx, [rbp + 8]"
+          ],
+          [
+            "0x14038aaf0",
+            "call",
+            "0x1400a45f0"
+          ],
+          [
+            "0x14038aaf5",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038aaf6",
+            "mov",
+            "rdx, qword ptr [rax + 8]"
+          ],
+          [
+            "0x14038aafa",
+            "mov",
+            "qword ptr [rbp + 0xb8], rdi"
+          ],
+          [
+            "0x14038ab01",
+            "mov",
+            "qword ptr [rbp + 0xc8], rdi"
+          ],
+          [
+            "0x14038ab08",
+            "mov",
+            "qword ptr [rbp + 0xd0], 0xf"
+          ],
+          [
+            "0x14038ab13",
+            "mov",
+            "byte ptr [rbp + 0xb8], 0"
+          ],
+          [
+            "0x14038ab1a",
+            "mov",
+            "r8, 0xffffffffffffffff"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_BankSlot%d",
+        "instructions": [
+          [
+            "0x14038abe5",
+            "mov",
+            "r15d, edi"
+          ],
+          [
+            "0x14038abe8",
+            "lea",
+            "r14, [rsi + 0xd58]"
+          ],
+          [
+            "0x14038abef",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038abf0",
+            "mov",
+            "r9d, r15d"
+          ],
+          [
+            "0x14038abf3",
+            "lea",
+            "r8, [rip + 0x65ee46]"
+          ],
+          [
+            "0x14038abfa",
+            "xor",
+            "edx, edx"
+          ],
+          [
+            "0x14038abfc",
+            "lea",
+            "rcx, [rbp + 0x20]"
+          ],
+          [
+            "0x14038ac00",
+            "call",
+            "0x1400a45f0"
+          ],
+          [
+            "0x14038ac05",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038ac06",
+            "mov",
+            "rdx, qword ptr [rax + 8]"
+          ],
+          [
+            "0x14038ac0a",
+            "lea",
+            "rcx, [rsp + 0x50]"
+          ],
+          [
+            "0x14038ac0f",
+            "call",
+            "0x1405b4640"
+          ],
+          [
+            "0x14038ac14",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038ac15",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x14038ac18",
+            "lea",
+            "rdx, [rsp + 0x50]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_SharedBankSlot%d",
+        "instructions": [
+          [
+            "0x14038ada8",
+            "lea",
+            "r14, [rsi + 0x1d18]"
+          ],
+          [
+            "0x14038adaf",
+            "lea",
+            "r13, [rsi + 0x1cd8]"
+          ],
+          [
+            "0x14038adb6",
+            "nop",
+            "word ptr [rax + rax]"
+          ],
+          [
+            "0x14038adc0",
+            "mov",
+            "r9d, r15d"
+          ],
+          [
+            "0x14038adc3",
+            "lea",
+            "r8, [rip + 0x65ec86]"
+          ],
+          [
+            "0x14038adca",
+            "xor",
+            "edx, edx"
+          ],
+          [
+            "0x14038adcc",
+            "lea",
+            "rcx, [rbp + 0x38]"
+          ],
+          [
+            "0x14038add0",
+            "call",
+            "0x1400a45f0"
+          ],
+          [
+            "0x14038add5",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038add6",
+            "mov",
+            "rdx, qword ptr [rax + 8]"
+          ],
+          [
+            "0x14038adda",
+            "lea",
+            "rcx, [rsp + 0x58]"
+          ],
+          [
+            "0x14038addf",
+            "call",
+            "0x1405b4640"
+          ],
+          [
+            "0x14038ade4",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038ade5",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x14038ade8",
+            "lea",
+            "rdx, [rsp + 0x58]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_DoneButton",
+        "instructions": [
+          [
+            "0x14038af6b",
+            "add",
+            "r14, 0xa8"
+          ],
+          [
+            "0x14038af72",
+            "cmp",
+            "r15d, 8"
+          ],
+          [
+            "0x14038af76",
+            "jl",
+            "0x14038adc0"
+          ],
+          [
+            "0x14038af7c",
+            "jmp",
+            "0x14038b42f"
+          ],
+          [
+            "0x14038af81",
+            "lea",
+            "rdx, [rip + 0x65e9d8]"
+          ],
+          [
+            "0x14038af88",
+            "lea",
+            "rcx, [rsp + 0x60]"
+          ],
+          [
+            "0x14038af8d",
+            "call",
+            "0x1405b4640"
+          ],
+          [
+            "0x14038af92",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038af93",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x14038af96",
+            "lea",
+            "rdx, [rsp + 0x60]"
+          ],
+          [
+            "0x14038af9b",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x14038af9e",
+            "call",
+            "0x1405d06b0"
+          ],
+          [
+            "0x14038afa3",
+            "mov",
+            "qword ptr [rsi + 0x500], rax"
+          ],
+          [
+            "0x14038afaa",
+            "mov",
+            "rdx, qword ptr [rsp + 0x60]"
+          ],
+          [
+            "0x14038afaf",
+            "test",
+            "rdx, rdx"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_ChangeButton",
+        "instructions": [
+          [
+            "0x14038afb4",
+            "mov",
+            "qword ptr [rsp + 0x60], rdi"
+          ],
+          [
+            "0x14038afb9",
+            "lea",
+            "rcx, [rsp + 0x60]"
+          ],
+          [
+            "0x14038afbe",
+            "call",
+            "0x1405b68c0"
+          ],
+          [
+            "0x14038afc3",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038afc4",
+            "lea",
+            "rdx, [rip + 0x65e9a5]"
+          ],
+          [
+            "0x14038afcb",
+            "lea",
+            "rcx, [rsp + 0x68]"
+          ],
+          [
+            "0x14038afd0",
+            "call",
+            "0x1405b4640"
+          ],
+          [
+            "0x14038afd5",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038afd6",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x14038afd9",
+            "lea",
+            "rdx, [rsp + 0x68]"
+          ],
+          [
+            "0x14038afde",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x14038afe1",
+            "call",
+            "0x1405d06b0"
+          ],
+          [
+            "0x14038afe6",
+            "mov",
+            "qword ptr [rsi + 0x508], rax"
+          ],
+          [
+            "0x14038afed",
+            "mov",
+            "rdx, qword ptr [rsp + 0x68]"
+          ],
+          [
+            "0x14038aff2",
+            "test",
+            "rdx, rdx"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_AltStorageButton",
+        "instructions": [
+          [
+            "0x14038aff7",
+            "mov",
+            "qword ptr [rsp + 0x68], rdi"
+          ],
+          [
+            "0x14038affc",
+            "lea",
+            "rcx, [rsp + 0x68]"
+          ],
+          [
+            "0x14038b001",
+            "call",
+            "0x1405b68c0"
+          ],
+          [
+            "0x14038b006",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038b007",
+            "lea",
+            "rdx, [rip + 0x65e98a]"
+          ],
+          [
+            "0x14038b00e",
+            "lea",
+            "rcx, [rsp + 0x70]"
+          ],
+          [
+            "0x14038b013",
+            "call",
+            "0x1405b4640"
+          ],
+          [
+            "0x14038b018",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038b019",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x14038b01c",
+            "lea",
+            "rdx, [rsp + 0x70]"
+          ],
+          [
+            "0x14038b021",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x14038b024",
+            "call",
+            "0x1405d06b0"
+          ],
+          [
+            "0x14038b029",
+            "mov",
+            "qword ptr [rsi + 0x518], rax"
+          ],
+          [
+            "0x14038b030",
+            "mov",
+            "rdx, qword ptr [rsp + 0x70]"
+          ],
+          [
+            "0x14038b035",
+            "test",
+            "rdx, rdx"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_FindItemButton",
+        "instructions": [
+          [
+            "0x14038b03a",
+            "mov",
+            "qword ptr [rsp + 0x70], rdi"
+          ],
+          [
+            "0x14038b03f",
+            "lea",
+            "rcx, [rsp + 0x70]"
+          ],
+          [
+            "0x14038b044",
+            "call",
+            "0x1405b68c0"
+          ],
+          [
+            "0x14038b049",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038b04a",
+            "lea",
+            "rdx, [rip + 0x65e95f]"
+          ],
+          [
+            "0x14038b051",
+            "lea",
+            "rcx, [rsp + 0x78]"
+          ],
+          [
+            "0x14038b056",
+            "call",
+            "0x1405b4640"
+          ],
+          [
+            "0x14038b05b",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038b05c",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x14038b05f",
+            "lea",
+            "rdx, [rsp + 0x78]"
+          ],
+          [
+            "0x14038b064",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x14038b067",
+            "call",
+            "0x1405d06b0"
+          ],
+          [
+            "0x14038b06c",
+            "mov",
+            "qword ptr [rsi + 0x520], rax"
+          ],
+          [
+            "0x14038b073",
+            "mov",
+            "rdx, qword ptr [rsp + 0x78]"
+          ],
+          [
+            "0x14038b078",
+            "test",
+            "rdx, rdx"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_AutoButton",
+        "instructions": [
+          [
+            "0x14038b07d",
+            "mov",
+            "qword ptr [rsp + 0x78], rdi"
+          ],
+          [
+            "0x14038b082",
+            "lea",
+            "rcx, [rsp + 0x78]"
+          ],
+          [
+            "0x14038b087",
+            "call",
+            "0x1405b68c0"
+          ],
+          [
+            "0x14038b08c",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038b08d",
+            "lea",
+            "rdx, [rip + 0x65e8f4]"
+          ],
+          [
+            "0x14038b094",
+            "lea",
+            "rcx, [rbp - 0x80]"
+          ],
+          [
+            "0x14038b098",
+            "call",
+            "0x1405b4640"
+          ],
+          [
+            "0x14038b09d",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038b09e",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x14038b0a1",
+            "lea",
+            "rdx, [rbp - 0x80]"
+          ],
+          [
+            "0x14038b0a5",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x14038b0a8",
+            "call",
+            "0x1405d06b0"
+          ],
+          [
+            "0x14038b0ad",
+            "mov",
+            "qword ptr [rsi + 0x510], rax"
+          ],
+          [
+            "0x14038b0b4",
+            "mov",
+            "rdx, qword ptr [rbp - 0x80]"
+          ],
+          [
+            "0x14038b0b8",
+            "test",
+            "rdx, rdx"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_DragonHoard",
+        "instructions": [
+          [
+            "0x14038b0bd",
+            "mov",
+            "qword ptr [rbp - 0x80], rdi"
+          ],
+          [
+            "0x14038b0c1",
+            "lea",
+            "rcx, [rbp - 0x80]"
+          ],
+          [
+            "0x14038b0c5",
+            "call",
+            "0x1405b68c0"
+          ],
+          [
+            "0x14038b0ca",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038b0cb",
+            "lea",
+            "rdx, [rip + 0x65e8f6]"
+          ],
+          [
+            "0x14038b0d2",
+            "lea",
+            "rcx, [rbp - 0x78]"
+          ],
+          [
+            "0x14038b0d6",
+            "call",
+            "0x1405b4640"
+          ],
+          [
+            "0x14038b0db",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038b0dc",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x14038b0df",
+            "lea",
+            "rdx, [rbp - 0x78]"
+          ],
+          [
+            "0x14038b0e3",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x14038b0e6",
+            "call",
+            "0x1405d06b0"
+          ],
+          [
+            "0x14038b0eb",
+            "mov",
+            "qword ptr [rsi + 0x528], rax"
+          ],
+          [
+            "0x14038b0f2",
+            "mov",
+            "rdx, qword ptr [rbp - 0x78]"
+          ],
+          [
+            "0x14038b0f6",
+            "test",
+            "rdx, rdx"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_TradeskillDepot",
+        "instructions": [
+          [
+            "0x14038b0fb",
+            "mov",
+            "qword ptr [rbp - 0x78], rdi"
+          ],
+          [
+            "0x14038b0ff",
+            "lea",
+            "rcx, [rbp - 0x78]"
+          ],
+          [
+            "0x14038b103",
+            "call",
+            "0x1405b68c0"
+          ],
+          [
+            "0x14038b108",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038b109",
+            "lea",
+            "rdx, [rip + 0x65e8c8]"
+          ],
+          [
+            "0x14038b110",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x14038b115",
+            "call",
+            "0x1405b4640"
+          ],
+          [
+            "0x14038b11a",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038b11b",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x14038b11e",
+            "lea",
+            "rdx, [rsp + 0x40]"
+          ],
+          [
+            "0x14038b123",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x14038b126",
+            "call",
+            "0x1405d06b0"
+          ],
+          [
+            "0x14038b12b",
+            "mov",
+            "qword ptr [rsi + 0x530], rax"
+          ],
+          [
+            "0x14038b132",
+            "mov",
+            "rdx, qword ptr [rsp + 0x40]"
+          ],
+          [
+            "0x14038b137",
+            "test",
+            "rdx, rdx"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_Money%d",
+        "instructions": [
+          [
+            "0x14038b14c",
+            "mov",
+            "ebx, edi"
+          ],
+          [
+            "0x14038b14e",
+            "lea",
+            "r12, [rip + 0x76a893]"
+          ],
+          [
+            "0x14038b155",
+            "nop",
+            "word ptr [rax + rax]"
+          ],
+          [
+            "0x14038b160",
+            "mov",
+            "r9d, ebx"
+          ],
+          [
+            "0x14038b163",
+            "lea",
+            "r8, [rip + 0x65e8ae]"
+          ],
+          [
+            "0x14038b16a",
+            "xor",
+            "edx, edx"
+          ],
+          [
+            "0x14038b16c",
+            "lea",
+            "rcx, [rbp + 0x50]"
+          ],
+          [
+            "0x14038b170",
+            "call",
+            "0x1400a45f0"
+          ],
+          [
+            "0x14038b175",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038b176",
+            "mov",
+            "rdx, qword ptr [rax + 8]"
+          ],
+          [
+            "0x14038b17a",
+            "lea",
+            "rcx, [rbp - 0x70]"
+          ],
+          [
+            "0x14038b17e",
+            "call",
+            "0x1405b4640"
+          ],
+          [
+            "0x14038b183",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038b184",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x14038b187",
+            "lea",
+            "rdx, [rbp - 0x70]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_SharedMoney%d",
+        "instructions": [
+          [
+            "0x14038b1da",
+            "add",
+            "r14, 8"
+          ],
+          [
+            "0x14038b1de",
+            "cmp",
+            "ebx, 4"
+          ],
+          [
+            "0x14038b1e1",
+            "jl",
+            "0x14038b160"
+          ],
+          [
+            "0x14038b1e7",
+            "xor",
+            "r9d, r9d"
+          ],
+          [
+            "0x14038b1ea",
+            "lea",
+            "r8, [rip + 0x65e837]"
+          ],
+          [
+            "0x14038b1f1",
+            "xor",
+            "edx, edx"
+          ],
+          [
+            "0x14038b1f3",
+            "lea",
+            "rcx, [rbp - 0x40]"
+          ],
+          [
+            "0x14038b1f7",
+            "call",
+            "0x1400a45f0"
+          ],
+          [
+            "0x14038b1fc",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038b1fd",
+            "mov",
+            "rdx, qword ptr [rax + 8]"
+          ],
+          [
+            "0x14038b201",
+            "lea",
+            "rcx, [rbp - 0x68]"
+          ],
+          [
+            "0x14038b205",
+            "call",
+            "0x1405b4640"
+          ],
+          [
+            "0x14038b20a",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038b20b",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x14038b20e",
+            "lea",
+            "rdx, [rbp - 0x68]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_BankerName",
+        "instructions": [
+          [
+            "0x14038b256",
+            "jg",
+            "0x14038b263"
+          ],
+          [
+            "0x14038b258",
+            "lea",
+            "rcx, [rbp - 0x40]"
+          ],
+          [
+            "0x14038b25c",
+            "mov",
+            "rax, qword ptr [rbp - 0x40]"
+          ],
+          [
+            "0x14038b260",
+            "call",
+            "qword ptr [rax + 0x10]"
+          ],
+          [
+            "0x14038b263",
+            "lea",
+            "rdx, [rip + 0x65e79e]"
+          ],
+          [
+            "0x14038b26a",
+            "lea",
+            "rcx, [rbp - 0x60]"
+          ],
+          [
+            "0x14038b26e",
+            "call",
+            "0x1405b4640"
+          ],
+          [
+            "0x14038b273",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038b274",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x14038b277",
+            "lea",
+            "rdx, [rbp - 0x60]"
+          ],
+          [
+            "0x14038b27b",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x14038b27e",
+            "call",
+            "0x1405d06b0"
+          ],
+          [
+            "0x14038b283",
+            "mov",
+            "qword ptr [rsi + 0x3f0], rax"
+          ],
+          [
+            "0x14038b28a",
+            "mov",
+            "rdx, qword ptr [rbp - 0x60]"
+          ],
+          [
+            "0x14038b28e",
+            "test",
+            "rdx, rdx"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_SharedBankLabel",
+        "instructions": [
+          [
+            "0x14038b293",
+            "mov",
+            "qword ptr [rbp - 0x60], rdi"
+          ],
+          [
+            "0x14038b297",
+            "lea",
+            "rcx, [rbp - 0x60]"
+          ],
+          [
+            "0x14038b29b",
+            "call",
+            "0x1405b68c0"
+          ],
+          [
+            "0x14038b2a0",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038b2a1",
+            "lea",
+            "rdx, [rip + 0x65e748]"
+          ],
+          [
+            "0x14038b2a8",
+            "lea",
+            "rcx, [rbp - 0x58]"
+          ],
+          [
+            "0x14038b2ac",
+            "call",
+            "0x1405b4640"
+          ],
+          [
+            "0x14038b2b1",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038b2b2",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x14038b2b5",
+            "lea",
+            "rdx, [rbp - 0x58]"
+          ],
+          [
+            "0x14038b2b9",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x14038b2bc",
+            "call",
+            "0x1405d06b0"
+          ],
+          [
+            "0x14038b2c1",
+            "mov",
+            "qword ptr [rsi + 0x4b8], rax"
+          ],
+          [
+            "0x14038b2c8",
+            "mov",
+            "rdx, qword ptr [rbp - 0x58]"
+          ],
+          [
+            "0x14038b2cc",
+            "test",
+            "rdx, rdx"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_BankSlot%d",
+        "instructions": [
+          [
+            "0x14038b2df",
+            "mov",
+            "ebx, edi"
+          ],
+          [
+            "0x14038b2e1",
+            "nop",
+            "dword ptr [rax]"
+          ],
+          [
+            "0x14038b2e5",
+            "nop",
+            "word ptr [rax + rax]"
+          ],
+          [
+            "0x14038b2f0",
+            "mov",
+            "r9d, ebx"
+          ],
+          [
+            "0x14038b2f3",
+            "lea",
+            "r8, [rip + 0x65e746]"
+          ],
+          [
+            "0x14038b2fa",
+            "xor",
+            "edx, edx"
+          ],
+          [
+            "0x14038b2fc",
+            "lea",
+            "rcx, [rbp - 0x28]"
+          ],
+          [
+            "0x14038b300",
+            "call",
+            "0x1400a45f0"
+          ],
+          [
+            "0x14038b305",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038b306",
+            "mov",
+            "rdx, qword ptr [rax + 8]"
+          ],
+          [
+            "0x14038b30a",
+            "lea",
+            "rcx, [rbp - 0x50]"
+          ],
+          [
+            "0x14038b30e",
+            "call",
+            "0x1405b4640"
+          ],
+          [
+            "0x14038b313",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038b314",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x14038b317",
+            "lea",
+            "rdx, [rbp - 0x50]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_SharedBankSlot%d",
+        "instructions": [
+          [
+            "0x14038b39f",
+            "jl",
+            "0x14038b2f0"
+          ],
+          [
+            "0x14038b3a5",
+            "lea",
+            "rbx, [rsi + 0x4c0]"
+          ],
+          [
+            "0x14038b3ac",
+            "nop",
+            "dword ptr [rax]"
+          ],
+          [
+            "0x14038b3b0",
+            "mov",
+            "r9d, edi"
+          ],
+          [
+            "0x14038b3b3",
+            "lea",
+            "r8, [rip + 0x65e696]"
+          ],
+          [
+            "0x14038b3ba",
+            "xor",
+            "edx, edx"
+          ],
+          [
+            "0x14038b3bc",
+            "lea",
+            "rcx, [rbp + 0x78]"
+          ],
+          [
+            "0x14038b3c0",
+            "call",
+            "0x1400a45f0"
+          ],
+          [
+            "0x14038b3c5",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038b3c6",
+            "mov",
+            "rdx, qword ptr [rax + 8]"
+          ],
+          [
+            "0x14038b3ca",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x14038b3cf",
+            "call",
+            "0x1405b4640"
+          ],
+          [
+            "0x14038b3d4",
+            "nop",
+            ""
+          ],
+          [
+            "0x14038b3d5",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x14038b3d8",
+            "lea",
+            "rdx, [rsp + 0x40]"
+          ]
+        ]
+      }
+    ],
+    "vtables": [
+      "0x1409e9588",
+      "0x1408af0c8"
+    ]
+  },
+  "new": {
+    "constructor": "0x140390290",
+    "widgets": [
+      {
+        "widget": "BNK_DoneButton",
+        "instructions": [
+          [
+            "0x14039096f",
+            "cmp",
+            "byte ptr [rip + 0xbb84d2], 0"
+          ],
+          [
+            "0x140390976",
+            "je",
+            "0x140391343"
+          ],
+          [
+            "0x14039097c",
+            "mov",
+            "qword ptr [rbp + 0x30], 0xf"
+          ],
+          [
+            "0x140390984",
+            "mov",
+            "qword ptr [rbp + 0x28], 0xe"
+          ],
+          [
+            "0x14039098c",
+            "movsd",
+            "xmm0, qword ptr [rip + 0x660e5c]"
+          ],
+          [
+            "0x140390994",
+            "movsd",
+            "qword ptr [rbp + 0x18], xmm0"
+          ],
+          [
+            "0x140390999",
+            "mov",
+            "eax, dword ptr [rip + 0x660e59]"
+          ],
+          [
+            "0x14039099f",
+            "mov",
+            "dword ptr [rbp + 0x20], eax"
+          ],
+          [
+            "0x1403909a2",
+            "movzx",
+            "eax, word ptr [rip + 0x660e53]"
+          ],
+          [
+            "0x1403909a9",
+            "mov",
+            "word ptr [rbp + 0x24], ax"
+          ],
+          [
+            "0x1403909ad",
+            "mov",
+            "byte ptr [rbp + 0x26], 0"
+          ],
+          [
+            "0x1403909b1",
+            "mov",
+            "r9d, 1"
+          ],
+          [
+            "0x1403909b7",
+            "lea",
+            "r8, [rbp + 0x18]"
+          ],
+          [
+            "0x1403909bb",
+            "mov",
+            "rdx, rbx"
+          ],
+          [
+            "0x1403909be",
+            "mov",
+            "rcx, rsi"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_ChangeButton",
+        "instructions": [
+          [
+            "0x140390a16",
+            "mov",
+            "ecx, 0x20"
+          ],
+          [
+            "0x140390a1b",
+            "call",
+            "0x1406f65c0"
+          ],
+          [
+            "0x140390a20",
+            "mov",
+            "qword ptr [rbp - 0x38], 0x10"
+          ],
+          [
+            "0x140390a28",
+            "mov",
+            "qword ptr [rbp - 0x30], 0x1f"
+          ],
+          [
+            "0x140390a30",
+            "movups",
+            "xmm0, xmmword ptr [rip + 0x660dc9]"
+          ],
+          [
+            "0x140390a37",
+            "movups",
+            "xmmword ptr [rax], xmm0"
+          ],
+          [
+            "0x140390a3a",
+            "mov",
+            "byte ptr [rax + 0x10], 0"
+          ],
+          [
+            "0x140390a3e",
+            "mov",
+            "qword ptr [rbp - 0x48], rax"
+          ],
+          [
+            "0x140390a42",
+            "mov",
+            "r9d, 1"
+          ],
+          [
+            "0x140390a48",
+            "lea",
+            "r8, [rbp - 0x48]"
+          ],
+          [
+            "0x140390a4c",
+            "lea",
+            "rdx, [rsi + 0x5e8]"
+          ],
+          [
+            "0x140390a53",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x140390a56",
+            "call",
+            "0x140078580"
+          ],
+          [
+            "0x140390a5b",
+            "nop",
+            ""
+          ],
+          [
+            "0x140390a5c",
+            "mov",
+            "rdx, qword ptr [rbp - 0x30]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_AutoButton",
+        "instructions": [
+          [
+            "0x140390a8c",
+            "ja",
+            "0x14039173b"
+          ],
+          [
+            "0x140390a92",
+            "call",
+            "0x1406f6368"
+          ],
+          [
+            "0x140390a97",
+            "mov",
+            "qword ptr [rbp + 0x50], 0xf"
+          ],
+          [
+            "0x140390a9f",
+            "mov",
+            "qword ptr [rbp + 0x48], 0xe"
+          ],
+          [
+            "0x140390aa7",
+            "movsd",
+            "xmm0, qword ptr [rip + 0x660d69]"
+          ],
+          [
+            "0x140390aaf",
+            "movsd",
+            "qword ptr [rbp + 0x38], xmm0"
+          ],
+          [
+            "0x140390ab4",
+            "mov",
+            "eax, dword ptr [rip + 0x660d66]"
+          ],
+          [
+            "0x140390aba",
+            "mov",
+            "dword ptr [rbp + 0x40], eax"
+          ],
+          [
+            "0x140390abd",
+            "movzx",
+            "eax, word ptr [rip + 0x660d60]"
+          ],
+          [
+            "0x140390ac4",
+            "mov",
+            "word ptr [rbp + 0x44], ax"
+          ],
+          [
+            "0x140390ac8",
+            "mov",
+            "byte ptr [rbp + 0x46], 0"
+          ],
+          [
+            "0x140390acc",
+            "mov",
+            "r9d, 1"
+          ],
+          [
+            "0x140390ad2",
+            "lea",
+            "r8, [rbp + 0x38]"
+          ],
+          [
+            "0x140390ad6",
+            "lea",
+            "rdx, [rsi + 0x690]"
+          ],
+          [
+            "0x140390add",
+            "mov",
+            "rcx, rsi"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_AltStorageButton",
+        "instructions": [
+          [
+            "0x140390b25",
+            "mov",
+            "qword ptr [rbp + 0x68], rdi"
+          ],
+          [
+            "0x140390b29",
+            "mov",
+            "qword ptr [rbp + 0x70], 0xf"
+          ],
+          [
+            "0x140390b31",
+            "mov",
+            "byte ptr [rbp + 0x58], 0"
+          ],
+          [
+            "0x140390b35",
+            "mov",
+            "r8d, 0x14"
+          ],
+          [
+            "0x140390b3b",
+            "lea",
+            "rdx, [rip + 0x660ce6]"
+          ],
+          [
+            "0x140390b42",
+            "lea",
+            "rcx, [rbp + 0x58]"
+          ],
+          [
+            "0x140390b46",
+            "call",
+            "0x140069510"
+          ],
+          [
+            "0x140390b4b",
+            "nop",
+            ""
+          ],
+          [
+            "0x140390b4c",
+            "mov",
+            "r9d, 1"
+          ],
+          [
+            "0x140390b52",
+            "lea",
+            "r8, [rbp + 0x58]"
+          ],
+          [
+            "0x140390b56",
+            "lea",
+            "rdx, [rsi + 0x738]"
+          ],
+          [
+            "0x140390b5d",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x140390b60",
+            "call",
+            "0x140078580"
+          ],
+          [
+            "0x140390b65",
+            "nop",
+            ""
+          ],
+          [
+            "0x140390b66",
+            "mov",
+            "rdx, qword ptr [rbp + 0x70]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_FindItemButton",
+        "instructions": [
+          [
+            "0x140390ba5",
+            "mov",
+            "qword ptr [rbp + 0x88], rdi"
+          ],
+          [
+            "0x140390bac",
+            "mov",
+            "qword ptr [rbp + 0x90], 0xf"
+          ],
+          [
+            "0x140390bb7",
+            "mov",
+            "byte ptr [rbp + 0x78], 0"
+          ],
+          [
+            "0x140390bbb",
+            "mov",
+            "r8d, 0x12"
+          ],
+          [
+            "0x140390bc1",
+            "lea",
+            "rdx, [rip + 0x660c78]"
+          ],
+          [
+            "0x140390bc8",
+            "lea",
+            "rcx, [rbp + 0x78]"
+          ],
+          [
+            "0x140390bcc",
+            "call",
+            "0x140069510"
+          ],
+          [
+            "0x140390bd1",
+            "nop",
+            ""
+          ],
+          [
+            "0x140390bd2",
+            "mov",
+            "r9d, 1"
+          ],
+          [
+            "0x140390bd8",
+            "lea",
+            "r8, [rbp + 0x78]"
+          ],
+          [
+            "0x140390bdc",
+            "lea",
+            "rdx, [rsi + 0x7e0]"
+          ],
+          [
+            "0x140390be3",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x140390be6",
+            "call",
+            "0x140078580"
+          ],
+          [
+            "0x140390beb",
+            "nop",
+            ""
+          ],
+          [
+            "0x140390bec",
+            "mov",
+            "rdx, qword ptr [rbp + 0x90]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_DragonHoard",
+        "instructions": [
+          [
+            "0x140390c31",
+            "mov",
+            "qword ptr [rbp + 0xa8], rdi"
+          ],
+          [
+            "0x140390c38",
+            "mov",
+            "qword ptr [rbp + 0xb0], 0xf"
+          ],
+          [
+            "0x140390c43",
+            "mov",
+            "byte ptr [rbp + 0x98], 0"
+          ],
+          [
+            "0x140390c4a",
+            "mov",
+            "r8d, 0xf"
+          ],
+          [
+            "0x140390c50",
+            "lea",
+            "rdx, [rip + 0x660c01]"
+          ],
+          [
+            "0x140390c57",
+            "lea",
+            "rcx, [rbp + 0x98]"
+          ],
+          [
+            "0x140390c5e",
+            "call",
+            "0x140069510"
+          ],
+          [
+            "0x140390c63",
+            "nop",
+            ""
+          ],
+          [
+            "0x140390c64",
+            "mov",
+            "r9d, 1"
+          ],
+          [
+            "0x140390c6a",
+            "lea",
+            "r8, [rbp + 0x98]"
+          ],
+          [
+            "0x140390c71",
+            "lea",
+            "rdx, [rsi + 0x888]"
+          ],
+          [
+            "0x140390c78",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x140390c7b",
+            "call",
+            "0x140078580"
+          ],
+          [
+            "0x140390c80",
+            "nop",
+            ""
+          ],
+          [
+            "0x140390c81",
+            "mov",
+            "rdx, qword ptr [rbp + 0xb0]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_TradeskillDepot",
+        "instructions": [
+          [
+            "0x140390cc9",
+            "mov",
+            "qword ptr [rbp + 0xc8], rdi"
+          ],
+          [
+            "0x140390cd0",
+            "mov",
+            "qword ptr [rbp + 0xd0], 0xf"
+          ],
+          [
+            "0x140390cdb",
+            "mov",
+            "byte ptr [rbp + 0xb8], 0"
+          ],
+          [
+            "0x140390ce2",
+            "mov",
+            "r8d, 0x13"
+          ],
+          [
+            "0x140390ce8",
+            "lea",
+            "rdx, [rip + 0x660b79]"
+          ],
+          [
+            "0x140390cef",
+            "lea",
+            "rcx, [rbp + 0xb8]"
+          ],
+          [
+            "0x140390cf6",
+            "call",
+            "0x140069510"
+          ],
+          [
+            "0x140390cfb",
+            "nop",
+            ""
+          ],
+          [
+            "0x140390cfc",
+            "mov",
+            "r9d, 1"
+          ],
+          [
+            "0x140390d02",
+            "lea",
+            "r8, [rbp + 0xb8]"
+          ],
+          [
+            "0x140390d09",
+            "lea",
+            "rdx, [rsi + 0x930]"
+          ],
+          [
+            "0x140390d10",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x140390d13",
+            "call",
+            "0x140078580"
+          ],
+          [
+            "0x140390d18",
+            "nop",
+            ""
+          ],
+          [
+            "0x140390d19",
+            "mov",
+            "rdx, qword ptr [rbp + 0xd0]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_CollectionDepot",
+        "instructions": [
+          [
+            "0x140390d61",
+            "mov",
+            "qword ptr [rbp + 0xe8], rdi"
+          ],
+          [
+            "0x140390d68",
+            "mov",
+            "qword ptr [rbp + 0xf0], 0xf"
+          ],
+          [
+            "0x140390d73",
+            "mov",
+            "byte ptr [rbp + 0xd8], 0"
+          ],
+          [
+            "0x140390d7a",
+            "mov",
+            "r8d, 0x13"
+          ],
+          [
+            "0x140390d80",
+            "lea",
+            "rdx, [rip + 0x660af9]"
+          ],
+          [
+            "0x140390d87",
+            "lea",
+            "rcx, [rbp + 0xd8]"
+          ],
+          [
+            "0x140390d8e",
+            "call",
+            "0x140069510"
+          ],
+          [
+            "0x140390d93",
+            "nop",
+            ""
+          ],
+          [
+            "0x140390d94",
+            "mov",
+            "r9d, 1"
+          ],
+          [
+            "0x140390d9a",
+            "lea",
+            "r8, [rbp + 0xd8]"
+          ],
+          [
+            "0x140390da1",
+            "lea",
+            "rdx, [rsi + 0x9d8]"
+          ],
+          [
+            "0x140390da8",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x140390dab",
+            "call",
+            "0x140078580"
+          ],
+          [
+            "0x140390db0",
+            "nop",
+            ""
+          ],
+          [
+            "0x140390db1",
+            "mov",
+            "rdx, qword ptr [rbp + 0xf0]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_SharedBankLabel",
+        "instructions": [
+          [
+            "0x140390df9",
+            "mov",
+            "qword ptr [rbp + 0x108], rdi"
+          ],
+          [
+            "0x140390e00",
+            "mov",
+            "qword ptr [rbp + 0x110], 0xf"
+          ],
+          [
+            "0x140390e0b",
+            "mov",
+            "byte ptr [rbp + 0xf8], 0"
+          ],
+          [
+            "0x140390e12",
+            "mov",
+            "r8d, 0x13"
+          ],
+          [
+            "0x140390e18",
+            "lea",
+            "rdx, [rip + 0x660a79]"
+          ],
+          [
+            "0x140390e1f",
+            "lea",
+            "rcx, [rbp + 0xf8]"
+          ],
+          [
+            "0x140390e26",
+            "call",
+            "0x140069510"
+          ],
+          [
+            "0x140390e2b",
+            "nop",
+            ""
+          ],
+          [
+            "0x140390e2c",
+            "mov",
+            "r9d, 1"
+          ],
+          [
+            "0x140390e32",
+            "lea",
+            "r8, [rbp + 0xf8]"
+          ],
+          [
+            "0x140390e39",
+            "lea",
+            "rdx, [rsi + 0x22c8]"
+          ],
+          [
+            "0x140390e40",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x140390e43",
+            "call",
+            "0x140078580"
+          ],
+          [
+            "0x140390e48",
+            "nop",
+            ""
+          ],
+          [
+            "0x140390e49",
+            "mov",
+            "rdx, qword ptr [rbp + 0x110]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_BankerName",
+        "instructions": [
+          [
+            "0x140390e91",
+            "mov",
+            "qword ptr [rbp + 0x128], rdi"
+          ],
+          [
+            "0x140390e98",
+            "mov",
+            "qword ptr [rbp + 0x130], 0xf"
+          ],
+          [
+            "0x140390ea3",
+            "mov",
+            "byte ptr [rbp + 0x118], 0"
+          ],
+          [
+            "0x140390eaa",
+            "mov",
+            "r8d, 0xe"
+          ],
+          [
+            "0x140390eb0",
+            "lea",
+            "rdx, [rip + 0x6609f9]"
+          ],
+          [
+            "0x140390eb7",
+            "lea",
+            "rcx, [rbp + 0x118]"
+          ],
+          [
+            "0x140390ebe",
+            "call",
+            "0x140069510"
+          ],
+          [
+            "0x140390ec3",
+            "nop",
+            ""
+          ],
+          [
+            "0x140390ec4",
+            "mov",
+            "r9d, 1"
+          ],
+          [
+            "0x140390eca",
+            "lea",
+            "r8, [rbp + 0x118]"
+          ],
+          [
+            "0x140390ed1",
+            "lea",
+            "rdx, [rsi + 0x2368]"
+          ],
+          [
+            "0x140390ed8",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x140390edb",
+            "call",
+            "0x140078580"
+          ],
+          [
+            "0x140390ee0",
+            "nop",
+            ""
+          ],
+          [
+            "0x140390ee1",
+            "mov",
+            "rdx, qword ptr [rbp + 0x130]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_Money%d",
+        "instructions": [
+          [
+            "0x140390f22",
+            "mov",
+            "ebx, edi"
+          ],
+          [
+            "0x140390f24",
+            "lea",
+            "r15, [rip + 0x76c97d]"
+          ],
+          [
+            "0x140390f2b",
+            "nop",
+            "dword ptr [rax + rax]"
+          ],
+          [
+            "0x140390f30",
+            "mov",
+            "r9d, ebx"
+          ],
+          [
+            "0x140390f33",
+            "lea",
+            "r8, [rip + 0x660986]"
+          ],
+          [
+            "0x140390f3a",
+            "xor",
+            "edx, edx"
+          ],
+          [
+            "0x140390f3c",
+            "lea",
+            "rcx, [rsp + 0x60]"
+          ],
+          [
+            "0x140390f41",
+            "call",
+            "0x1400588a0"
+          ],
+          [
+            "0x140390f46",
+            "nop",
+            ""
+          ],
+          [
+            "0x140390f47",
+            "mov",
+            "rdx, qword ptr [rax + 8]"
+          ],
+          [
+            "0x140390f4b",
+            "mov",
+            "qword ptr [rbp - 0x28], rdi"
+          ],
+          [
+            "0x140390f4f",
+            "mov",
+            "qword ptr [rbp - 0x18], rdi"
+          ],
+          [
+            "0x140390f53",
+            "mov",
+            "qword ptr [rbp - 0x10], 0xf"
+          ],
+          [
+            "0x140390f5b",
+            "mov",
+            "byte ptr [rbp - 0x28], 0"
+          ],
+          [
+            "0x140390f5f",
+            "mov",
+            "r8, 0xffffffffffffffff"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_SharedMoney%d",
+        "instructions": [
+          [
+            "0x14039101e",
+            "jl",
+            "0x140390f30"
+          ],
+          [
+            "0x140391024",
+            "mov",
+            "ebx, edi"
+          ],
+          [
+            "0x140391026",
+            "nop",
+            "word ptr [rax + rax]"
+          ],
+          [
+            "0x140391030",
+            "mov",
+            "r9d, ebx"
+          ],
+          [
+            "0x140391033",
+            "lea",
+            "r8, [rip + 0x660896]"
+          ],
+          [
+            "0x14039103a",
+            "xor",
+            "edx, edx"
+          ],
+          [
+            "0x14039103c",
+            "lea",
+            "rcx, [rsp + 0x78]"
+          ],
+          [
+            "0x140391041",
+            "call",
+            "0x1400588a0"
+          ],
+          [
+            "0x140391046",
+            "nop",
+            ""
+          ],
+          [
+            "0x140391047",
+            "mov",
+            "rdx, qword ptr [rax + 8]"
+          ],
+          [
+            "0x14039104b",
+            "mov",
+            "qword ptr [rbp - 8], rdi"
+          ],
+          [
+            "0x14039104f",
+            "mov",
+            "qword ptr [rbp + 8], rdi"
+          ],
+          [
+            "0x140391053",
+            "mov",
+            "qword ptr [rbp + 0x10], 0xf"
+          ],
+          [
+            "0x14039105b",
+            "mov",
+            "byte ptr [rbp - 8], 0"
+          ],
+          [
+            "0x14039105f",
+            "mov",
+            "r8, 0xffffffffffffffff"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_BankSlot%d",
+        "instructions": [
+          [
+            "0x14039111b",
+            "lea",
+            "r14, [rsi + 0xe30]"
+          ],
+          [
+            "0x140391122",
+            "lea",
+            "r12, [rip + 0x76c77f]"
+          ],
+          [
+            "0x140391129",
+            "nop",
+            "dword ptr [rax]"
+          ],
+          [
+            "0x140391130",
+            "mov",
+            "r9d, r15d"
+          ],
+          [
+            "0x140391133",
+            "lea",
+            "r8, [rip + 0x6607ae]"
+          ],
+          [
+            "0x14039113a",
+            "xor",
+            "edx, edx"
+          ],
+          [
+            "0x14039113c",
+            "lea",
+            "rcx, [rbp - 0x70]"
+          ],
+          [
+            "0x140391140",
+            "call",
+            "0x1400588a0"
+          ],
+          [
+            "0x140391145",
+            "nop",
+            ""
+          ],
+          [
+            "0x140391146",
+            "mov",
+            "rdx, qword ptr [rax + 8]"
+          ],
+          [
+            "0x14039114a",
+            "lea",
+            "rcx, [rsp + 0x48]"
+          ],
+          [
+            "0x14039114f",
+            "call",
+            "0x1405baa20"
+          ],
+          [
+            "0x140391154",
+            "nop",
+            ""
+          ],
+          [
+            "0x140391155",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x140391158",
+            "lea",
+            "rdx, [rsp + 0x48]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_SharedBankSlot%d",
+        "instructions": [
+          [
+            "0x14039126c",
+            "jl",
+            "0x140391130"
+          ],
+          [
+            "0x140391272",
+            "mov",
+            "r12, qword ptr [rsp + 0x50]"
+          ],
+          [
+            "0x140391277",
+            "nop",
+            "word ptr [rax + rax]"
+          ],
+          [
+            "0x140391280",
+            "mov",
+            "r9d, edi"
+          ],
+          [
+            "0x140391283",
+            "lea",
+            "r8, [rip + 0x66066e]"
+          ],
+          [
+            "0x14039128a",
+            "xor",
+            "edx, edx"
+          ],
+          [
+            "0x14039128c",
+            "lea",
+            "rcx, [rbp - 0x48]"
+          ],
+          [
+            "0x140391290",
+            "call",
+            "0x1400588a0"
+          ],
+          [
+            "0x140391295",
+            "nop",
+            ""
+          ],
+          [
+            "0x140391296",
+            "mov",
+            "rdx, qword ptr [rax + 8]"
+          ],
+          [
+            "0x14039129a",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x14039129f",
+            "call",
+            "0x1405baa20"
+          ],
+          [
+            "0x1403912a4",
+            "nop",
+            ""
+          ],
+          [
+            "0x1403912a5",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x1403912a8",
+            "lea",
+            "rdx, [rsp + 0x40]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_DoneButton",
+        "instructions": [
+          [
+            "0x14039132e",
+            "add",
+            "r12, 0xa8"
+          ],
+          [
+            "0x140391335",
+            "cmp",
+            "edi, 8"
+          ],
+          [
+            "0x140391338",
+            "jl",
+            "0x140391280"
+          ],
+          [
+            "0x14039133e",
+            "jmp",
+            "0x1403916ef"
+          ],
+          [
+            "0x140391343",
+            "lea",
+            "rdx, [rip + 0x6604a6]"
+          ],
+          [
+            "0x14039134a",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x14039134f",
+            "call",
+            "0x1405baa20"
+          ],
+          [
+            "0x140391354",
+            "nop",
+            ""
+          ],
+          [
+            "0x140391355",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x140391358",
+            "lea",
+            "rdx, [rsp + 0x40]"
+          ],
+          [
+            "0x14039135d",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x140391360",
+            "call",
+            "0x1405e2bc0"
+          ],
+          [
+            "0x140391365",
+            "mov",
+            "qword ptr [rsi + 0x500], rax"
+          ],
+          [
+            "0x14039136c",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x140391371",
+            "call",
+            "0x140056ff0"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_ChangeButton",
+        "instructions": [
+          [
+            "0x140391360",
+            "call",
+            "0x1405e2bc0"
+          ],
+          [
+            "0x140391365",
+            "mov",
+            "qword ptr [rsi + 0x500], rax"
+          ],
+          [
+            "0x14039136c",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x140391371",
+            "call",
+            "0x140056ff0"
+          ],
+          [
+            "0x140391376",
+            "lea",
+            "rdx, [rip + 0x660483]"
+          ],
+          [
+            "0x14039137d",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x140391382",
+            "call",
+            "0x1405baa20"
+          ],
+          [
+            "0x140391387",
+            "nop",
+            ""
+          ],
+          [
+            "0x140391388",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x14039138b",
+            "lea",
+            "rdx, [rsp + 0x40]"
+          ],
+          [
+            "0x140391390",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x140391393",
+            "call",
+            "0x1405e2bc0"
+          ],
+          [
+            "0x140391398",
+            "mov",
+            "qword ptr [rsi + 0x508], rax"
+          ],
+          [
+            "0x14039139f",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x1403913a4",
+            "call",
+            "0x140056ff0"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_AltStorageButton",
+        "instructions": [
+          [
+            "0x140391393",
+            "call",
+            "0x1405e2bc0"
+          ],
+          [
+            "0x140391398",
+            "mov",
+            "qword ptr [rsi + 0x508], rax"
+          ],
+          [
+            "0x14039139f",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x1403913a4",
+            "call",
+            "0x140056ff0"
+          ],
+          [
+            "0x1403913a9",
+            "lea",
+            "rdx, [rip + 0x660478]"
+          ],
+          [
+            "0x1403913b0",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x1403913b5",
+            "call",
+            "0x1405baa20"
+          ],
+          [
+            "0x1403913ba",
+            "nop",
+            ""
+          ],
+          [
+            "0x1403913bb",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x1403913be",
+            "lea",
+            "rdx, [rsp + 0x40]"
+          ],
+          [
+            "0x1403913c3",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x1403913c6",
+            "call",
+            "0x1405e2bc0"
+          ],
+          [
+            "0x1403913cb",
+            "mov",
+            "qword ptr [rsi + 0x518], rax"
+          ],
+          [
+            "0x1403913d2",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x1403913d7",
+            "call",
+            "0x140056ff0"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_FindItemButton",
+        "instructions": [
+          [
+            "0x1403913c6",
+            "call",
+            "0x1405e2bc0"
+          ],
+          [
+            "0x1403913cb",
+            "mov",
+            "qword ptr [rsi + 0x518], rax"
+          ],
+          [
+            "0x1403913d2",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x1403913d7",
+            "call",
+            "0x140056ff0"
+          ],
+          [
+            "0x1403913dc",
+            "lea",
+            "rdx, [rip + 0x66045d]"
+          ],
+          [
+            "0x1403913e3",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x1403913e8",
+            "call",
+            "0x1405baa20"
+          ],
+          [
+            "0x1403913ed",
+            "nop",
+            ""
+          ],
+          [
+            "0x1403913ee",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x1403913f1",
+            "lea",
+            "rdx, [rsp + 0x40]"
+          ],
+          [
+            "0x1403913f6",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x1403913f9",
+            "call",
+            "0x1405e2bc0"
+          ],
+          [
+            "0x1403913fe",
+            "mov",
+            "qword ptr [rsi + 0x520], rax"
+          ],
+          [
+            "0x140391405",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x14039140a",
+            "call",
+            "0x140056ff0"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_AutoButton",
+        "instructions": [
+          [
+            "0x1403913f9",
+            "call",
+            "0x1405e2bc0"
+          ],
+          [
+            "0x1403913fe",
+            "mov",
+            "qword ptr [rsi + 0x520], rax"
+          ],
+          [
+            "0x140391405",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x14039140a",
+            "call",
+            "0x140056ff0"
+          ],
+          [
+            "0x14039140f",
+            "lea",
+            "rdx, [rip + 0x660402]"
+          ],
+          [
+            "0x140391416",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x14039141b",
+            "call",
+            "0x1405baa20"
+          ],
+          [
+            "0x140391420",
+            "nop",
+            ""
+          ],
+          [
+            "0x140391421",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x140391424",
+            "lea",
+            "rdx, [rsp + 0x40]"
+          ],
+          [
+            "0x140391429",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x14039142c",
+            "call",
+            "0x1405e2bc0"
+          ],
+          [
+            "0x140391431",
+            "mov",
+            "qword ptr [rsi + 0x510], rax"
+          ],
+          [
+            "0x140391438",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x14039143d",
+            "call",
+            "0x140056ff0"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_DragonHoard",
+        "instructions": [
+          [
+            "0x14039142c",
+            "call",
+            "0x1405e2bc0"
+          ],
+          [
+            "0x140391431",
+            "mov",
+            "qword ptr [rsi + 0x510], rax"
+          ],
+          [
+            "0x140391438",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x14039143d",
+            "call",
+            "0x140056ff0"
+          ],
+          [
+            "0x140391442",
+            "lea",
+            "rdx, [rip + 0x66040f]"
+          ],
+          [
+            "0x140391449",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x14039144e",
+            "call",
+            "0x1405baa20"
+          ],
+          [
+            "0x140391453",
+            "nop",
+            ""
+          ],
+          [
+            "0x140391454",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x140391457",
+            "lea",
+            "rdx, [rsp + 0x40]"
+          ],
+          [
+            "0x14039145c",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x14039145f",
+            "call",
+            "0x1405e2bc0"
+          ],
+          [
+            "0x140391464",
+            "mov",
+            "qword ptr [rsi + 0x528], rax"
+          ],
+          [
+            "0x14039146b",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x140391470",
+            "call",
+            "0x140056ff0"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_TradeskillDepot",
+        "instructions": [
+          [
+            "0x14039145f",
+            "call",
+            "0x1405e2bc0"
+          ],
+          [
+            "0x140391464",
+            "mov",
+            "qword ptr [rsi + 0x528], rax"
+          ],
+          [
+            "0x14039146b",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x140391470",
+            "call",
+            "0x140056ff0"
+          ],
+          [
+            "0x140391475",
+            "lea",
+            "rdx, [rip + 0x6603ec]"
+          ],
+          [
+            "0x14039147c",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x140391481",
+            "call",
+            "0x1405baa20"
+          ],
+          [
+            "0x140391486",
+            "nop",
+            ""
+          ],
+          [
+            "0x140391487",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x14039148a",
+            "lea",
+            "rdx, [rsp + 0x40]"
+          ],
+          [
+            "0x14039148f",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x140391492",
+            "call",
+            "0x1405e2bc0"
+          ],
+          [
+            "0x140391497",
+            "mov",
+            "qword ptr [rsi + 0x530], rax"
+          ],
+          [
+            "0x14039149e",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x1403914a3",
+            "call",
+            "0x140056ff0"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_CollectionDepot",
+        "instructions": [
+          [
+            "0x140391492",
+            "call",
+            "0x1405e2bc0"
+          ],
+          [
+            "0x140391497",
+            "mov",
+            "qword ptr [rsi + 0x530], rax"
+          ],
+          [
+            "0x14039149e",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x1403914a3",
+            "call",
+            "0x140056ff0"
+          ],
+          [
+            "0x1403914a8",
+            "lea",
+            "rdx, [rip + 0x6603d1]"
+          ],
+          [
+            "0x1403914af",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x1403914b4",
+            "call",
+            "0x1405baa20"
+          ],
+          [
+            "0x1403914b9",
+            "nop",
+            ""
+          ],
+          [
+            "0x1403914ba",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x1403914bd",
+            "lea",
+            "rdx, [rsp + 0x40]"
+          ],
+          [
+            "0x1403914c2",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x1403914c5",
+            "call",
+            "0x1405e2bc0"
+          ],
+          [
+            "0x1403914ca",
+            "mov",
+            "qword ptr [rsi + 0x538], rax"
+          ],
+          [
+            "0x1403914d1",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x1403914d6",
+            "call",
+            "0x140056ff0"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_Money%d",
+        "instructions": [
+          [
+            "0x1403914d6",
+            "call",
+            "0x140056ff0"
+          ],
+          [
+            "0x1403914db",
+            "mov",
+            "ebx, edi"
+          ],
+          [
+            "0x1403914dd",
+            "nop",
+            "dword ptr [rax]"
+          ],
+          [
+            "0x1403914e0",
+            "mov",
+            "r9d, ebx"
+          ],
+          [
+            "0x1403914e3",
+            "lea",
+            "r8, [rip + 0x6603d6]"
+          ],
+          [
+            "0x1403914ea",
+            "xor",
+            "edx, edx"
+          ],
+          [
+            "0x1403914ec",
+            "lea",
+            "rcx, [rbp - 0x48]"
+          ],
+          [
+            "0x1403914f0",
+            "call",
+            "0x1400588a0"
+          ],
+          [
+            "0x1403914f5",
+            "nop",
+            ""
+          ],
+          [
+            "0x1403914f6",
+            "mov",
+            "rdx, qword ptr [rax + 8]"
+          ],
+          [
+            "0x1403914fa",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x1403914ff",
+            "call",
+            "0x1405baa20"
+          ],
+          [
+            "0x140391504",
+            "nop",
+            ""
+          ],
+          [
+            "0x140391505",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x140391508",
+            "lea",
+            "rdx, [rsp + 0x40]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_SharedMoney%d",
+        "instructions": [
+          [
+            "0x14039152e",
+            "lea",
+            "r15, [r15 + 8]"
+          ],
+          [
+            "0x140391532",
+            "cmp",
+            "ebx, 4"
+          ],
+          [
+            "0x140391535",
+            "jl",
+            "0x1403914e0"
+          ],
+          [
+            "0x140391537",
+            "xor",
+            "r9d, r9d"
+          ],
+          [
+            "0x14039153a",
+            "lea",
+            "r8, [rip + 0x66038f]"
+          ],
+          [
+            "0x140391541",
+            "xor",
+            "edx, edx"
+          ],
+          [
+            "0x140391543",
+            "lea",
+            "rcx, [rbp - 0x48]"
+          ],
+          [
+            "0x140391547",
+            "call",
+            "0x1400588a0"
+          ],
+          [
+            "0x14039154c",
+            "nop",
+            ""
+          ],
+          [
+            "0x14039154d",
+            "mov",
+            "rdx, qword ptr [rax + 8]"
+          ],
+          [
+            "0x140391551",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x140391556",
+            "call",
+            "0x1405baa20"
+          ],
+          [
+            "0x14039155b",
+            "nop",
+            ""
+          ],
+          [
+            "0x14039155c",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x14039155f",
+            "lea",
+            "rdx, [rsp + 0x40]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_BankerName",
+        "instructions": [
+          [
+            "0x140391578",
+            "call",
+            "0x140056ff0"
+          ],
+          [
+            "0x14039157d",
+            "nop",
+            ""
+          ],
+          [
+            "0x14039157e",
+            "lea",
+            "rcx, [rbp - 0x48]"
+          ],
+          [
+            "0x140391582",
+            "call",
+            "0x1400577e0"
+          ],
+          [
+            "0x140391587",
+            "lea",
+            "rdx, [rip + 0x660322]"
+          ],
+          [
+            "0x14039158e",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x140391593",
+            "call",
+            "0x1405baa20"
+          ],
+          [
+            "0x140391598",
+            "nop",
+            ""
+          ],
+          [
+            "0x140391599",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x14039159c",
+            "lea",
+            "rdx, [rsp + 0x40]"
+          ],
+          [
+            "0x1403915a1",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x1403915a4",
+            "call",
+            "0x1405e2bc0"
+          ],
+          [
+            "0x1403915a9",
+            "mov",
+            "qword ptr [rsi + 0x3f0], rax"
+          ],
+          [
+            "0x1403915b0",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x1403915b5",
+            "call",
+            "0x140056ff0"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_SharedBankLabel",
+        "instructions": [
+          [
+            "0x1403915a4",
+            "call",
+            "0x1405e2bc0"
+          ],
+          [
+            "0x1403915a9",
+            "mov",
+            "qword ptr [rsi + 0x3f0], rax"
+          ],
+          [
+            "0x1403915b0",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x1403915b5",
+            "call",
+            "0x140056ff0"
+          ],
+          [
+            "0x1403915ba",
+            "lea",
+            "rdx, [rip + 0x6602d7]"
+          ],
+          [
+            "0x1403915c1",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x1403915c6",
+            "call",
+            "0x1405baa20"
+          ],
+          [
+            "0x1403915cb",
+            "nop",
+            ""
+          ],
+          [
+            "0x1403915cc",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x1403915cf",
+            "lea",
+            "rdx, [rsp + 0x40]"
+          ],
+          [
+            "0x1403915d4",
+            "mov",
+            "rcx, rsi"
+          ],
+          [
+            "0x1403915d7",
+            "call",
+            "0x1405e2bc0"
+          ],
+          [
+            "0x1403915dc",
+            "mov",
+            "qword ptr [rsi + 0x4b8], rax"
+          ],
+          [
+            "0x1403915e3",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x1403915e8",
+            "call",
+            "0x140056ff0"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_BankSlot%d",
+        "instructions": [
+          [
+            "0x1403915e8",
+            "call",
+            "0x140056ff0"
+          ],
+          [
+            "0x1403915ed",
+            "mov",
+            "ebx, edi"
+          ],
+          [
+            "0x1403915ef",
+            "nop",
+            ""
+          ],
+          [
+            "0x1403915f0",
+            "mov",
+            "r9d, ebx"
+          ],
+          [
+            "0x1403915f3",
+            "lea",
+            "r8, [rip + 0x6602ee]"
+          ],
+          [
+            "0x1403915fa",
+            "xor",
+            "edx, edx"
+          ],
+          [
+            "0x1403915fc",
+            "lea",
+            "rcx, [rbp - 0x48]"
+          ],
+          [
+            "0x140391600",
+            "call",
+            "0x1400588a0"
+          ],
+          [
+            "0x140391605",
+            "nop",
+            ""
+          ],
+          [
+            "0x140391606",
+            "mov",
+            "rdx, qword ptr [rax + 8]"
+          ],
+          [
+            "0x14039160a",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x14039160f",
+            "call",
+            "0x1405baa20"
+          ],
+          [
+            "0x140391614",
+            "nop",
+            ""
+          ],
+          [
+            "0x140391615",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x140391618",
+            "lea",
+            "rdx, [rsp + 0x40]"
+          ]
+        ]
+      },
+      {
+        "widget": "BNK_SharedBankSlot%d",
+        "instructions": [
+          [
+            "0x140391666",
+            "jl",
+            "0x1403915f0"
+          ],
+          [
+            "0x140391668",
+            "lea",
+            "rbx, [rsi + 0x4c0]"
+          ],
+          [
+            "0x14039166f",
+            "nop",
+            ""
+          ],
+          [
+            "0x140391670",
+            "mov",
+            "r9d, edi"
+          ],
+          [
+            "0x140391673",
+            "lea",
+            "r8, [rip + 0x66027e]"
+          ],
+          [
+            "0x14039167a",
+            "xor",
+            "edx, edx"
+          ],
+          [
+            "0x14039167c",
+            "lea",
+            "rcx, [rbp - 0x48]"
+          ],
+          [
+            "0x140391680",
+            "call",
+            "0x1400588a0"
+          ],
+          [
+            "0x140391685",
+            "nop",
+            ""
+          ],
+          [
+            "0x140391686",
+            "mov",
+            "rdx, qword ptr [rax + 8]"
+          ],
+          [
+            "0x14039168a",
+            "lea",
+            "rcx, [rsp + 0x40]"
+          ],
+          [
+            "0x14039168f",
+            "call",
+            "0x1405baa20"
+          ],
+          [
+            "0x140391694",
+            "nop",
+            ""
+          ],
+          [
+            "0x140391695",
+            "mov",
+            "r8b, 1"
+          ],
+          [
+            "0x140391698",
+            "lea",
+            "rdx, [rsp + 0x40]"
+          ]
+        ]
+      }
+    ],
+    "vtables": [
+      "0x1409f1418",
+      "0x1408b70e8"
+    ]
+  },
+  "sizes": {
+    "old": "0x2360",
+    "new": "0x2410",
+    "old_sized_delete_instruction": "0x14038b743",
+    "new_sized_delete_instruction": "0x140391b7f",
+    "runtime": "pending"
+  }
+}
