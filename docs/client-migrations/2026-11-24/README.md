@@ -1,8 +1,10 @@
 # November 24, 2026 client migration investigation
 
 Status: incomplete. These files are analysis evidence, not a supported client
-update. No active eqlib definitions, version guards, or game binaries were
-changed. No build or runtime compatibility result is claimed.
+update. Three companion DLL offsets have been corrected in fork-owned patch
+`tools/linux/patches/eqlib/0003-nov24-companion-offsets.patch`. Executable offsets,
+member layouts, version guards, and game binaries remain unchanged. No runtime
+compatibility result is claimed.
 
 ## Inputs
 
@@ -120,3 +122,20 @@ these scripts. The caches include executable contents and are not committed.
 
 The tracked JSON files preserve the current findings without requiring those
 scratch caches. The scripts are exploratory, not production migration tools.
+
+## Companion DLL corrections
+
+The new binaries were inspected directly, without the old DLLs. The graphics
+fopen wrapper is at `0x180285BA4`: it loads sharing mode `0x40` and tail-calls
+the three-argument file-opening routine. The shader-resource accessor is at
+`0x1801264F0`: it flushes uploads, checks the cached SRV at Texture offset
+`0x58`, and calls ID3D11Device::CreateShaderResourceView when needed.
+
+The login-module texture loader is at `0x18008ED00`. Its texture-index check,
+texture cache, UI-path lookup/fallback, and graphics load call match the
+corresponding executable implementation. The Test-branch address `0x18008EE80`
+is inside this function and was rejected.
+
+Static checks include complete functions assembled from chained unwind ranges,
+not only the first unwind fragment. Details and code fingerprints are in
+`companion-offset-evidence.json`. Runtime checks remain pending.

@@ -1,0 +1,29 @@
+[
+  {
+    "module": "EQGraphics.dll",
+    "module_sha256": "fecc501c68a329084ea2700d6505dad3b6a40f3823ab032fdc3af46ad03647d5",
+    "symbol": "DX9Wrapper__DX11__Texture__GetShaderResourceView_x",
+    "address": "0x1801264f0",
+    "function_bytes_sha256": "270348c8f33c0e506f02e4e6f0671ed1d3424ebc8119747c41dd0a346e00c93b",
+    "static_checks": "passed",
+    "runtime_check": "pending"
+  },
+  {
+    "module": "EQGraphics.dll",
+    "module_sha256": "fecc501c68a329084ea2700d6505dad3b6a40f3823ab032fdc3af46ad03647d5",
+    "symbol": "__eqgraphics_fopen_x",
+    "address": "0x180285ba4",
+    "function_bytes_sha256": "0c31ff8bd3283739e2d08ca85c777e7a19685af0792336bd58846c111d9ed577",
+    "static_checks": "passed",
+    "runtime_check": "pending"
+  },
+  {
+    "module": "eqmain.dll",
+    "module_sha256": "5a4a339612e109639bf4607da6a2469d73a6d089e302871771e8891da4e3bf64",
+    "symbol": "EQMain__CEQSuiteTextureLoader__GetTexture_x",
+    "address": "0x18008ed00",
+    "function_bytes_sha256": "df983ea9bb13c235800680b6ba7e27579406232c4d11c4ac512177f5df7738a8",
+    "static_checks": "passed",
+    "runtime_check": "pending"
+  }
+]
