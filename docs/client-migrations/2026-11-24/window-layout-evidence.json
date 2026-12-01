@@ -2510,17 +2510,16 @@
       "member": "BackgroundDrawType",
       "old_offset": "0x34",
       "new_offset": "0x148",
-      "method": "complete-layout constraint",
+      "method": "unidentified four-byte storage; semantic legacy name unverified",
       "evidence": []
     }
   ],
   "game_constructor": "0x1405d2e90",
   "login_constructor": "0x180076c10",
   "native_background_draw_type": [
-    "0x1405d6433",
     "0x1405d4b6d"
   ],
-  "background_draw_type_note": "The sole remaining four-byte member occupies the unique non-alignment hole at +0x148. Inserting it there makes every other recovered offset and both native class sizes agree. No direct native access was recovered for this member.",
+  "background_draw_type_note": "The unique non-alignment gap at +0x148 reserves four bytes. BackgroundDrawType is retained only as an unverified legacy source name; no direct native access proves that meaning. The inspector now labels raw storage unverified and does not interpret it as an enum. Native draw dispatch at 0x1405d4b6d uses DrawTemplate+0x28; previous 0x1405d6433 citation was not an instruction boundary and has been removed.",
   "runtime": "pending",
   "login_base_size": {
     "old": "0x268",

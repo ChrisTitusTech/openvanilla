@@ -50,7 +50,8 @@ for i = 0, 32 do
 end
 f:write('occupied_inventory_slots=', item_count, '\n')
 local buff_count = 0
-for i = 1, 42 do
+local max_buff_slots = tonumber(mq.parse('${Me.MaxBuffSlots}')) or 0
+for i = 1, max_buff_slots do
  local id = mq.parse('${Me.Buff[' .. i .. '].Spell.ID}')
  if tonumber(id) and tonumber(id) > 0 then
   buff_count = buff_count + 1
