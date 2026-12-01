@@ -1,18 +1,19 @@
 -- Stable tank kill target, independent of temporary add-control targets.
 local mq=require('mq')
+local tlo=require('automacros.tlo')
+local TLO=tlo.TLO
+local read,num=tlo.str,tlo.number
 local Obs=require('automacros.observer')
 local M={}
-local function read(e) return mq.parse('${'..e..'}') end
-local function num(e) return tonumber(read(e)) or 0 end
 local function tank()
-    local assigned=num('Group.MainTank.ID')
+    local assigned=num(TLO.Group.MainTank.ID())
     local fallback
-    for i=1,math.min(5,num('Group.Members')) do
-        local e='Group.Member['..i..']'
-        local id=num(e..'.ID');local class=read(e..'.Class.ShortName')
-        local name=read(e..'.Name')
-        if id>0 and read(e..'.Mercenary')~='TRUE' and read(e..'.Offline')~='TRUE' and
-            read(e..'.OtherZone')~='TRUE' and num(e..'.PctHPs')>0 and
+    for i=1,math.min(5,num(TLO.Group.Members())) do
+        local e=TLO.Group.Member(i)
+        local id=num(e.ID());local class=read(e.Class.ShortName())
+        local name=read(e.Name())
+        if id>0 and read(e.Mercenary())~='TRUE' and read(e.Offline())~='TRUE' and
+            read(e.OtherZone())~='TRUE' and num(e.PctHPs())>0 and
             (class=='WAR' or class=='PAL' or class=='SHD') and name and name:match('^[%w_%-]+$') and name~='NULL' then
             local peer={id=id,name=name}
             if id==assigned then return peer end
@@ -36,10 +37,10 @@ function M.remote(r)
     if not peer then Obs.drop(r,'killTarget');return nil end
     Obs.ensure(r,'killTarget',peer.name,Obs.killQuery,peer.id)
     local payload=Obs.read(r,'killTarget')
-    if not payload or tonumber(payload[3])~=num('Zone.ID') then return nil end
+    if not payload or tonumber(payload[3])~=num(TLO.Zone.ID()) then return nil end
     local id=tonumber(payload[4]) or 0
-    local e='Spawn[id '..id..']'
-    if id>0 and read(e..'.Type')=='NPC' and read(e..'.Dead')~='TRUE' then return id end
+    local e=TLO.Spawn('id '..id)
+    if id>0 and read(e.Type())=='NPC' and read(e.Dead())~='TRUE' then return id end
 end
 -- The tank owns the kill target. Temporary taunt targets are never published.
 -- Prefer the lowest HP encounter NPC; keep the current focus on HP ties.

@@ -11,3 +11,6 @@
   Lua changes. Treat AutoLua change requests as live updates: existing
   running instances load changes only after a graceful reload. Reload the
   affected scripts when safely idle; do not interrupt an active encounter.
+- Read game data through `automacros/tlo.lua` (`mq.TLO`), never `mq.parse`
+  or `${...}` text. Follow the rules in README "Game data access and
+  performance", in particular: do not keep a TLO chain across a wait or pulse.

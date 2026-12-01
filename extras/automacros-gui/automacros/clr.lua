@@ -1,5 +1,7 @@
 -- Generated from auto_CLR.mac; original class selections retained.
 -- Native Lua functions, branches and loops with a shared MQ TLO adapter.
+local tlo = require('automacros.tlo')
+local TLO, num, on, str, text, eqi, findi = tlo.TLO, tlo.num, tlo.on, tlo.str, tlo.text, tlo.eqi, tlo.findi
 local Tank = require('automacros.tank')
 local Catalog = require('automacros.ability_catalog')
 local Buffs = require('automacros.buffs')
@@ -8,237 +10,277 @@ M.events = {}
 M.binds = {}
 M.chat = {}
 
-M.chat[#M.chat+1] = [=[group]=]
-M.chat[#M.chat+1] = [=[tell]=]
-M.chat[#M.chat+1] = [=[raid]=]
-M.events[#M.events+1] = {[=[gomana]=], [=[You have been granted a gift of#*#]=]}
-M.events[#M.events+1] = {[=[gomoff]=], [=[Your gift of#*#mana fades.]=]}
-M.events[#M.events+1] = {[=[buff]=], [=[Your #1# spell has worn off of #*#.]=]}
+M.chat[#M.chat+1] = 'group'
+M.chat[#M.chat+1] = 'tell'
+M.chat[#M.chat+1] = 'raid'
+M.events[#M.events+1] = {'gomana', 'You have been granted a gift of#*#'}
+M.events[#M.events+1] = {'gomoff', 'Your gift of#*#mana fades.'}
+M.events[#M.events+1] = {'buff', 'Your #1# spell has worn off of #*#.'}
 function M.main(r, ...)
     local s = r:frame({}, ...)
-    r:command(s, [=[/doevents flush]=])
-    r:invoke(s, [=[autoversioncheck]=], [=[9]=])
-    r:invoke(s, [=[varsetup]=], [=[]=])
-    r:invoke(s, [=[classvarsetup]=], [=[]=])
-    r:invoke(s, [=[aliassetup]=], [=[]=])
-    r:invoke(s, [=[classaliassetup]=], [=[]=])
-    r:invoke(s, [=[setupspells]=], [=[]=])
-    if r:condition(s, [=[${Cursor.ID}]=]) then
-        r:command(s, [=[/autoinventory]=])
+    r:command(s, '/doevents flush')
+    r:call('autoversioncheck', '9')
+    r:call('varsetup')
+    r:call('classvarsetup')
+    r:call('aliassetup')
+    r:call('classaliassetup')
+    r:call('setupspells')
+    if on(TLO.Cursor.ID()) then
+        r:command(s, '/autoinventory')
     end
     ::mainloop::
-    if r:condition(s, [=[${Me.Zoning}]=]) then
-        r:invoke(s, [=[zoning]=], [=[]=])
+    if on(TLO.Me.Zoning()) then
+        r:call('zoning')
     end
-    if r:condition(s, [=[${changetoini}==1]=]) then
-        r:invoke(s, [=[inichanges]=], [=[]=])
+    if num(r:read(s, 'changetoini'))==1 then
+        r:call('inichanges')
     end
-    if r:condition(s, [=[${Cursor.ID}]=]) then
-        r:invoke(s, [=[bagmodrods]=], [=[]=])
+    if on(TLO.Cursor.ID()) then
+        r:call('bagmodrods')
     end
-    r:command(s, [=[/doevents]=])
-    r:invoke(s, [=[classmainloop]=], [=[]=])
-    if r:condition(s, [=[${Me.Hovering}]=]) then
-        r:invoke(s, [=[deathsub]=], [=[]=])
+    r:command(s, '/doevents')
+    r:call('classmainloop')
+    if on(TLO.Me.Hovering()) then
+        r:call('deathsub')
     end
-    if r:condition(s, [=[${Spawn[${FollowToonName}].ID}&&!${MoveTo.Moving}]=]) then
-        r:invoke(s, [=[followtoon]=], [=[]=])
+    if on(TLO.Spawn(text(r:read(s, 'followtoonname'))).ID()) and not on(TLO.MoveTo.Moving()) then
+        r:call('followtoon')
     end
-    if r:condition(s, [=[!${Me.XTarget[1].ID}]=]) then
-        r:invoke(s, [=[autocampcheck]=], [=[]=])
+    if not on(TLO.Me.XTarget(1).ID()) then
+        r:call('autocampcheck')
     end
-    r:delay(s, [=[1]=], [=[]=])
+    r:wait(100)
     goto mainloop
     do return nil end
 end
 
 function M.classmainloop(r, ...)
     local s = r:frame({}, ...)
-    r:invoke(s, [=[tankchangecheck]=], [=[]=])
-    r:invoke(s, [=[configheal]=], [=[]=])
+    r:call('tankchangecheck')
+    r:call('configheal')
     if Tank.priorityHeal(r, s) then return end
     if Tank.priorityPullerHeal(r,s) then return end
     if Catalog.refresh(r,'clr') then return end
-    r:invoke(s, [=[extraheal]=], [=[]=])
-    if r:condition(s, [=[${Me.Song["Touch of the Divine"].ID}]=]) then
-        r:invoke(s, [=[dalogic]=], [=[]=])
+    r:call('extraheal')
+    if on(TLO.Me.Song('"Touch of the Divine"').ID()) then
+        r:call('dalogic')
     end
-    if r:condition(s, [=[(${Me.PctAggro}>90||${Me.XTarget[2].PctAggro}>90||${Me.XTarget[3].PctAggro}>90)&&(${Me.PctHPs}<=${grouphealpoint})&&(!${Me.Buff[Sanctuary].ID})]=]) then
-        r:invoke(s, [=[aggrocheck]=], [=[]=])
+    if (num(TLO.Me.PctAggro())>90 or num(TLO.Me.XTarget(2).PctAggro())>90 or num(TLO.Me.XTarget(3).PctAggro())>90) and (num(TLO.Me.PctHPs())<=num(r:read(s, 'grouphealpoint'))) and (not on(TLO.Me.Buff('Sanctuary').ID())) then
+        r:call('aggrocheck')
     end
-    if r:condition(s, [=[!${Me.Casting.ID}&&(${Me.XTarget[1].ID}||!${Me.Invis})]=]) then
-        r:invoke(s, [=[healxt]=], [=[]=])
+    if not on(TLO.Me.Casting.ID()) and (on(TLO.Me.XTarget(1).ID()) or not on(TLO.Me.Invis())) then
+        r:call('healxt')
     end
-    if r:condition(s, [=[!${Me.Casting.ID}&&(${Me.XTarget[1].ID}||!${Me.Invis})]=]) then
-        r:invoke(s, [=[healgroup]=], [=[]=])
+    if not on(TLO.Me.Casting.ID()) and (on(TLO.Me.XTarget(1).ID()) or not on(TLO.Me.Invis())) then
+        r:call('healgroup')
     end
-    if r:condition(s, [=[(${AutoRez}==1)&&(!${Me.Moving})&&(!${Me.Invis})&&!${Me.Hovering}]=]) then
-        r:invoke(s, [=[rezcheck]=], [=[]=])
+    if (num(r:read(s, 'autorez'))==1) and (not on(TLO.Me.Moving())) and (not on(TLO.Me.Invis())) and not on(TLO.Me.Hovering()) then
+        r:call('rezcheck')
     end
-    if r:condition(s, [=[(${Me.PctMana}<=98)&&!${Me.Moving}&&!${Me.Invis}]=]) then
-        r:invoke(s, [=[medtime]=], [=[]=])
+    if (num(TLO.Me.PctMana())<=98) and not on(TLO.Me.Moving()) and not on(TLO.Me.Invis()) then
+        r:call('medtime')
     end
-    if r:condition(s, [=[(${Me.PctMana}>=30)&&(!${Me.Casting.ID})&&(!${Me.XTarget[1].ID})&&(!${Me.Invis})&&!${MoveTo.Moving}&& !${Group.Member[${tankname}].Hovering} && ${Group.Member[${tankname}].Type.NotEqual[Corpse]} &&${Group.Member[${tankname}].PctHPs}>=1&&${BuffRecastTimer}==0]=]) then
-        r:invoke(s, [=[buffcheck]=], [=[]=])
+    if (num(TLO.Me.PctMana())>=30) and (not on(TLO.Me.Casting.ID())) and (not on(TLO.Me.XTarget(1).ID())) and (not on(TLO.Me.Invis())) and not on(TLO.MoveTo.Moving()) and not on(TLO.Group.Member(text(r:read(s, 'tankname'))).Hovering()) and on(TLO.Group.Member(text(r:read(s, 'tankname'))).Type.NotEqual('Corpse')()) and num(TLO.Group.Member(text(r:read(s, 'tankname'))).PctHPs())>=1 and num(r:read(s, 'buffrecasttimer'))==0 then
+        r:call('buffcheck')
     end
-    if r:condition(s, [=[(${Me.PctMana}>=30)&&(!${Me.Casting.ID})&&(!${Me.XTarget[1].ID})&&(!${Me.Invis})&&!${MoveTo.Moving}&&${groupbufftimer}==0]=]) then
-        r:invoke(s, [=[buffgroup]=], [=[]=])
+    if (num(TLO.Me.PctMana())>=30) and (not on(TLO.Me.Casting.ID())) and (not on(TLO.Me.XTarget(1).ID())) and (not on(TLO.Me.Invis())) and not on(TLO.MoveTo.Moving()) and num(r:read(s, 'groupbufftimer'))==0 then
+        r:call('buffgroup')
     end
     do return nil end
 end
 
 function M.classvarsetup(r, ...)
     local s = r:frame({}, ...)
-    r:declare(s, [=[classversion 	string outer "5.0 / compatibility 9.1"]=])
+    r:define(s, 'classversion', 'string', 'outer', '"5.0 / compatibility 9.1"')
     Tank.initialize(r, s)
     -- -Declare spell variables
-    r:declare(s, [=[spellgem				int             outer 1]=])
-    r:declare(s, [=[promgem				int             outer 0]=])
-    r:declare(s, [=[divinegem				int             outer 0]=])
-    r:declare(s, [=[wardspell		        string          outer NULL]=])
-    r:declare(s, [=[remedyheal1	        string          outer NULL]=])
-    r:declare(s, [=[remedyheal2	        string          outer NULL]=])
-    r:declare(s, [=[patchheal		        string          outer NULL]=])
-    r:declare(s, [=[patchheal2		        string          outer NULL]=])
-    r:declare(s, [=[groupfastheal	        string          outer NULL]=])
-    r:declare(s, [=[groupheal		        string          outer NULL]=])
-    r:declare(s, [=[promheal		        string          outer NULL]=])
-    r:declare(s, [=[bigheal1		        string          outer NULL]=])
-    r:declare(s, [=[bigheal2		        string          outer NULL]=])
-    r:declare(s, [=[yaulpspell		        string          outer NULL]=])
-    r:declare(s, [=[stunnuke		        string          outer NULL]=])
-    r:declare(s, [=[healnuke1		        string          outer NULL]=])
-    r:declare(s, [=[healnuke2		        string          outer NULL]=])
-    r:declare(s, [=[nukeheal1		        string          outer NULL]=])
-    r:declare(s, [=[nukeheal2		        string          outer NULL]=])
-    r:declare(s, [=[healpoint				int             outer 80]=])
-    r:declare(s, [=[grouphealpoint			int             outer 75]=])
-    r:declare(s, [=[bighealpoint			int             outer 60]=])
-    r:declare(s, [=[patchhealpoint			int             outer 44]=])
-    r:declare(s, [=[patchheal2point		int             outer 34]=])
-    r:declare(s, [=[clickhealpoint			int             outer 35]=])
-    r:declare(s, [=[reversenpcid			int             outer 0]=])
-    r:declare(s, [=[reztimer				timer           outer 0]=])
-    r:declare(s, [=[hottimer				timer           outer 0]=])
-    r:declare(s, [=[bufftimer				timer           outer 0]=])
-    r:declare(s, [=[groupbufftimer			timer           outer 0]=])
-    r:declare(s, [=[ReverseDS				string          outer NULL]=])
-    r:declare(s, [=[SelfBuff				string          outer NULL]=])
-    r:declare(s, [=[GroupHPBuff			string          outer NULL]=])
-    r:declare(s, [=[GroupBuff				string          outer NULL]=])
-    r:declare(s, [=[TankBuff				string          outer NULL]=])
-    r:declare(s, [=[GroupVieBuff			string          outer NULL]=])
-    r:declare(s, [=[GroupSymbolBuff		string          outer NULL]=])
-    r:declare(s, [=[StunLevel				int             outer 0]=])
-    r:declare(s, [=[SymbolBuff		        string          outer NULL]=])
-    r:declare(s, [=[HPBuff			        string          outer NULL]=])
-    r:declare(s, [=[aurabuff1 		        string          outer NULL]=])
-    r:declare(s, [=[aurabuff2 		        string          outer NULL]=])
-    r:declare(s, [=[DivineBuff		        string          outer NULL]=])
-    r:declare(s, [=[NoCures				int             outer 0]=])
-    r:declare(s, [=[PromisedTimer			timer			outer 0]=])
-    r:declare(s, [=[GroupBuffRecast    	int 			outer 0]=])
-    r:declare(s, [=[GroupDeBuffed			int 			outer 0]=])
-    r:declare(s, [=[TankBuffRecast     	int 			outer 0]=])
-    r:declare(s, [=[DivineBuffRecast   	int 			outer 0]=])
-    r:declare(s, [=[SymbolBuffRecast   	int 			outer 0]=])
-    r:declare(s, [=[HPBuffRecast       	int 			outer 0]=])
-    r:declare(s, [=[ShiningBuffRecast  	int 			outer 0]=])
-    r:declare(s, [=[GroupVieBuffRecast 	int 			outer 0]=])
-    r:declare(s, [=[BuffRecastTimer		timer 			outer 0]=])
-    r:declare(s, [=[ClickHealTimer			timer 			outer 0]=])
-    r:declare(s, [=[CureTimer				timer 			outer 0]=])
-    r:declare(s, [=[healspellrange     	int 			outer 200]=])
-    r:declare(s, [=[promhealrange      	int 			outer 200]=])
-    r:declare(s, [=[grouphealrange     	int 			outer 100]=])
-    r:declare(s, [=[GoMana 				int 			outer 0]=])
-    r:declare(s, [=[Emeralds				int 			outer 0]=])
-    r:declare(s, [=[Pearls					int 			outer 0]=])
-    r:declare(s, [=[TankBuffMatch 			string 			outer NULL]=])
-    r:declare(s, [=[epicshield				string 			outer NULL]=])
-    r:declare(s, [=[epicwand				string 			outer NULL]=])
-    r:declare(s, [=[cleanaura1				string 			outer NULL]=])
-    r:declare(s, [=[cleanaura2				string 			outer NULL]=])
-    r:declare(s, [=[extrahealcasttime 		timer 			outer 0]=])
-    r:declare(s, [=[oldtank				string 			outer NULL]=])
-    r:declare(s, [=[newtank				int 			outer 0]=])
-    r:declare(s, [=[ShitOnCursor			string 			outer NULL]=])
-    r:declare(s, [=[CursorTimer			timer  			outer 0]=])
-    r:declare(s, [=[DurationMod			float 			outer 1]=])
+    r:define(s, 'spellgem', 'int', 'outer', '1')
+    r:define(s, 'promgem', 'int', 'outer', '0')
+    r:define(s, 'divinegem', 'int', 'outer', '0')
+    r:define(s, 'wardspell', 'string', 'outer', 'NULL')
+    r:define(s, 'remedyheal1', 'string', 'outer', 'NULL')
+    r:define(s, 'remedyheal2', 'string', 'outer', 'NULL')
+    r:define(s, 'patchheal', 'string', 'outer', 'NULL')
+    r:define(s, 'patchheal2', 'string', 'outer', 'NULL')
+    r:define(s, 'groupfastheal', 'string', 'outer', 'NULL')
+    r:define(s, 'groupheal', 'string', 'outer', 'NULL')
+    r:define(s, 'promheal', 'string', 'outer', 'NULL')
+    r:define(s, 'bigheal1', 'string', 'outer', 'NULL')
+    r:define(s, 'bigheal2', 'string', 'outer', 'NULL')
+    r:define(s, 'yaulpspell', 'string', 'outer', 'NULL')
+    r:define(s, 'stunnuke', 'string', 'outer', 'NULL')
+    r:define(s, 'healnuke1', 'string', 'outer', 'NULL')
+    r:define(s, 'healnuke2', 'string', 'outer', 'NULL')
+    r:define(s, 'nukeheal1', 'string', 'outer', 'NULL')
+    r:define(s, 'nukeheal2', 'string', 'outer', 'NULL')
+    r:define(s, 'healpoint', 'int', 'outer', '80')
+    r:define(s, 'grouphealpoint', 'int', 'outer', '75')
+    r:define(s, 'bighealpoint', 'int', 'outer', '60')
+    r:define(s, 'patchhealpoint', 'int', 'outer', '44')
+    r:define(s, 'patchheal2point', 'int', 'outer', '34')
+    r:define(s, 'clickhealpoint', 'int', 'outer', '35')
+    r:define(s, 'reversenpcid', 'int', 'outer', '0')
+    r:define(s, 'reztimer', 'timer', 'outer', '0')
+    r:define(s, 'hottimer', 'timer', 'outer', '0')
+    r:define(s, 'bufftimer', 'timer', 'outer', '0')
+    r:define(s, 'groupbufftimer', 'timer', 'outer', '0')
+    r:define(s, 'ReverseDS', 'string', 'outer', 'NULL')
+    r:define(s, 'SelfBuff', 'string', 'outer', 'NULL')
+    r:define(s, 'GroupHPBuff', 'string', 'outer', 'NULL')
+    r:define(s, 'GroupBuff', 'string', 'outer', 'NULL')
+    r:define(s, 'TankBuff', 'string', 'outer', 'NULL')
+    r:define(s, 'GroupVieBuff', 'string', 'outer', 'NULL')
+    r:define(s, 'GroupSymbolBuff', 'string', 'outer', 'NULL')
+    r:define(s, 'StunLevel', 'int', 'outer', '0')
+    r:define(s, 'SymbolBuff', 'string', 'outer', 'NULL')
+    r:define(s, 'HPBuff', 'string', 'outer', 'NULL')
+    r:define(s, 'aurabuff1', 'string', 'outer', 'NULL')
+    r:define(s, 'aurabuff2', 'string', 'outer', 'NULL')
+    r:define(s, 'DivineBuff', 'string', 'outer', 'NULL')
+    r:define(s, 'NoCures', 'int', 'outer', '0')
+    r:define(s, 'PromisedTimer', 'timer', 'outer', '0')
+    r:define(s, 'GroupBuffRecast', 'int', 'outer', '0')
+    r:define(s, 'GroupDeBuffed', 'int', 'outer', '0')
+    r:define(s, 'TankBuffRecast', 'int', 'outer', '0')
+    r:define(s, 'DivineBuffRecast', 'int', 'outer', '0')
+    r:define(s, 'SymbolBuffRecast', 'int', 'outer', '0')
+    r:define(s, 'HPBuffRecast', 'int', 'outer', '0')
+    r:define(s, 'ShiningBuffRecast', 'int', 'outer', '0')
+    r:define(s, 'GroupVieBuffRecast', 'int', 'outer', '0')
+    r:define(s, 'BuffRecastTimer', 'timer', 'outer', '0')
+    r:define(s, 'ClickHealTimer', 'timer', 'outer', '0')
+    r:define(s, 'CureTimer', 'timer', 'outer', '0')
+    r:define(s, 'healspellrange', 'int', 'outer', '200')
+    r:define(s, 'promhealrange', 'int', 'outer', '200')
+    r:define(s, 'grouphealrange', 'int', 'outer', '100')
+    r:define(s, 'GoMana', 'int', 'outer', '0')
+    r:define(s, 'Emeralds', 'int', 'outer', '0')
+    r:define(s, 'Pearls', 'int', 'outer', '0')
+    r:define(s, 'TankBuffMatch', 'string', 'outer', 'NULL')
+    r:define(s, 'epicshield', 'string', 'outer', 'NULL')
+    r:define(s, 'epicwand', 'string', 'outer', 'NULL')
+    r:define(s, 'cleanaura1', 'string', 'outer', 'NULL')
+    r:define(s, 'cleanaura2', 'string', 'outer', 'NULL')
+    r:define(s, 'extrahealcasttime', 'timer', 'outer', '0')
+    r:define(s, 'oldtank', 'string', 'outer', 'NULL')
+    r:define(s, 'newtank', 'int', 'outer', '0')
+    r:define(s, 'ShitOnCursor', 'string', 'outer', 'NULL')
+    r:define(s, 'CursorTimer', 'timer', 'outer', '0')
+    r:define(s, 'DurationMod', 'float', 'outer', '1')
     -- -Grab Options from INI
-    r:invoke(s, [=[loadini]=], [=[Spells mountitem		string "Bracelet of the Severed Hand"]=])
-    r:invoke(s, [=[loadini]=], [=[General AutoRez 			int 1]=])
-    r:invoke(s, [=[loadini]=], [=[General pethealpoint		int 0]=])
-    r:invoke(s, [=[loadini]=], [=[General tbmhealpoint		int 65]=])
-    r:invoke(s, [=[loadini]=], [=[General raidhealpoint		int 65]=])
-    r:invoke(s, [=[loadini]=], [=[General Manatonuke		int 40]=])
-    r:invoke(s, [=[loadini]=], [=[General usepromheals		int 1]=])
-    r:invoke(s, [=[loadini]=], [=[General DivineBuffOn		int 0]=])
-    r:invoke(s, [=[loadini]=], [=[General usedruid			int 0]=])
-    r:invoke(s, [=[loadini]=], [=[General FollowToonName string NULLNULLNULLNULLNULL]=])
-    r:invoke(s, [=[loadini]=], [=[General ReturnToCamp		int 0]=])
-    r:invoke(s, [=[loadini]=], [=[General AutoCampRadius int 30]=])
-    r:invoke(s, [=[loadini]=], [=[General UseFellowship 	int 1]=])
-    r:invoke(s, [=[loadini]=], [=[General InstantRelease 	int 1]=])
-    r:invoke(s, [=[loadini]=], [=[General qmtarget		 	int 0]=])
-    r:invoke(s, [=[loadini]=], [=[General UseMelee		 	int 0]=])
-    r:invoke(s, [=[loadini]=], [=[General AutoAssistAt		int 98]=])
-    r:invoke(s, [=[loadini]=], [=[General BringYourOwnSpells	int 0]=])
+    r:call('loadini', 'Spells', 'mountitem', 'string', 'Bracelet of the Severed Hand')
+    r:call('loadini', 'General', 'AutoRez', 'int', '1')
+    r:call('loadini', 'General', 'pethealpoint', 'int', '0')
+    r:call('loadini', 'General', 'tbmhealpoint', 'int', '65')
+    r:call('loadini', 'General', 'raidhealpoint', 'int', '65')
+    r:call('loadini', 'General', 'Manatonuke', 'int', '40')
+    r:call('loadini', 'General', 'usepromheals', 'int', '1')
+    r:call('loadini', 'General', 'DivineBuffOn', 'int', '0')
+    r:call('loadini', 'General', 'usedruid', 'int', '0')
+    r:call('loadini', 'General', 'FollowToonName', 'string', 'NULLNULLNULLNULLNULL')
+    r:call('loadini', 'General', 'ReturnToCamp', 'int', '0')
+    r:call('loadini', 'General', 'AutoCampRadius', 'int', '30')
+    r:call('loadini', 'General', 'UseFellowship', 'int', '1')
+    r:call('loadini', 'General', 'InstantRelease', 'int', '1')
+    r:call('loadini', 'General', 'qmtarget', 'int', '0')
+    r:call('loadini', 'General', 'UseMelee', 'int', '0')
+    r:call('loadini', 'General', 'AutoAssistAt', 'int', '98')
+    r:call('loadini', 'General', 'BringYourOwnSpells', 'int', '0')
     -- -Set Variables for Character
-    if r:condition(s, [=[${Me.AltAbility[Spell Casting Reinforcement].Rank}==1]=]) then
-        r:assign(s, [=[DurationMod 1.15]=], false)
+    if num(TLO.Me.AltAbility('Spell Casting Reinforcement').Rank())==1 then
+        r:set(s, 'DurationMod', '1.15')
     end
-    if r:condition(s, [=[${Me.AltAbility[Spell Casting Reinforcement].Rank}==2]=]) then
-        r:assign(s, [=[DurationMod 1.3]=], false)
+    if num(TLO.Me.AltAbility('Spell Casting Reinforcement').Rank())==2 then
+        r:set(s, 'DurationMod', '1.3')
     end
-    if r:condition(s, [=[${Me.AltAbility[Spell Casting Reinforcement].Rank}==3]=]) then
-        r:assign(s, [=[DurationMod 1.5]=], false)
+    if num(TLO.Me.AltAbility('Spell Casting Reinforcement').Rank())==3 then
+        r:set(s, 'DurationMod', '1.5')
     end
-    if r:condition(s, [=[${Me.AltAbility[Spell Casting Reinforcement].Rank}==4]=]) then
-        r:assign(s, [=[DurationMod 1.7]=], false)
+    if num(TLO.Me.AltAbility('Spell Casting Reinforcement').Rank())==4 then
+        r:set(s, 'DurationMod', '1.7')
     end
-    if r:condition(s, [=[${Me.AltAbility[Spell Casting Reinforcement].Rank}==5]=]) then
-        r:assign(s, [=[DurationMod 1.9]=], false)
+    if num(TLO.Me.AltAbility('Spell Casting Reinforcement').Rank())==5 then
+        r:set(s, 'DurationMod', '1.9')
     end
-    if r:condition(s, [=[${FindItem[Harmony of the Soul].ID}]=]) then
-        r:assign(s, [=[epicshield Harmony of the Soul]=], false)
-    elseif r:condition(s, [=[${FindItem[Aegis of Superior Divinity].ID}]=]) then
-        r:assign(s, [=[epicshield Aegis of Superior Divinity]=], false)
+    if on(TLO.FindItem('Harmony of the Soul').ID()) then
+        r:set(s, 'epicshield', 'Harmony of the Soul')
+    elseif on(TLO.FindItem('Aegis of Superior Divinity').ID()) then
+        r:set(s, 'epicshield', 'Aegis of Superior Divinity')
     end
-    if r:condition(s, [=[${FindItem[Water Sprinkler of Nem Ankh].ID}]=]) then
-        r:assign(s, [=[epicwand Water Sprinkler of Nem Ankh]=], false)
+    if on(TLO.FindItem('Water Sprinkler of Nem Ankh').ID()) then
+        r:set(s, 'epicwand', 'Water Sprinkler of Nem Ankh')
     end
-    r:assign(s, [=[Emeralds ${FindItem[=Emerald].StackCount}]=], false)
-    r:assign(s, [=[Pearls ${FindItem[=Pearl].StackCount}]=], false)
-    if r:condition(s, [=[!${FindItem[${mountitem}].ID}]=]) then
-        r:command(s, [=[/echo No mount detected will sit and stand only]=])
+    r:set(s, 'Emeralds', str(TLO.FindItem('=Emerald').StackCount()))
+    r:set(s, 'Pearls', str(TLO.FindItem('=Pearl').StackCount()))
+    if not on(TLO.FindItem(text(r:read(s, 'mountitem'))).ID()) then
+        r:command(s, '/echo No mount detected will sit and stand only')
     end
-    if r:condition(s, [=[${MakeCamp.Status.Equal[ON]}]=]) then
-        r:command(s, [=[/makecamp off]=])
+    if on(TLO.MakeCamp.Status.Equal('ON')()) then
+        r:command(s, '/makecamp off')
     end
-    if r:condition(s, [=[${ReturnToCamp}==1]=]) then
-        r:command(s, [=[/echo Warning: Cleric is set to Camp]=])
+    if num(r:read(s, 'returntocamp'))==1 then
+        r:command(s, '/echo Warning: Cleric is set to Camp')
     end
     do return nil end
     -- ALIASES for ingame commands
 end
 
+-- Flip a 0/1 setting and mark the INI for saving; returns the new value.
+local function toggle(r, name)
+    local value = num(r:read(nil, name)) == 1 and 0 or 1
+    r:set({}, name, value)
+    r:set({}, 'changetoini', 1)
+    return value
+end
+local function onOff(value) return value == 0 and 'OFF' or 'ON' end
+-- Divine buff and Promised heals share the last gems: whichever is toggled
+-- takes the last slot unless the other spell already occupies it.
+local function sharedGem(r, gem, other)
+    local slots = num(r:read(nil, 'spellslots'))
+    r:set({}, gem, num(TLO.Me.Gem(text(r:read(nil, other)))()) == slots and slots - 1 or slots)
+end
+M.binds.divinebuff = 'bind_divinebuff'
+function M.bind_divinebuff(r)
+    local value = toggle(r, 'divinebuffon')
+    sharedGem(r, 'divinegem', 'promheal')
+    r:command({}, '/echo Toggling '..text(r:read(nil, 'divinebuff'))..' to '..onOff(value))
+end
+M.binds.promised = 'bind_promised'
+function M.bind_promised(r)
+    local value = toggle(r, 'usepromheals')
+    sharedGem(r, 'promgem', 'divinebuff')
+    r:command({}, '/echo Toggling Promised Heals to '..onOff(value))
+end
+M.binds.autorez = 'bind_autorez'
+function M.bind_autorez(r)
+    r:command({}, '/echo Setting AutoRez to '..onOff(toggle(r, 'autorez')))
+end
+M.binds.usedruid = 'bind_usedruid'
+function M.bind_usedruid(r)
+    r:command({}, '/echo Setting Use Druid Buffs to '..onOff(toggle(r, 'usedruid')))
+end
+M.binds.qmtarget = 'bind_qmtarget'
+function M.bind_qmtarget(r)
+    local id = num(TLO.Spawn('id '..str(TLO.Target.ID())..' group').ID()) ~= 0 and num(TLO.Target.ID()) or 0
+    r:set({}, 'changetoini', 1)
+    r:set({}, 'qmtarget', id)
+    r:command({}, '/echo Toggling Quiet Miracle on Cast on '..(id == 0 and 'Noone' or str(TLO.Spawn('id '..id).CleanName())))
+end
+M.binds.byos = 'bind_byos'
+function M.bind_byos(r)
+    r:command({}, '/echo Toggling Bring Your Own Spells to '..onOff(toggle(r, 'bringyourownspells')))
+end
+
 function M.classaliassetup(r, ...)
     local s = r:frame({}, ...)
     -- -Alias setup for Ini
-    r:command(s, [=[/noparse /alias /divinebuff /multiline ; /docommand ${If[${DivineBuffOn}==1,/varset DivineBuffOn 0,/varset DivineBuffOn 1]} ; /docommand ${If[${Me.Gem[${promheal}]}==${spellslots},/varcalc divinegem ${spellslots}-1,/varset divinegem ${spellslots}]} ; /varset changetoini 1 ; /echo Toggling ${DivineBuff} to ${If[${DivineBuffOn}==0,OFF,ON]}]=])
-    r:command(s, [=[/noparse /alias /promised /multiline ; /docommand ${If[${usepromheals}==1,/varset usepromheals 0,/varset usepromheals 1]} ; /docommand ${If[${Me.Gem[${DivineBuff}]}==${spellslots},/varcalc promgem ${spellslots}-1,/varset promgem ${spellslots}]} ; /varset changetoini 1 ; /echo Toggling Promised Heals to ${If[${usepromheals}==0,OFF,ON]}]=])
-    r:command(s, [=[/noparse /alias /autorez /multiline ; /docommand ${If[${AutoRez}==1,/varset AutoRez 0,/varset AutoRez 1]} ; /varset changetoini 1 ; /echo Setting AutoRez to ${If[${AutoRez}==0,OFF,ON]}]=])
-    r:command(s, [=[/noparse /alias /usedruid /multiline ; /docommand ${If[${usedruid}==1,/varset usedruid 0,/varset usedruid 1]} ; /varset changetoini 1 ; /echo Setting Use Druid Buffs to ${If[${usedruid}==0,OFF,ON]}]=])
-    r:command(s, [=[/noparse /alias /manatonuke /multiline ; /varset changetoini 1 ; /docommand /varset Manatonuke]=])
-    r:command(s, [=[/noparse /alias /pethealpoint /multiline ; /varset changetoini 1 ; /docommand /varset pethealpoint]=])
-    r:command(s, [=[/noparse /alias /tbmhealpoint /multiline ; /varset changetoini 1 ; /docommand /varset tbmhealpoint]=])
-    r:command(s, [=[/noparse /alias /raidhealpoint /multiline ; /varset changetoini 1 ; /docommand /varset raidhealpoint]=])
-    r:command(s, [=[/noparse /alias /mountitem /multiline ; /varset changetoini 1 ; /docommand /varset mountitem]=])
-    r:command(s, [=[/noparse /alias /newtank /docommand /varset newtank 1]=])
-    r:command(s, [=[/noparse /alias /qmtarget /multiline ; /varset changetoini 1 ; /docommand ${If[${Spawn[id ${Target.ID} group].ID},/varset qmtarget ${Target.ID},/varset qmtarget 0]} ; /echo Toggling Quiet Miracle on Cast on ${If[${qmtarget}==0,Noone,${Spawn[id ${qmtarget}].CleanName}]}]=])
-    r:command(s, [=[/noparse /alias /byos /multiline ; /varset changetoini 1 ; /docommand ${If[${BringYourOwnSpells}==1,/varset BringYourOwnSpells 0,/varset BringYourOwnSpells 1]} ; /echo Toggling Bring Your Own Spells to ${If[${BringYourOwnSpells}==0,OFF,ON]}]=])
-    r:command(s, [=[/noparse /alias /nocures /multiline ; /docommand /varset NoCures 1 ; /echo WILL NOT CAST ANY CURES]=])
+    r:command(s, '/noparse /alias /manatonuke /multiline ; /varset changetoini 1 ; /docommand /varset Manatonuke')
+    r:command(s, '/noparse /alias /pethealpoint /multiline ; /varset changetoini 1 ; /docommand /varset pethealpoint')
+    r:command(s, '/noparse /alias /tbmhealpoint /multiline ; /varset changetoini 1 ; /docommand /varset tbmhealpoint')
+    r:command(s, '/noparse /alias /raidhealpoint /multiline ; /varset changetoini 1 ; /docommand /varset raidhealpoint')
+    r:command(s, '/noparse /alias /mountitem /multiline ; /varset changetoini 1 ; /docommand /varset mountitem')
+    r:command(s, '/noparse /alias /newtank /docommand /varset newtank 1')
+    r:command(s, '/noparse /alias /nocures /multiline ; /docommand /varset NoCures 1 ; /echo WILL NOT CAST ANY CURES')
     do return nil end
     -- ----------------------------------------------------------------------------
     -- SUB: INIChanges
@@ -247,30 +289,30 @@ end
 
 function M.inichanges(r, ...)
     local s = r:frame({}, ...)
-    r:assign(s, [=[changetoini 0]=], false)
-    r:invoke(s, [=[setini]=], [=[General FollowToonName string "${FollowToonName}"]=])
-    r:invoke(s, [=[setini]=], [=[General acverbose			int	${acverbose}]=])
-    r:invoke(s, [=[setini]=], [=[General usepromheals		int ${usepromheals}]=])
-    r:invoke(s, [=[setini]=], [=[General DivineBuffOn		int ${DivineBuffOn}]=])
-    r:invoke(s, [=[setini]=], [=[General AutoRez			int ${AutoRez}]=])
-    r:invoke(s, [=[setini]=], [=[General pethealpoint		int ${pethealpoint}]=])
-    r:invoke(s, [=[setini]=], [=[General tbmhealpoint		int ${tbmhealpoint}]=])
-    r:invoke(s, [=[setini]=], [=[General raidhealpoint		int ${raidhealpoint}]=])
-    r:invoke(s, [=[setini]=], [=[General UseFellowship		int ${UseFellowship}]=])
-    r:invoke(s, [=[setini]=], [=[General InstantRelease		int ${InstantRelease}]=])
-    r:invoke(s, [=[setini]=], [=[General ReturnToCamp		int ${ReturnToCamp}]=])
-    r:invoke(s, [=[setini]=], [=[General AutoCampRadius int ${AutoCampRadius}]=])
-    r:invoke(s, [=[setini]=], [=[General qmtarget			int ${qmtarget}]=])
-    r:invoke(s, [=[setini]=], [=[General UseMelee			int ${UseMelee}]=])
-    r:invoke(s, [=[setini]=], [=[General BringYourOwnSpells	int ${BringYourOwnSpells}]=])
-    if r:condition(s, [=[${Manatonuke}<20]=]) then
-        r:command(s, [=[/echo Invalid Manatonuke value must be above 20 - Setting 100 to disable]=])
-        r:assign(s, [=[Manatonuke 100]=], false)
+    r:set(s, 'changetoini', '0')
+    r:call('setini', 'General', 'FollowToonName', 'string', text(r:read(s, 'followtoonname')))
+    r:call('setini', 'General', 'acverbose', 'int', text(r:read(s, 'acverbose')))
+    r:call('setini', 'General', 'usepromheals', 'int', text(r:read(s, 'usepromheals')))
+    r:call('setini', 'General', 'DivineBuffOn', 'int', text(r:read(s, 'divinebuffon')))
+    r:call('setini', 'General', 'AutoRez', 'int', text(r:read(s, 'autorez')))
+    r:call('setini', 'General', 'pethealpoint', 'int', text(r:read(s, 'pethealpoint')))
+    r:call('setini', 'General', 'tbmhealpoint', 'int', text(r:read(s, 'tbmhealpoint')))
+    r:call('setini', 'General', 'raidhealpoint', 'int', text(r:read(s, 'raidhealpoint')))
+    r:call('setini', 'General', 'UseFellowship', 'int', text(r:read(s, 'usefellowship')))
+    r:call('setini', 'General', 'InstantRelease', 'int', text(r:read(s, 'instantrelease')))
+    r:call('setini', 'General', 'ReturnToCamp', 'int', text(r:read(s, 'returntocamp')))
+    r:call('setini', 'General', 'AutoCampRadius', 'int', text(r:read(s, 'autocampradius')))
+    r:call('setini', 'General', 'qmtarget', 'int', text(r:read(s, 'qmtarget')))
+    r:call('setini', 'General', 'UseMelee', 'int', text(r:read(s, 'usemelee')))
+    r:call('setini', 'General', 'BringYourOwnSpells', 'int', text(r:read(s, 'bringyourownspells')))
+    if num(r:read(s, 'manatonuke'))<20 then
+        r:command(s, '/echo Invalid Manatonuke value must be above 20 - Setting 100 to disable')
+        r:set(s, 'Manatonuke', '100')
     else
-        r:invoke(s, [=[setini]=], [=[General Manatonuke			int ${Manatonuke}]=])
+        r:call('setini', 'General', 'Manatonuke', 'int', text(r:read(s, 'manatonuke')))
     end
-    r:invoke(s, [=[setini]=], [=[General usedruid			int ${usedruid}]=])
-    r:invoke(s, [=[setini]=], [=[Spells  mountitem		 string "${mountitem}"]=])
+    r:call('setini', 'General', 'usedruid', 'int', text(r:read(s, 'usedruid')))
+    r:call('setini', 'Spells', 'mountitem', 'string', text(r:read(s, 'mountitem')))
     do return nil end
 end
 
@@ -278,26 +320,26 @@ function M.setupspells(r, ...)
     local s = r:frame({}, ...)
     -- ---Ward Spell Slot 1 or Heal over time for low level
     Catalog.select(r,'clr','wardspell')
-    if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${wardspell}]}&&${Me.Book[${wardspell}]}&&${BringYourOwnSpells}!=1]=]) then
+    if not on(TLO.Me.Gem(text(r:read(s, 'spellgem'))).Name.Equal(text(r:read(s, 'wardspell')))()) and on(TLO.Me.Book(text(r:read(s, 'wardspell')))()) and num(r:read(s, 'bringyourownspells'))~=1 then
         Catalog.mem(r,'wardspell',r:get({},'spellgem'),'clr')
     end
-    if r:condition(s, [=[${Me.Book[${wardspell}]}]=]) then
-        r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+    if on(TLO.Me.Book(text(r:read(s, 'wardspell')))()) then
+        r:set(s, 'spellgem', num(r:read(s, 'spellgem'))+1)
     end
     -- ---Remedy Slot 2 and 3
     Catalog.select(r,'clr','remedyheal1')
     Catalog.select(r,'clr','remedyheal2')
-    if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${remedyheal1}]}&&${Me.Book[${remedyheal1}]}&&${BringYourOwnSpells}!=1]=]) then
+    if not on(TLO.Me.Gem(text(r:read(s, 'spellgem'))).Name.Equal(text(r:read(s, 'remedyheal1')))()) and on(TLO.Me.Book(text(r:read(s, 'remedyheal1')))()) and num(r:read(s, 'bringyourownspells'))~=1 then
         Catalog.mem(r,'remedyheal1',r:get({},'spellgem'),'clr')
     end
-    if r:condition(s, [=[${Me.Book[${remedyheal1}]}]=]) then
-        r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+    if on(TLO.Me.Book(text(r:read(s, 'remedyheal1')))()) then
+        r:set(s, 'spellgem', num(r:read(s, 'spellgem'))+1)
     end
-    if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${remedyheal2}]}&&${Me.Book[${remedyheal2}]}&&${BringYourOwnSpells}!=1]=]) then
+    if not on(TLO.Me.Gem(text(r:read(s, 'spellgem'))).Name.Equal(text(r:read(s, 'remedyheal2')))()) and on(TLO.Me.Book(text(r:read(s, 'remedyheal2')))()) and num(r:read(s, 'bringyourownspells'))~=1 then
         Catalog.mem(r,'remedyheal2',r:get({},'spellgem'),'clr')
     end
-    if r:condition(s, [=[${Me.Book[${remedyheal2}]}]=]) then
-        r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+    if on(TLO.Me.Book(text(r:read(s, 'remedyheal2')))()) then
+        r:set(s, 'spellgem', num(r:read(s, 'spellgem'))+1)
     end
     -- ---Patch Heals Slot 4
     Catalog.select(r,'clr','patchheal')
@@ -305,61 +347,61 @@ function M.setupspells(r, ...)
     if r:get({},'patchheal2')~='NULL' then
         r:set({},'patchhealpoint',44);r:set({},'patchheal2point',34)
     end
-    if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${patchheal}]}&&${Me.Book[${patchheal}]}&&${BringYourOwnSpells}!=1]=]) then
+    if not on(TLO.Me.Gem(text(r:read(s, 'spellgem'))).Name.Equal(text(r:read(s, 'patchheal')))()) and on(TLO.Me.Book(text(r:read(s, 'patchheal')))()) and num(r:read(s, 'bringyourownspells'))~=1 then
         Catalog.mem(r,'patchheal',r:get({},'spellgem'),'clr')
     end
-    if r:condition(s, [=[${Me.Book[${patchheal}]}]=]) then
-        r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+    if on(TLO.Me.Book(text(r:read(s, 'patchheal')))()) then
+        r:set(s, 'spellgem', num(r:read(s, 'spellgem'))+1)
     end
-    if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${patchheal2}]}&&${Me.Book[${patchheal2}]}&&${BringYourOwnSpells}!=1]=]) then
+    if not on(TLO.Me.Gem(text(r:read(s, 'spellgem'))).Name.Equal(text(r:read(s, 'patchheal2')))()) and on(TLO.Me.Book(text(r:read(s, 'patchheal2')))()) and num(r:read(s, 'bringyourownspells'))~=1 then
         Catalog.mem(r,'patchheal2',r:get({},'spellgem'),'clr')
     end
-    if r:condition(s, [=[${Me.Book[${patchheal2}]}]=]) then
-        r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+    if on(TLO.Me.Book(text(r:read(s, 'patchheal2')))()) then
+        r:set(s, 'spellgem', num(r:read(s, 'spellgem'))+1)
     end
     -- ---Group Heals Slot 5
     Catalog.select(r,'clr','groupheal')
-    if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${groupheal}]}&&${Me.Book[${groupheal}]}&&${BringYourOwnSpells}!=1]=]) then
+    if not on(TLO.Me.Gem(text(r:read(s, 'spellgem'))).Name.Equal(text(r:read(s, 'groupheal')))()) and on(TLO.Me.Book(text(r:read(s, 'groupheal')))()) and num(r:read(s, 'bringyourownspells'))~=1 then
         Catalog.mem(r,'groupheal',r:get({},'spellgem'),'clr')
     end
-    if r:condition(s, [=[${Me.Book[${groupheal}]}]=]) then
-        r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+    if on(TLO.Me.Book(text(r:read(s, 'groupheal')))()) then
+        r:set(s, 'spellgem', num(r:read(s, 'spellgem'))+1)
     end
     -- ---Group Fast Heal 103+ Only
     Catalog.select(r,'clr','groupfastheal')
-    if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${groupfastheal}]}&&${Me.Book[${groupfastheal}]}&&${BringYourOwnSpells}!=1]=]) then
+    if not on(TLO.Me.Gem(text(r:read(s, 'spellgem'))).Name.Equal(text(r:read(s, 'groupfastheal')))()) and on(TLO.Me.Book(text(r:read(s, 'groupfastheal')))()) and num(r:read(s, 'bringyourownspells'))~=1 then
         Catalog.mem(r,'groupfastheal',r:get({},'spellgem'),'clr')
     end
-    if r:condition(s, [=[${Me.Book[${groupfastheal}]}]=]) then
-        r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+    if on(TLO.Me.Book(text(r:read(s, 'groupfastheal')))()) then
+        r:set(s, 'spellgem', num(r:read(s, 'spellgem'))+1)
     end
     -- ---Yaulp Setup Pre-91 AA
     Catalog.select(r,'clr','yaulpspell')
-    if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${yaulpspell}]}&&${Me.Book[${yaulpspell}]}&&${BringYourOwnSpells}!=1]=]) then
+    if not on(TLO.Me.Gem(text(r:read(s, 'spellgem'))).Name.Equal(text(r:read(s, 'yaulpspell')))()) and on(TLO.Me.Book(text(r:read(s, 'yaulpspell')))()) and num(r:read(s, 'bringyourownspells'))~=1 then
         Catalog.mem(r,'yaulpspell',r:get({},'spellgem'),'clr')
     end
-    if r:condition(s, [=[${Me.Book[${yaulpspell}]}]=]) then
-        r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+    if on(TLO.Me.Book(text(r:read(s, 'yaulpspell')))()) then
+        r:set(s, 'spellgem', num(r:read(s, 'spellgem'))+1)
     end
     -- ---Renewal Big Heal Lines
     Catalog.select(r,'clr','bigheal1')
     Catalog.select(r,'clr','bigheal2')
-    if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${bigheal1}]}&&${Me.Book[${bigheal1}]}&&${BringYourOwnSpells}!=1]=]) then
+    if not on(TLO.Me.Gem(text(r:read(s, 'spellgem'))).Name.Equal(text(r:read(s, 'bigheal1')))()) and on(TLO.Me.Book(text(r:read(s, 'bigheal1')))()) and num(r:read(s, 'bringyourownspells'))~=1 then
         Catalog.mem(r,'bigheal1',r:get({},'spellgem'),'clr')
     end
-    if r:condition(s, [=[${Me.Book[${bigheal1}]}]=]) then
-        r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+    if on(TLO.Me.Book(text(r:read(s, 'bigheal1')))()) then
+        r:set(s, 'spellgem', num(r:read(s, 'spellgem'))+1)
     end
     -- /if (!${Me.Gem[${spellgem}].Name.Equal[${bigheal2}]}&&${Me.Book[${bigheal2}]}&&${BringYourOwnSpells}!=1) /call MemSpells "${bigheal2}" ${spellgem}
     -- /if (${Me.Book[${bigheal2}]}) /varcalc spellgem ${spellgem}+1
     -- ---Heal Tank and Nuke Tanks Target
     Catalog.select(r,'clr','healnuke1')
     Catalog.select(r,'clr','healnuke2')
-    if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${healnuke1}]}&&${Me.Book[${healnuke1}]}&&${BringYourOwnSpells}!=1]=]) then
+    if not on(TLO.Me.Gem(text(r:read(s, 'spellgem'))).Name.Equal(text(r:read(s, 'healnuke1')))()) and on(TLO.Me.Book(text(r:read(s, 'healnuke1')))()) and num(r:read(s, 'bringyourownspells'))~=1 then
         Catalog.mem(r,'healnuke1',r:get({},'spellgem'),'clr')
     end
-    if r:condition(s, [=[${Me.Book[${healnuke1}]}]=]) then
-        r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+    if on(TLO.Me.Book(text(r:read(s, 'healnuke1')))()) then
+        r:set(s, 'spellgem', num(r:read(s, 'spellgem'))+1)
     end
     -- /if (!${Me.Gem[${spellgem}].Name.Equal[${healnuke2}]}&&${Me.Book[${healnuke2}]}&&${BringYourOwnSpells}!=1) /call MemSpells "${healnuke2}" ${spellgem}
     -- /if (${Me.Book[${healnuke2}]}) /varcalc spellgem ${spellgem}+1
@@ -376,10 +418,10 @@ function M.setupspells(r, ...)
     -- /if (${Me.Book[${stunnuke}]}) /varcalc spellgem ${spellgem}+1
     -- ---Promised Heals
     Catalog.select(r,'clr','promheal')
-    if r:condition(s, [=[${DivineBuffOn}==1]=]) then
-        r:assign(s, [=[promgem ${spellslots}-1]=], true)
+    if num(r:read(s, 'divinebuffon'))==1 then
+        r:set(s, 'promgem', num(r:read(s, 'spellslots'))-1)
     else
-        r:assign(s, [=[promgem ${spellslots}]=], false)
+        r:set(s, 'promgem', text(r:read(s, 'spellslots')))
     end
     -- --Group Buff All Levels starts at 45
     Catalog.select(r,'clr','GroupHPBuff')
@@ -387,7 +429,7 @@ function M.setupspells(r, ...)
     Catalog.select(r,'clr','SelfBuff')
     -- --Tank Buff Traditionally Shining Series of Buffs
     Catalog.select(r,'clr','TankBuff')
-    r:assign(s, [=[TankBuffMatch Shining Defense]=], false)
+    r:set(s, 'TankBuffMatch', 'Shining Defense')
     -- --Group Vie Buff
     Catalog.select(r,'clr','GroupVieBuff')
     -- --Aura Buffs
@@ -404,26 +446,26 @@ function M.setupspells(r, ...)
     -- --Single Target HP Buffs
     Catalog.select(r,'clr','HPBuff')
     -- -Divine/Promised Gem Setup
-    if r:condition(s, [=[${Me.Gem[${DivineBuff}]}]=]) then
-        r:assign(s, [=[divinegem ${Me.Gem[${DivineBuff}]}]=], false)
+    if on(TLO.Me.Gem(text(r:read(s, 'divinebuff')))()) then
+        r:set(s, 'divinegem', str(TLO.Me.Gem(text(r:read(s, 'divinebuff')))()))
     end
-    if r:condition(s, [=[${Me.Gem[${promheal}]}]=]) then
-        r:assign(s, [=[promgem ${Me.Gem[${promheal}]}]=], false)
+    if on(TLO.Me.Gem(text(r:read(s, 'promheal')))()) then
+        r:set(s, 'promgem', str(TLO.Me.Gem(text(r:read(s, 'promheal')))()))
     end
-    if r:condition(s, [=[${DivineBuffOn}==1&&!${Me.Gem[${DivineBuff}]}]=]) then
-        r:assign(s, [=[divinegem ${spellslots}-1]=], true)
-        r:assign(s, [=[promgem ${spellslots}]=], false)
+    if num(r:read(s, 'divinebuffon'))==1 and not on(TLO.Me.Gem(text(r:read(s, 'divinebuff')))()) then
+        r:set(s, 'divinegem', num(r:read(s, 'spellslots'))-1)
+        r:set(s, 'promgem', text(r:read(s, 'spellslots')))
         Catalog.mem(r,'DivineBuff',r:get({},'divinegem'),'clr')
         Catalog.mem(r,'promheal',r:get({},'promgem'),'clr')
-    elseif r:condition(s, [=[${usepromheals}==1&&!${Me.Gem[${promheal}]}]=]) then
-        r:assign(s, [=[promgem ${spellslots}]=], false)
+    elseif num(r:read(s, 'usepromheals'))==1 and not on(TLO.Me.Gem(text(r:read(s, 'promheal')))()) then
+        r:set(s, 'promgem', text(r:read(s, 'spellslots')))
         Catalog.mem(r,'promheal',r:get({},'promgem'),'clr')
     end
     -- -Setup Group Buff
-    if r:condition(s, [=[${usedruid}==1]=]) then
-        r:assign(s, [=[GroupBuff ${GroupSymbolBuff}]=], false)
+    if num(r:read(s, 'usedruid'))==1 then
+        r:set(s, 'GroupBuff', text(r:read(s, 'groupsymbolbuff')))
     else
-        r:assign(s, [=[GroupBuff ${GroupHPBuff}]=], false)
+        r:set(s, 'GroupBuff', text(r:read(s, 'grouphpbuff')))
     end
     Catalog.complete(r,'clr')
     do return nil end
@@ -434,38 +476,38 @@ end
 
 function M.extraheal(r, ...)
     local s = r:frame({}, ...)
-    if r:condition(s, [=[(${numoftargets}>2||${Me.XTarget[1].Named}) && !${Me.Casting.ID} && ${extrahealcasttime}==0&&(${Me.XTarget[1].ID})]=]) then
-        r:assign(s, [=[extrahealcasttime 20]=], false)
+    if (num(r:read(s, 'numoftargets'))>2 or on(TLO.Me.XTarget(1).Named())) and not on(TLO.Me.Casting.ID()) and num(r:read(s, 'extrahealcasttime'))==0 and on(TLO.Me.XTarget(1).ID()) then
+        r:set(s, 'extrahealcasttime', '20')
         -- ---First Line of Defence
-        if r:condition(s, [=[${Me.AltAbilityReady[1472]}]=]) and Buffs.aaAllowed(1472) then
-            r:invoke(s, [=[aanow]=], [=[1472]=])
-        elseif r:condition(s, [=[${Me.AltAbilityReady[8500]}]=]) and Buffs.aaAllowed(8500) then
-            r:invoke(s, [=[aanow]=], [=[8500]=])
-        elseif r:condition(s, [=[!${Me.Buff[Healing Frenzy].ID} && ${Me.AltAbilityReady[997]}]=]) and Buffs.aaAllowed(997) then
-            r:invoke(s, [=[aanow]=], [=[997]=])
-        elseif r:condition(s, [=[!${Me.Buff[Third Spire of Divinity].ID} && ${Me.AltAbilityReady[38]}]=]) and Buffs.aaAllowed(38) then
-            r:invoke(s, [=[aanow]=], [=[38]=])
+        if on(TLO.Me.AltAbilityReady(1472)()) and Buffs.aaAllowed(1472) then
+            r:call('aanow', '1472')
+        elseif on(TLO.Me.AltAbilityReady(8500)()) and Buffs.aaAllowed(8500) then
+            r:call('aanow', '8500')
+        elseif (not on(TLO.Me.Buff('Healing Frenzy').ID()) and on(TLO.Me.AltAbilityReady(997)())) and Buffs.aaAllowed(997) then
+            r:call('aanow', '997')
+        elseif (not on(TLO.Me.Buff('Third Spire of Divinity').ID()) and on(TLO.Me.AltAbilityReady(38)())) and Buffs.aaAllowed(38) then
+            r:call('aanow', '38')
             -- ---Second Ability to go with First Line
-        elseif r:condition(s, [=[!${Me.Buff[Channeling the Divine].ID} && ${Me.AltAbilityReady[515]}]=]) and Buffs.aaAllowed(515) then
-            r:invoke(s, [=[aanow]=], [=[515]=])
-        elseif r:condition(s, [=[!${Me.Buff[Improved Twincast].ID} && ${Me.AltAbilityReady[706]}]=]) and Buffs.aaAllowed(706) then
-            r:invoke(s, [=[aanow]=], [=[706]=])
-        elseif r:condition(s, [=[${Me.AltAbilityReady[6488]}]=]) and Buffs.aaAllowed(6488) then
-            r:invoke(s, [=[aanow]=], [=[6488]=])
+        elseif (not on(TLO.Me.Buff('Channeling the Divine').ID()) and on(TLO.Me.AltAbilityReady(515)())) and Buffs.aaAllowed(515) then
+            r:call('aanow', '515')
+        elseif (not on(TLO.Me.Buff('Improved Twincast').ID()) and on(TLO.Me.AltAbilityReady(706)())) and Buffs.aaAllowed(706) then
+            r:call('aanow', '706')
+        elseif on(TLO.Me.AltAbilityReady(6488)()) and Buffs.aaAllowed(6488) then
+            r:call('aanow', '6488')
         end
     end
-    if r:condition(s, [=[${Group} && ${Window[MMGW_ManageWnd].Child[MMGW_SuspendButton].Enabled} && ${Mercenary.State.Equal[DEAD]}]=]) then
-        r:command(s, [=[/notify MMGW_ManageWnd MMGW_SuspendButton LeftMouseUp]=])
-        r:delay(s, [=[2s]=], [=[${Spawn[mercenary ${Group.Member[1].ID}].ID}]=])
+    if on(TLO.Group()) and on(tlo.window(TLO.Window('MMGW_ManageWnd').Child('MMGW_SuspendButton')).Enabled()) and on(TLO.Mercenary.State.Equal('DEAD')()) then
+        r:command(s, '/notify MMGW_ManageWnd MMGW_SuspendButton LeftMouseUp')
+        r:wait(2000, function() return on(TLO.Spawn('mercenary '..str(TLO.Group.Member(1).ID())).ID()) end)
     end
-    if r:condition(s, [=[(${MoveTo.Moving} || ${Stick.Status.Equal[ON]} || ${AdvPath.Following}) && ${Me.Buff[Selo].ID} && ${Me.Mount.ID} && !${Me.XTarget[1].ID}]=]) then
-        r:command(s, [=[/dismount]=])
+    if (on(TLO.MoveTo.Moving()) or on(TLO.Stick.Status.Equal('ON')()) or on(TLO.AdvPath.Following())) and on(TLO.Me.Buff('Selo').ID()) and on(TLO.Me.Mount.ID()) and not on(TLO.Me.XTarget(1).ID()) then
+        r:command(s, '/dismount')
     end
-    if r:condition(s, [=[${UseMelee}==1&&${Me.Mount.ID}]=]) then
-        r:command(s, [=[/dismount]=])
-        if r:condition(s, [=[${FindItem[${mountitem}].ID}]=]) then
-            r:assign(s, [=[mountitem NULL]=], false)
-            r:command(s, [=[/echo You are set to melee clearing out mountitem. Remember to use mountitem toggle to set mount back up.]=])
+    if num(r:read(s, 'usemelee'))==1 and on(TLO.Me.Mount.ID()) then
+        r:command(s, '/dismount')
+        if on(TLO.FindItem(text(r:read(s, 'mountitem'))).ID()) then
+            r:set(s, 'mountitem', 'NULL')
+            r:command(s, '/echo You are set to melee clearing out mountitem. Remember to use mountitem toggle to set mount back up.')
         end
     end
     do return nil end
@@ -476,40 +518,40 @@ end
 
 function M.configheal(r, ...)
     local s = r:frame({}, ...)
-    if r:condition(s, [=[${Select[${Zone.ID},795,796]}==0 && !${Raid.Members}]=]) then
-        if r:condition(s, [=[${Me.XTarget}>2||${Me.XTarget[1].Named}]=]) then
-            if r:condition(s, [=[${healpoint}!=90]=]) then
-                r:assign(s, [=[healpoint 90]=], false)
-                r:assign(s, [=[grouphealpoint 75]=], false)
-                r:assign(s, [=[bighealpoint 60]=], false)
+    if num(TLO.Select(str(TLO.Zone.ID())..',795,796')())==0 and not on(TLO.Raid.Members()) then
+        if num(TLO.Me.XTarget())>2 or on(TLO.Me.XTarget(1).Named()) then
+            if num(r:read(s, 'healpoint'))~=90 then
+                r:set(s, 'healpoint', '90')
+                r:set(s, 'grouphealpoint', '75')
+                r:set(s, 'bighealpoint', '60')
             end
-        elseif r:condition(s, [=[${Me.XTarget[1].Level}>=${Me.Level}]=]) then
-            if r:condition(s, [=[${healpoint}!=85]=]) then
-                r:assign(s, [=[healpoint 85]=], false)
-                r:assign(s, [=[grouphealpoint 75]=], false)
-                r:assign(s, [=[bighealpoint 60]=], false)
+        elseif num(TLO.Me.XTarget(1).Level())>=num(TLO.Me.Level()) then
+            if num(r:read(s, 'healpoint'))~=85 then
+                r:set(s, 'healpoint', '85')
+                r:set(s, 'grouphealpoint', '75')
+                r:set(s, 'bighealpoint', '60')
             end
-        elseif r:condition(s, [=[${Me.XTarget[1].Level}>=${Math.Calc[${Me.Level}-5]}]=]) then
-            if r:condition(s, [=[${healpoint}!=80]=]) then
-                r:assign(s, [=[healpoint 80]=], false)
-                r:assign(s, [=[grouphealpoint 75]=], false)
-                r:assign(s, [=[bighealpoint 60]=], false)
+        elseif num(TLO.Me.XTarget(1).Level())>=num(TLO.Me.Level())-5 then
+            if num(r:read(s, 'healpoint'))~=80 then
+                r:set(s, 'healpoint', '80')
+                r:set(s, 'grouphealpoint', '75')
+                r:set(s, 'bighealpoint', '60')
             end
         else
-            if r:condition(s, [=[${healpoint}!=70]=]) then
-                r:assign(s, [=[healpoint 70]=], false)
-                r:assign(s, [=[grouphealpoint 75]=], false)
-                r:assign(s, [=[bighealpoint 60]=], false)
+            if num(r:read(s, 'healpoint'))~=70 then
+                r:set(s, 'healpoint', '70')
+                r:set(s, 'grouphealpoint', '75')
+                r:set(s, 'bighealpoint', '60')
             end
         end
-    elseif r:condition(s, [=[${healpoint}!=${tbmhealpoint}&& !${Raid.Members}]=]) then
-        r:assign(s, [=[healpoint ${tbmhealpoint}]=], false)
-        r:assign(s, [=[grouphealpoint ${tbmhealpoint}-5]=], true)
-        r:assign(s, [=[bighealpoint ${tbmhealpoint}-10]=], true)
-    elseif r:condition(s, [=[${healpoint}!=${raidhealpoint}&& ${Raid.Members}]=]) then
-        r:assign(s, [=[healpoint ${raidhealpoint}]=], false)
-        r:assign(s, [=[grouphealpoint ${raidhealpoint}-5]=], true)
-        r:assign(s, [=[bighealpoint ${raidhealpoint}-10]=], true)
+    elseif num(r:read(s, 'healpoint'))~=num(r:read(s, 'tbmhealpoint')) and not on(TLO.Raid.Members()) then
+        r:set(s, 'healpoint', text(r:read(s, 'tbmhealpoint')))
+        r:set(s, 'grouphealpoint', num(r:read(s, 'tbmhealpoint'))-5)
+        r:set(s, 'bighealpoint', num(r:read(s, 'tbmhealpoint'))-10)
+    elseif num(r:read(s, 'healpoint'))~=num(r:read(s, 'raidhealpoint')) and on(TLO.Raid.Members()) then
+        r:set(s, 'healpoint', text(r:read(s, 'raidhealpoint')))
+        r:set(s, 'grouphealpoint', num(r:read(s, 'raidhealpoint'))-5)
+        r:set(s, 'bighealpoint', num(r:read(s, 'raidhealpoint'))-10)
     end
     do return nil end
     -- ----------------------------------------------------------------------------
@@ -518,97 +560,97 @@ function M.configheal(r, ...)
 end
 
 function M.healqueue(r, ...)
-    local s = r:frame({{[=[nextid]=], [=[int]=]}}, ...)
-    r:declare(s, [=[nexthealspell		string local NULL]=])
-    r:declare(s, [=[groupmembertoheal	string local ${Spawn[ID ${nextid}].Name}]=])
+    local s = r:frame({{'nextid', 'int'}}, ...)
+    r:define(s, 'nexthealspell', 'string', 'local', 'NULL')
+    r:define(s, 'groupmembertoheal', 'string', 'local', str(TLO.Spawn('ID '..text(r:read(s, 'nextid'))).Name()))
     -- ===Check to see if we can heal
-    if r:condition(s, [=[!${Spawn[id ${nextid}].ID}]=]) then
+    if not on(TLO.Spawn('id '..text(r:read(s, 'nextid'))).ID()) then
         do return nil end
     end
-    if r:condition(s, [=[${Spawn[id ${nextid}].FeetWet}!=${Me.FeetWet}]=]) then
+    if num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).FeetWet())~=num(TLO.Me.FeetWet()) then
         do return nil end
     end
-    if r:condition(s, [=[${Spawn[id ${nextid}].Hovering}||${Spawn[id ${nextid}].Type.Equal[Corpse]}]=]) then
+    if on(TLO.Spawn('id '..text(r:read(s, 'nextid'))).Hovering()) or on(TLO.Spawn('id '..text(r:read(s, 'nextid'))).Type.Equal('Corpse')()) then
         do return nil end
     end
-    if r:condition(s, [=[${Me.Buff[Withering Physicality XIII].ID} && ${Me.Buff[Withering Faith XIII].ID}&& ${Me.AltAbilityReady[41]}]=]) then
-        r:invoke(s, [=[aanow]=], [=[41 ${Me.ID}]=])
+    if on(TLO.Me.Buff('Withering Physicality XIII').ID()) and on(TLO.Me.Buff('Withering Faith XIII').ID()) and on(TLO.Me.AltAbilityReady(41)()) then
+        r:call('aanow', '41', str(TLO.Me.ID()))
     end
-    if r:condition(s, [=[${Me.Buff[Withering Physicality XIII].ID} && ${Me.Buff[Withering Faith XIII].ID}&& ${Me.AltAbilityReady[626]}]=]) then
-        r:invoke(s, [=[aanow]=], [=[626 ${Me.ID}]=])
+    if on(TLO.Me.Buff('Withering Physicality XIII').ID()) and on(TLO.Me.Buff('Withering Faith XIII').ID()) and on(TLO.Me.AltAbilityReady(626)()) then
+        r:call('aanow', '626', str(TLO.Me.ID()))
     end
     -- ====Cleric AAs before heals
-    if r:condition(s, [=[${nextid}==${Me.ID}&&${Spawn[id ${nextid}].PctHPs}<=${healpoint}&&(${Me.AltAbilityReady[Divine Retribution]})]=]) then
-        r:invoke(s, [=[aanow]=], [=[392]=])
+    if num(r:read(s, 'nextid'))==num(TLO.Me.ID()) and num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())<=num(r:read(s, 'healpoint')) and on(TLO.Me.AltAbilityReady('Divine Retribution')()) then
+        r:call('aanow', '392')
     end
-    if r:condition(s, [=[${nextid}==${tankid} && ${Spawn[id ${nextid}].PctHPs}>${bighealpoint} && (${Me.XTarget}>2||${Spawn[id ${Me.XTarget[1].ID} radius 100].Named})]=]) then
-        if r:condition(s, [=[${Me.AltAbilityReady[463]}]=]) then
-            r:invoke(s, [=[aanow]=], [=[463 ${tankid}]=])
+    if num(r:read(s, 'nextid'))==num(r:read(s, 'tankid')) and num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())>num(r:read(s, 'bighealpoint')) and (num(TLO.Me.XTarget())>2 or on(TLO.Spawn('id '..str(TLO.Me.XTarget(1).ID())..' radius 100').Named())) then
+        if on(TLO.Me.AltAbilityReady(463)()) then
+            r:call('aanow', '463', text(r:read(s, 'tankid')))
         end
-        if r:condition(s, [=[${Me.AltAbilityReady[1065]}]=]) then
-            r:invoke(s, [=[aanow]=], [=[1065 ${tankid}]=])
+        if on(TLO.Me.AltAbilityReady(1065)()) then
+            r:call('aanow', '1065', text(r:read(s, 'tankid')))
         end
     end
     -- =====Determine which heal to use
-    if r:condition(s, [=[(${Me.SpellReady[${patchheal2}]})&&(${Spawn[id ${nextid}].PctHPs}<=${patchheal2point})&&(${Spawn[id ${nextid}].PctHPs}>=1)&&${Me.XTarget}>=1&&${Me.CurrentMana}>${Spell[${patchheal2}].Mana}]=]) then
-        r:assign(s, [=[nexthealspell ${patchheal2}]=], false)
-    elseif r:condition(s, [=[(${Me.AltAbilityReady[Burst of Life]})&&(${Spawn[id ${nextid}].PctHPs}<=${clickhealpoint})&&${ClickHealTimer}==0&&${Me.XTarget}>=1]=]) then
-        r:assign(s, [=[ClickHealTimer 20]=], false)
-        r:invoke(s, [=[aanow]=], [=[7689 ${nextid}]=])
-    elseif r:condition(s, [=[(${Spawn[id ${nextid}].PctHPs}<=${clickhealpoint})&&(${Me.AltAbilityReady[Divine Arbitration]})&&${ClickHealTimer}==0&&${Spawn[id ${nextid}].Type.NotEqual[Pet]}&&${Me.XTarget}>=1]=]) then
-        r:assign(s, [=[ClickHealTimer 20]=], false)
-        r:invoke(s, [=[aanow]=], [=[169]=])
-        if r:condition(s, [=[${Me.AltAbilityReady[38]}]=]) then
-            r:invoke(s, [=[aanow]=], [=[38]=])
+    if on(TLO.Me.SpellReady(text(r:read(s, 'patchheal2')))()) and (num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())<=num(r:read(s, 'patchheal2point'))) and (num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())>=1) and num(TLO.Me.XTarget())>=1 and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'patchheal2'))).Mana()) then
+        r:set(s, 'nexthealspell', text(r:read(s, 'patchheal2')))
+    elseif on(TLO.Me.AltAbilityReady('Burst of Life')()) and (num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())<=num(r:read(s, 'clickhealpoint'))) and num(r:read(s, 'clickhealtimer'))==0 and num(TLO.Me.XTarget())>=1 then
+        r:set(s, 'ClickHealTimer', '20')
+        r:call('aanow', '7689', text(r:read(s, 'nextid')))
+    elseif (num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())<=num(r:read(s, 'clickhealpoint'))) and on(TLO.Me.AltAbilityReady('Divine Arbitration')()) and num(r:read(s, 'clickhealtimer'))==0 and on(TLO.Spawn('id '..text(r:read(s, 'nextid'))).Type.NotEqual('Pet')()) and num(TLO.Me.XTarget())>=1 then
+        r:set(s, 'ClickHealTimer', '20')
+        r:call('aanow', '169')
+        if on(TLO.Me.AltAbilityReady(38)()) then
+            r:call('aanow', '38')
         end
-    elseif r:condition(s, [=[${FindItem[${epicshield}].ID} && ${FindItem[${epicshield}].Timer}==0 && ${Spawn[id ${nextid}].PctHPs}<=${clickhealpoint}&&${ClickHealTimer}==0&&${Spawn[id ${nextid}].Type.NotEqual[Pet]}&&${Me.XTarget}>=1]=]) then
-        r:assign(s, [=[ClickHealTimer 20]=], false)
-        r:invoke(s, [=[itemnow]=], [=["${epicshield}"]=])
-    elseif r:condition(s, [=[(${Me.SpellReady[${patchheal}]})&&(${Spawn[id ${nextid}].PctHPs}<=${patchhealpoint})&&(${Spawn[id ${nextid}].PctHPs}>=1)&&${Me.XTarget}>=1&&${Me.CurrentMana}>${Spell[${patchheal}].Mana}]=]) then
-        r:assign(s, [=[nexthealspell ${patchheal}]=], false)
-    elseif not (r:number(s,'${nextid}')==r:get(s,'tankid') and Tank.hardEncounter(r)) and r:condition(s, [=[(${Me.SpellReady[${wardspell}]})&&(${Spawn[id ${nextid}].PctHPs}<=${bighealpoint})&&${Spawn[id ${nextid}].Type.NotEqual[Pet]}&&${Me.XTarget}>=1&&!${Target.Buff[${wardspell}].ID}&&${hottimer}==0&&${Me.CurrentMana}>${Spell[${wardspell}].Mana}]=]) then
-        r:assign(s, [=[nexthealspell ${wardspell}]=], false)
-        r:assign(s, [=[hottimer ${Spell[${wardspell}].Duration.TotalSeconds}*${DurationMod}*10]=], true)
-    elseif r:condition(s, [=[(${Me.SpellReady[${bigheal1}]})&&(${Spawn[id ${nextid}].PctHPs}<=${bighealpoint})&&${Me.CurrentMana}>${Spell[${bigheal1}].Mana}&&${NoCures}!=1]=]) then
-        r:assign(s, [=[nexthealspell ${bigheal1}]=], false)
-    elseif r:condition(s, [=[(${Me.SpellReady[${bigheal2}]})&&(${Spawn[id ${nextid}].PctHPs}<=${bighealpoint})&&${Me.CurrentMana}>${Spell[${bigheal2}].Mana}&&${NoCures}!=1]=]) then
-        r:assign(s, [=[nexthealspell ${bigheal2}]=], false)
-    elseif r:condition(s, [=[(${Spawn[NPC los ${Me.XTarget[1].Name}].Distance}<150)&&(${Me.SpellReady[${healnuke1}]})&&(${Spawn[id ${nextid}].PctHPs}<=${healpoint})&&(${Me.XTarget[1].PctHPs}<90)&&(${Me.XTarget[1].PctHPs}>10)&&${Me.PctAggro}<50&&(${Me.PctMana}>=${Manatonuke})&&(${nextid}==${tankid})&&${Me.CurrentMana}>${Spell[${healnuke1}].Mana}]=]) then
-        r:assign(s, [=[nexthealspell ${healnuke1}]=], false)
-    elseif r:condition(s, [=[(${Spawn[NPC los ${Me.XTarget[1].Name}].Distance}<150)&&(${Me.SpellReady[${healnuke2}]})&&(${Spawn[id ${nextid}].PctHPs}<=${healpoint})&&(${Me.XTarget[1].PctHPs}<90)&&(${Me.XTarget[1].PctHPs}>10)&&${Me.PctAggro}<50&&(${Me.PctMana}>=${Manatonuke})&&(${nextid}==${tankid})&&${Me.CurrentMana}>${Spell[${healnuke2}].Mana}]=]) then
-        r:assign(s, [=[nexthealspell ${healnuke2}]=], false)
-    elseif r:condition(s, [=[(${Me.SpellReady[${nukeheal1}]})&&(${Spawn[NPC los ${Me.XTarget[1].Name}].Distance}<150)&&(${Me.XTarget[1].PctHPs}<90)&&(${Me.XTarget[1].PctHPs}>10)&&${Me.PctAggro}<50&&(${Me.PctMana}>=${Manatonuke})&&(${Spawn[id ${nextid}].PctHPs}<=${healpoint})&&${Me.CurrentMana}>${Spell[${nukeheal1}].Mana}]=]) then
-        r:invoke(s, [=[spellqueue]=], [=["${nukeheal1}" ${Me.XTarget[1].ID}]=])
-    elseif r:condition(s, [=[(${Me.SpellReady[${nukeheal2}]})&&(${Spawn[NPC los ${Me.XTarget[1].Name}].Distance}<150)&&(${Me.XTarget[1].PctHPs}<90)&&(${Me.XTarget[1].PctHPs}>10)&&${Me.PctAggro}<50&&(${Me.PctMana}>=${Manatonuke})&&(${Spawn[id ${nextid}].PctHPs}<=${healpoint})&&${Me.CurrentMana}>${Spell[${nukeheal2}].Mana}]=]) then
-        r:invoke(s, [=[spellqueue]=], [=["${nukeheal2}" ${Me.XTarget[1].ID}]=])
-    elseif r:condition(s, [=[(${Me.SpellReady[${remedyheal1}]})&&(${Spawn[id ${nextid}].PctHPs}<=${healpoint})&&!${remedyheal1.Equal[Complete Heal]}&&${Me.CurrentMana}>${Spell[${remedyheal1}].Mana}]=]) then
-        r:assign(s, [=[nexthealspell ${remedyheal1}]=], false)
-    elseif r:condition(s, [=[(${Me.SpellReady[${remedyheal1}]})&&(${Spawn[id ${nextid}].PctHPs}<=${healpoint})&&${remedyheal1.Equal[Complete Heal]}&&${Select[${Spawn[id ${nextid}].Class.ShortName},WAR,SHD,PAL]}>0&&${Me.CurrentMana}>${Spell[${remedyheal1}].Mana}]=]) then
-        r:assign(s, [=[nexthealspell ${remedyheal1}]=], false)
-    elseif r:condition(s, [=[(${Me.SpellReady[${remedyheal2}]})&&(${Spawn[id ${nextid}].PctHPs}<=${healpoint})&&${Me.CurrentMana}>${Spell[${remedyheal2}].Mana}]=]) then
-        r:assign(s, [=[nexthealspell ${remedyheal2}]=], false)
+    elseif on(TLO.FindItem(text(r:read(s, 'epicshield'))).ID()) and num(TLO.FindItem(text(r:read(s, 'epicshield'))).Timer())==0 and num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())<=num(r:read(s, 'clickhealpoint')) and num(r:read(s, 'clickhealtimer'))==0 and on(TLO.Spawn('id '..text(r:read(s, 'nextid'))).Type.NotEqual('Pet')()) and num(TLO.Me.XTarget())>=1 then
+        r:set(s, 'ClickHealTimer', '20')
+        r:call('itemnow', text(r:read(s, 'epicshield')))
+    elseif on(TLO.Me.SpellReady(text(r:read(s, 'patchheal')))()) and (num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())<=num(r:read(s, 'patchhealpoint'))) and (num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())>=1) and num(TLO.Me.XTarget())>=1 and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'patchheal'))).Mana()) then
+        r:set(s, 'nexthealspell', text(r:read(s, 'patchheal')))
+    elseif not (num(r:read(s, 'nextid'))==r:get(s,'tankid') and Tank.hardEncounter(r)) and (on(TLO.Me.SpellReady(text(r:read(s, 'wardspell')))()) and (num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())<=num(r:read(s, 'bighealpoint'))) and on(TLO.Spawn('id '..text(r:read(s, 'nextid'))).Type.NotEqual('Pet')()) and num(TLO.Me.XTarget())>=1 and not on(TLO.Target.Buff(text(r:read(s, 'wardspell'))).ID()) and num(r:read(s, 'hottimer'))==0 and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'wardspell'))).Mana())) then
+        r:set(s, 'nexthealspell', text(r:read(s, 'wardspell')))
+        r:set(s, 'hottimer', num(TLO.Spell(text(r:read(s, 'wardspell'))).Duration.TotalSeconds())*num(r:read(s, 'durationmod'))*10)
+    elseif on(TLO.Me.SpellReady(text(r:read(s, 'bigheal1')))()) and (num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())<=num(r:read(s, 'bighealpoint'))) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'bigheal1'))).Mana()) and num(r:read(s, 'nocures'))~=1 then
+        r:set(s, 'nexthealspell', text(r:read(s, 'bigheal1')))
+    elseif on(TLO.Me.SpellReady(text(r:read(s, 'bigheal2')))()) and (num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())<=num(r:read(s, 'bighealpoint'))) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'bigheal2'))).Mana()) and num(r:read(s, 'nocures'))~=1 then
+        r:set(s, 'nexthealspell', text(r:read(s, 'bigheal2')))
+    elseif (num(TLO.Spawn('NPC los '..str(TLO.Me.XTarget(1).Name())).Distance())<150) and on(TLO.Me.SpellReady(text(r:read(s, 'healnuke1')))()) and (num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())<=num(r:read(s, 'healpoint'))) and (num(TLO.Me.XTarget(1).PctHPs())<90) and (num(TLO.Me.XTarget(1).PctHPs())>10) and num(TLO.Me.PctAggro())<50 and (num(TLO.Me.PctMana())>=num(r:read(s, 'manatonuke'))) and (num(r:read(s, 'nextid'))==num(r:read(s, 'tankid'))) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'healnuke1'))).Mana()) then
+        r:set(s, 'nexthealspell', text(r:read(s, 'healnuke1')))
+    elseif (num(TLO.Spawn('NPC los '..str(TLO.Me.XTarget(1).Name())).Distance())<150) and on(TLO.Me.SpellReady(text(r:read(s, 'healnuke2')))()) and (num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())<=num(r:read(s, 'healpoint'))) and (num(TLO.Me.XTarget(1).PctHPs())<90) and (num(TLO.Me.XTarget(1).PctHPs())>10) and num(TLO.Me.PctAggro())<50 and (num(TLO.Me.PctMana())>=num(r:read(s, 'manatonuke'))) and (num(r:read(s, 'nextid'))==num(r:read(s, 'tankid'))) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'healnuke2'))).Mana()) then
+        r:set(s, 'nexthealspell', text(r:read(s, 'healnuke2')))
+    elseif on(TLO.Me.SpellReady(text(r:read(s, 'nukeheal1')))()) and (num(TLO.Spawn('NPC los '..str(TLO.Me.XTarget(1).Name())).Distance())<150) and (num(TLO.Me.XTarget(1).PctHPs())<90) and (num(TLO.Me.XTarget(1).PctHPs())>10) and num(TLO.Me.PctAggro())<50 and (num(TLO.Me.PctMana())>=num(r:read(s, 'manatonuke'))) and (num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())<=num(r:read(s, 'healpoint'))) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'nukeheal1'))).Mana()) then
+        r:call('spellqueue', text(r:read(s, 'nukeheal1')), str(TLO.Me.XTarget(1).ID()))
+    elseif on(TLO.Me.SpellReady(text(r:read(s, 'nukeheal2')))()) and (num(TLO.Spawn('NPC los '..str(TLO.Me.XTarget(1).Name())).Distance())<150) and (num(TLO.Me.XTarget(1).PctHPs())<90) and (num(TLO.Me.XTarget(1).PctHPs())>10) and num(TLO.Me.PctAggro())<50 and (num(TLO.Me.PctMana())>=num(r:read(s, 'manatonuke'))) and (num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())<=num(r:read(s, 'healpoint'))) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'nukeheal2'))).Mana()) then
+        r:call('spellqueue', text(r:read(s, 'nukeheal2')), str(TLO.Me.XTarget(1).ID()))
+    elseif on(TLO.Me.SpellReady(text(r:read(s, 'remedyheal1')))()) and (num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())<=num(r:read(s, 'healpoint'))) and not eqi(text(r:read(s, 'remedyheal1')), 'Complete Heal') and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'remedyheal1'))).Mana()) then
+        r:set(s, 'nexthealspell', text(r:read(s, 'remedyheal1')))
+    elseif on(TLO.Me.SpellReady(text(r:read(s, 'remedyheal1')))()) and (num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())<=num(r:read(s, 'healpoint'))) and eqi(text(r:read(s, 'remedyheal1')), 'Complete Heal') and num(TLO.Select(str(TLO.Spawn('id '..text(r:read(s, 'nextid'))).Class.ShortName())..',WAR,SHD,PAL')())>0 and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'remedyheal1'))).Mana()) then
+        r:set(s, 'nexthealspell', text(r:read(s, 'remedyheal1')))
+    elseif on(TLO.Me.SpellReady(text(r:read(s, 'remedyheal2')))()) and (num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())<=num(r:read(s, 'healpoint'))) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'remedyheal2'))).Mana()) then
+        r:set(s, 'nexthealspell', text(r:read(s, 'remedyheal2')))
     end
-    if r:condition(s, [=[${nexthealspell.NotEqual[NULL]}]=]) then
+    if not eqi(text(r:read(s, 'nexthealspell')), 'NULL') then
         -- ------------Broadcast Spell--------------------
-        if r:condition(s, [=[${Me.Sitting}]=]) then
-            r:command(s, [=[/stand]=])
+        if on(TLO.Me.Sitting()) then
+            r:command(s, '/stand')
         end
-        if r:condition(s, [=[${Window[SpellBookWnd].Open}]=]) then
-            r:command(s, [=[/book]=])
+        if on(TLO.Window('SpellBookWnd').Open()) then
+            r:command(s, '/book')
         end
-        if r:condition(s, [=[${Target.ID}!=${nextid}]=]) then
-            if r:condition(s, [=[${Me.Combat}]=]) then
-                r:command(s, [=[/squelch /attack off]=])
+        if num(TLO.Target.ID())~=num(r:read(s, 'nextid')) then
+            if on(TLO.Me.Combat()) then
+                r:command(s, '/squelch /attack off')
             end
-            r:command(s, [=[/target id ${nextid}]=])
-            r:delay(s, [=[5]=], [=[${Target.ID}==${nextid}]=])
+            r:command(s, '/target id '..text(r:read(s, 'nextid')))
+            r:wait(500, function() return num(TLO.Target.ID())==num(r:read(s, 'nextid')) end)
         end
-        if r:condition(s, [=[${Target.ID}!=${nextid}]=]) then
+        if num(TLO.Target.ID())~=num(r:read(s, 'nextid')) then
             do return nil end
         end
-        r:invoke(s, [=[autocastmemorized]=], [=["${nexthealspell}"]=])
-        if r:condition(s, [=[${Macro.Return.Equal[CAST_SUCCESS]} && ${acverbose}]=]) then
-            r:invoke(s, [=[autonotify]=], [=["${nexthealspell} => ${groupmembertoheal}"]=])
+        r:call('autocastmemorized', text(r:read(s, 'nexthealspell')))
+        if on(TLO.Macro.Return.Equal('CAST_SUCCESS')()) and on(r:read(s, 'acverbose')) then
+            r:call('autonotify', text(r:read(s, 'nexthealspell'))..' => '..text(r:read(s, 'groupmembertoheal')))
         end
     end
     do return nil end
@@ -619,20 +661,20 @@ end
 
 function M.buffgroup(r, ...)
     local s = r:frame({}, ...)
-    r:declare(s, [=[bmember			int local 0]=])
-    if r:condition(s, [=[${groupbufftimer}==0]=]) then
-        r:assign(s, [=[groupbufftimer 1m]=], false)
+    r:define(s, 'bmember', 'int', 'local', '0')
+    if num(r:read(s, 'groupbufftimer'))==0 then
+        r:set(s, 'groupbufftimer', '1m')
     end
-    for _i1 = r:number(s, [=[0]=]), r:number(s, [=[${Group}]=]) do
-        r:set(s, [=[bmember]=], _i1)
-        if r:condition(s, [=[${Group.Member[${bmember}].Distance}<100]=]) then
-            r:command(s, [=[/target id ${Group.Member[${bmember}].ID}]=])
-            r:delay(s, [=[5]=], [=[${Target.ID}==${Group.Member[${bmember}].ID}]=])
-            r:delay(s, [=[5]=], [=[${Target.BuffsPopulated}==TRUE]=])
-            local id=r:number(s,'${Group.Member[${bmember}].ID}')
+    for _i1 = 0, num(TLO.Group()) do
+        r:set(s, 'bmember', _i1)
+        if num(TLO.Group.Member(text(r:read(s, 'bmember'))).Distance())<100 then
+            r:command(s, '/target id '..str(TLO.Group.Member(text(r:read(s, 'bmember'))).ID()))
+            r:wait(500, function() return num(TLO.Target.ID())==num(TLO.Group.Member(text(r:read(s, 'bmember'))).ID()) end)
+            r:wait(500, function() return num(TLO.Target.BuffsPopulated())==1 end)
+            local id=num(TLO.Group.Member(text(r:read(s, 'bmember'))).ID())
             local spell=r:get({},'GroupBuff')
-            if r:number(s,'${Target.ID}')==id and Buffs.canRetry(r,spell,id) and Buffs.needed(spell,id) then
-                r:assign(s, [=[GroupBuffRecast 1]=], false)
+            if num(TLO.Target.ID())==id and Buffs.canRetry(r,spell,id) and Buffs.needed(spell,id) then
+                r:set(s, 'GroupBuffRecast', '1')
                 r.groupBuffTarget=id
                 break
             end
@@ -646,53 +688,53 @@ end
 
 function M.healxt(r, ...)
     local s = r:frame({}, ...)
-    r:declare(s, [=[emember			int local 0]=])
-    r:declare(s, [=[worsthurtid		int local 0]=])
-    r:declare(s, [=[worsthp			int local 100]=])
-    r:declare(s, [=[worsthurtname		string local NULL]=])
-    r:declare(s, [=[nexthealspell		string local NULL]=])
-    for _i2 = r:number(s, [=[1]=]), r:number(s, [=[10]=]) do
-        r:set(s, [=[emember]=], _i2)
-        if r:condition(s, [=[${Me.XTarget[${emember}].Type.Equal[PC]} && !${Me.XTarget[${emember}].Hovering} && ${Me.XTarget[${emember}].Type.NotEqual[Corpse]}]=]) then
-            if r:condition(s, [=[${Me.XTarget[${emember}].Distance}<=200 && ${Me.XTarget[${emember}].PctHPs}<=${worsthp} && ${Me.XTarget[${emember}].PctHPs}>=1]=]) then
-                r:assign(s, [=[worsthurtid ${Me.XTarget[${emember}].ID}]=], false)
-                r:assign(s, [=[worsthurtname ${Me.XTarget[${emember}].Name}]=], false)
-                r:assign(s, [=[worsthp ${Me.XTarget[${emember}].PctHPs}]=], false)
+    r:define(s, 'emember', 'int', 'local', '0')
+    r:define(s, 'worsthurtid', 'int', 'local', '0')
+    r:define(s, 'worsthp', 'int', 'local', '100')
+    r:define(s, 'worsthurtname', 'string', 'local', 'NULL')
+    r:define(s, 'nexthealspell', 'string', 'local', 'NULL')
+    for _i2 = 1, 10 do
+        r:set(s, 'emember', _i2)
+        if on(TLO.Me.XTarget(text(r:read(s, 'emember'))).Type.Equal('PC')()) and not on(TLO.Me.XTarget(text(r:read(s, 'emember'))).Hovering()) and on(TLO.Me.XTarget(text(r:read(s, 'emember'))).Type.NotEqual('Corpse')()) then
+            if num(TLO.Me.XTarget(text(r:read(s, 'emember'))).Distance())<=200 and num(TLO.Me.XTarget(text(r:read(s, 'emember'))).PctHPs())<=num(r:read(s, 'worsthp')) and num(TLO.Me.XTarget(text(r:read(s, 'emember'))).PctHPs())>=1 then
+                r:set(s, 'worsthurtid', str(TLO.Me.XTarget(text(r:read(s, 'emember'))).ID()))
+                r:set(s, 'worsthurtname', str(TLO.Me.XTarget(text(r:read(s, 'emember'))).Name()))
+                r:set(s, 'worsthp', str(TLO.Me.XTarget(text(r:read(s, 'emember'))).PctHPs()))
             end
         end
     end
-    if r:condition(s, [=[${worsthurtid}>0 && ${worsthp}<=${grouphealpoint}]=]) then
-        if r:condition(s, [=[(${Me.SpellReady[${patchheal2}]})&&(${Me.XTarget[${worsthurtname}].PctHPs}<=${patchheal2point})&&(${Me.XTarget[${worsthurtname}].PctHPs}>=1)&&${Me.XTarget}>=1&&${Me.CurrentMana}>${Spell[${patchheal2}].Mana}]=]) then
-            r:assign(s, [=[nexthealspell ${patchheal2}]=], false)
-        elseif r:condition(s, [=[(${Me.AltAbilityReady[Burst of Life]})&&(${Me.XTarget[${worsthurtname}].PctHPs}<=${clickhealpoint})&&${ClickHealTimer}==0&&${Me.XTarget}>=1]=]) then
-            r:assign(s, [=[ClickHealTimer 20]=], false)
-            r:invoke(s, [=[aanow]=], [=[7689 ${worsthurtid}]=])
-        elseif r:condition(s, [=[(${Me.SpellReady[${patchheal}]})&&(${Me.XTarget[${worsthurtname}].PctHPs}<=${patchhealpoint})&&(${Me.XTarget[${worsthurtname}].PctHPs}>=1)&&${Me.XTarget}>=1&&${Me.CurrentMana}>${Spell[${patchheal}].Mana}]=]) then
-            r:assign(s, [=[nexthealspell ${patchheal}]=], false)
-        elseif r:condition(s, [=[(${Me.SpellReady[${wardspell}]})&&(${Me.XTarget[${worsthurtname}].PctHPs}<=${bighealpoint})&&${Me.XTarget[${worsthurtname}].Type.NotEqual[Pet]}&&${Me.XTarget}>=1&&!${Target.Buff[${wardspell}].ID}&&${hottimer}==0&&${Me.CurrentMana}>${Spell[${wardspell}].Mana}]=]) then
-            r:assign(s, [=[nexthealspell ${wardspell}]=], false)
-            r:assign(s, [=[hottimer ${Spell[${wardspell}].Duration.TotalSeconds}*${DurationMod}*10]=], true)
-        elseif r:condition(s, [=[(${Me.SpellReady[${bigheal1}]})&&(${Me.XTarget[${worsthurtname}].PctHPs}<=${bighealpoint})&&${Me.CurrentMana}>${Spell[${bigheal1}].Mana}&&${NoCures}!=1]=]) then
-            r:assign(s, [=[nexthealspell ${bigheal1}]=], false)
-        elseif r:condition(s, [=[(${Me.SpellReady[${bigheal2}]})&&(${Me.XTarget[${worsthurtname}].PctHPs}<=${bighealpoint})&&${Me.CurrentMana}>${Spell[${bigheal2}].Mana}&&${NoCures}!=1]=]) then
-            r:assign(s, [=[nexthealspell ${bigheal2}]=], false)
-        elseif r:condition(s, [=[(${Spawn[NPC los ${Me.XTarget[1].Name}].Distance}<150)&&(${Me.SpellReady[${healnuke1}]})&&(${Me.XTarget[${worsthurtname}].PctHPs}<=${healpoint})&&(${Me.XTarget[1].PctHPs}<90)&&(${Me.XTarget[1].PctHPs}>10)&&${Me.PctAggro}<50&&(${Me.PctMana}>=${Manatonuke})&&(${worsthurtid}==${tankid})&&${Me.CurrentMana}>${Spell[${healnuke1}].Mana}]=]) then
-            r:assign(s, [=[nexthealspell ${healnuke1}]=], false)
-        elseif r:condition(s, [=[(${Spawn[NPC los ${Me.XTarget[1].Name}].Distance}<150)&&(${Me.SpellReady[${healnuke2}]})&&(${Me.XTarget[${worsthurtname}].PctHPs}<=${healpoint})&&(${Me.XTarget[1].PctHPs}<90)&&(${Me.XTarget[1].PctHPs}>10)&&${Me.PctAggro}<50&&(${Me.PctMana}>=${Manatonuke})&&(${worsthurtid}==${tankid})&&${Me.CurrentMana}>${Spell[${healnuke2}].Mana}]=]) then
-            r:assign(s, [=[nexthealspell ${healnuke2}]=], false)
-        elseif r:condition(s, [=[(${Me.SpellReady[${nukeheal1}]})&&(${Spawn[NPC los ${Me.XTarget[1].Name}].Distance}<150)&&(${Me.XTarget[1].PctHPs}<90)&&(${Me.XTarget[1].PctHPs}>10)&&${Me.PctAggro}<50&&(${Me.PctMana}>=${Manatonuke})&&(${Me.XTarget[${worsthurtname}].PctHPs}<=${healpoint})&&${Me.CurrentMana}>${Spell[${nukeheal1}].Mana}]=]) then
-            r:invoke(s, [=[spellqueue]=], [=["${nukeheal1}" ${Me.XTarget[1].ID}]=])
-        elseif r:condition(s, [=[(${Me.SpellReady[${nukeheal2}]})&&(${Spawn[NPC los ${Me.XTarget[1].Name}].Distance}<150)&&(${Me.XTarget[1].PctHPs}<90)&&(${Me.XTarget[1].PctHPs}>10)&&${Me.PctAggro}<50&&(${Me.PctMana}>=${Manatonuke})&&(${Me.XTarget[${worsthurtname}].PctHPs}<=${healpoint})&&${Me.CurrentMana}>${Spell[${nukeheal2}].Mana}]=]) then
-            r:invoke(s, [=[spellqueue]=], [=["${nukeheal2}" ${Me.XTarget[1].ID}]=])
-        elseif r:condition(s, [=[(${Me.SpellReady[${remedyheal1}]})&&(${Me.XTarget[${worsthurtname}].PctHPs}<=${healpoint})&&!${remedyheal1.Equal[Complete Heal]}&&${Me.CurrentMana}>${Spell[${remedyheal1}].Mana}]=]) then
-            r:assign(s, [=[nexthealspell ${remedyheal1}]=], false)
-        elseif r:condition(s, [=[(${Me.SpellReady[${remedyheal1}]})&&(${Me.XTarget[${worsthurtname}].PctHPs}<=${healpoint})&&${remedyheal1.Equal[Complete Heal]}&&${Select[${Me.XTarget[${worsthurtname}].Class.ShortName},WAR,SHD,PAL]}>0&&${Me.CurrentMana}>${Spell[${remedyheal1}].Mana}]=]) then
-            r:assign(s, [=[nexthealspell ${remedyheal1}]=], false)
-        elseif r:condition(s, [=[(${Me.SpellReady[${remedyheal2}]})&&(${Me.XTarget[${worsthurtname}].PctHPs}<=${healpoint})&&${Me.CurrentMana}>${Spell[${remedyheal2}].Mana}]=]) then
-            r:assign(s, [=[nexthealspell ${remedyheal2}]=], false)
+    if num(r:read(s, 'worsthurtid'))>0 and num(r:read(s, 'worsthp'))<=num(r:read(s, 'grouphealpoint')) then
+        if on(TLO.Me.SpellReady(text(r:read(s, 'patchheal2')))()) and (num(TLO.Me.XTarget(text(r:read(s, 'worsthurtname'))).PctHPs())<=num(r:read(s, 'patchheal2point'))) and (num(TLO.Me.XTarget(text(r:read(s, 'worsthurtname'))).PctHPs())>=1) and num(TLO.Me.XTarget())>=1 and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'patchheal2'))).Mana()) then
+            r:set(s, 'nexthealspell', text(r:read(s, 'patchheal2')))
+        elseif on(TLO.Me.AltAbilityReady('Burst of Life')()) and (num(TLO.Me.XTarget(text(r:read(s, 'worsthurtname'))).PctHPs())<=num(r:read(s, 'clickhealpoint'))) and num(r:read(s, 'clickhealtimer'))==0 and num(TLO.Me.XTarget())>=1 then
+            r:set(s, 'ClickHealTimer', '20')
+            r:call('aanow', '7689', text(r:read(s, 'worsthurtid')))
+        elseif on(TLO.Me.SpellReady(text(r:read(s, 'patchheal')))()) and (num(TLO.Me.XTarget(text(r:read(s, 'worsthurtname'))).PctHPs())<=num(r:read(s, 'patchhealpoint'))) and (num(TLO.Me.XTarget(text(r:read(s, 'worsthurtname'))).PctHPs())>=1) and num(TLO.Me.XTarget())>=1 and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'patchheal'))).Mana()) then
+            r:set(s, 'nexthealspell', text(r:read(s, 'patchheal')))
+        elseif on(TLO.Me.SpellReady(text(r:read(s, 'wardspell')))()) and (num(TLO.Me.XTarget(text(r:read(s, 'worsthurtname'))).PctHPs())<=num(r:read(s, 'bighealpoint'))) and on(TLO.Me.XTarget(text(r:read(s, 'worsthurtname'))).Type.NotEqual('Pet')()) and num(TLO.Me.XTarget())>=1 and not on(TLO.Target.Buff(text(r:read(s, 'wardspell'))).ID()) and num(r:read(s, 'hottimer'))==0 and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'wardspell'))).Mana()) then
+            r:set(s, 'nexthealspell', text(r:read(s, 'wardspell')))
+            r:set(s, 'hottimer', num(TLO.Spell(text(r:read(s, 'wardspell'))).Duration.TotalSeconds())*num(r:read(s, 'durationmod'))*10)
+        elseif on(TLO.Me.SpellReady(text(r:read(s, 'bigheal1')))()) and (num(TLO.Me.XTarget(text(r:read(s, 'worsthurtname'))).PctHPs())<=num(r:read(s, 'bighealpoint'))) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'bigheal1'))).Mana()) and num(r:read(s, 'nocures'))~=1 then
+            r:set(s, 'nexthealspell', text(r:read(s, 'bigheal1')))
+        elseif on(TLO.Me.SpellReady(text(r:read(s, 'bigheal2')))()) and (num(TLO.Me.XTarget(text(r:read(s, 'worsthurtname'))).PctHPs())<=num(r:read(s, 'bighealpoint'))) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'bigheal2'))).Mana()) and num(r:read(s, 'nocures'))~=1 then
+            r:set(s, 'nexthealspell', text(r:read(s, 'bigheal2')))
+        elseif (num(TLO.Spawn('NPC los '..str(TLO.Me.XTarget(1).Name())).Distance())<150) and on(TLO.Me.SpellReady(text(r:read(s, 'healnuke1')))()) and (num(TLO.Me.XTarget(text(r:read(s, 'worsthurtname'))).PctHPs())<=num(r:read(s, 'healpoint'))) and (num(TLO.Me.XTarget(1).PctHPs())<90) and (num(TLO.Me.XTarget(1).PctHPs())>10) and num(TLO.Me.PctAggro())<50 and (num(TLO.Me.PctMana())>=num(r:read(s, 'manatonuke'))) and (num(r:read(s, 'worsthurtid'))==num(r:read(s, 'tankid'))) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'healnuke1'))).Mana()) then
+            r:set(s, 'nexthealspell', text(r:read(s, 'healnuke1')))
+        elseif (num(TLO.Spawn('NPC los '..str(TLO.Me.XTarget(1).Name())).Distance())<150) and on(TLO.Me.SpellReady(text(r:read(s, 'healnuke2')))()) and (num(TLO.Me.XTarget(text(r:read(s, 'worsthurtname'))).PctHPs())<=num(r:read(s, 'healpoint'))) and (num(TLO.Me.XTarget(1).PctHPs())<90) and (num(TLO.Me.XTarget(1).PctHPs())>10) and num(TLO.Me.PctAggro())<50 and (num(TLO.Me.PctMana())>=num(r:read(s, 'manatonuke'))) and (num(r:read(s, 'worsthurtid'))==num(r:read(s, 'tankid'))) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'healnuke2'))).Mana()) then
+            r:set(s, 'nexthealspell', text(r:read(s, 'healnuke2')))
+        elseif on(TLO.Me.SpellReady(text(r:read(s, 'nukeheal1')))()) and (num(TLO.Spawn('NPC los '..str(TLO.Me.XTarget(1).Name())).Distance())<150) and (num(TLO.Me.XTarget(1).PctHPs())<90) and (num(TLO.Me.XTarget(1).PctHPs())>10) and num(TLO.Me.PctAggro())<50 and (num(TLO.Me.PctMana())>=num(r:read(s, 'manatonuke'))) and (num(TLO.Me.XTarget(text(r:read(s, 'worsthurtname'))).PctHPs())<=num(r:read(s, 'healpoint'))) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'nukeheal1'))).Mana()) then
+            r:call('spellqueue', text(r:read(s, 'nukeheal1')), str(TLO.Me.XTarget(1).ID()))
+        elseif on(TLO.Me.SpellReady(text(r:read(s, 'nukeheal2')))()) and (num(TLO.Spawn('NPC los '..str(TLO.Me.XTarget(1).Name())).Distance())<150) and (num(TLO.Me.XTarget(1).PctHPs())<90) and (num(TLO.Me.XTarget(1).PctHPs())>10) and num(TLO.Me.PctAggro())<50 and (num(TLO.Me.PctMana())>=num(r:read(s, 'manatonuke'))) and (num(TLO.Me.XTarget(text(r:read(s, 'worsthurtname'))).PctHPs())<=num(r:read(s, 'healpoint'))) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'nukeheal2'))).Mana()) then
+            r:call('spellqueue', text(r:read(s, 'nukeheal2')), str(TLO.Me.XTarget(1).ID()))
+        elseif on(TLO.Me.SpellReady(text(r:read(s, 'remedyheal1')))()) and (num(TLO.Me.XTarget(text(r:read(s, 'worsthurtname'))).PctHPs())<=num(r:read(s, 'healpoint'))) and not eqi(text(r:read(s, 'remedyheal1')), 'Complete Heal') and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'remedyheal1'))).Mana()) then
+            r:set(s, 'nexthealspell', text(r:read(s, 'remedyheal1')))
+        elseif on(TLO.Me.SpellReady(text(r:read(s, 'remedyheal1')))()) and (num(TLO.Me.XTarget(text(r:read(s, 'worsthurtname'))).PctHPs())<=num(r:read(s, 'healpoint'))) and eqi(text(r:read(s, 'remedyheal1')), 'Complete Heal') and num(TLO.Select(str(TLO.Me.XTarget(text(r:read(s, 'worsthurtname'))).Class.ShortName())..',WAR,SHD,PAL')())>0 and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'remedyheal1'))).Mana()) then
+            r:set(s, 'nexthealspell', text(r:read(s, 'remedyheal1')))
+        elseif on(TLO.Me.SpellReady(text(r:read(s, 'remedyheal2')))()) and (num(TLO.Me.XTarget(text(r:read(s, 'worsthurtname'))).PctHPs())<=num(r:read(s, 'healpoint'))) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'remedyheal2'))).Mana()) then
+            r:set(s, 'nexthealspell', text(r:read(s, 'remedyheal2')))
         end
-        if r:condition(s, [=[${nexthealspell.NotEqual[NULL]}]=]) then
-            r:invoke(s, [=[spellqueue]=], [=["${nexthealspell}" ${worsthurtid}]=])
+        if not eqi(text(r:read(s, 'nexthealspell')), 'NULL') then
+            r:call('spellqueue', text(r:read(s, 'nexthealspell')), text(r:read(s, 'worsthurtid')))
         end
     end
     do return nil end
@@ -703,88 +745,88 @@ end
 
 function M.healgroup(r, ...)
     local s = r:frame({}, ...)
-    r:declare(s, [=[petworsthurtid		int local 0]=])
-    r:declare(s, [=[petworsthp 		int local 100]=])
-    r:declare(s, [=[petworstname		string local NULL]=])
-    r:declare(s, [=[worsthp 			int local 100]=])
-    r:declare(s, [=[worsthurtid		int local 0]=])
-    r:declare(s, [=[worsthurtname		string local NULL]=])
-    r:declare(s, [=[gmember			int local 0]=])
-    r:declare(s, [=[HurtMember     	int local 0]=])
-    for _i3 = r:number(s, [=[0]=]), r:number(s, [=[${Group}]=]) do
-        r:set(s, [=[gmember]=], _i3)
-        if r:condition(s, [=[${Group.Member[${gmember}].ID}==${qmtarget}&&${Me.PctMana}>60&&${Group.Member[${gmember}].PctMana}<50&&${Me.AltAbilityReady[Quiet Miracle]}&&${Group}&& (!${Group.Member[${gmember}].Hovering} || ${Group.Member[${gmember}].Type.NotEqual[Corpse]})]=]) then
-            r:invoke(s, [=[aanow]=], [=[135 ${Group.Member[${gmember}].ID}]=])
+    r:define(s, 'petworsthurtid', 'int', 'local', '0')
+    r:define(s, 'petworsthp', 'int', 'local', '100')
+    r:define(s, 'petworstname', 'string', 'local', 'NULL')
+    r:define(s, 'worsthp', 'int', 'local', '100')
+    r:define(s, 'worsthurtid', 'int', 'local', '0')
+    r:define(s, 'worsthurtname', 'string', 'local', 'NULL')
+    r:define(s, 'gmember', 'int', 'local', '0')
+    r:define(s, 'HurtMember', 'int', 'local', '0')
+    for _i3 = 0, num(TLO.Group()) do
+        r:set(s, 'gmember', _i3)
+        if num(TLO.Group.Member(text(r:read(s, 'gmember'))).ID())==num(r:read(s, 'qmtarget')) and num(TLO.Me.PctMana())>60 and num(TLO.Group.Member(text(r:read(s, 'gmember'))).PctMana())<50 and on(TLO.Me.AltAbilityReady('Quiet Miracle')()) and on(TLO.Group()) and (not on(TLO.Group.Member(text(r:read(s, 'gmember'))).Hovering()) or on(TLO.Group.Member(text(r:read(s, 'gmember'))).Type.NotEqual('Corpse')())) then
+            r:call('aanow', '135', str(TLO.Group.Member(text(r:read(s, 'gmember'))).ID()))
         end
-        if r:condition(s, [=[${Group.Member[${gmember}].Distance}<=${healspellrange}&& ${Group.Member[${gmember}].PctHPs}<100 && !${Group.Member[${gmember}].Hovering} && ${Group.Member[${gmember}].Type.NotEqual[Corpse]} &&(${Group.Member[${gmember}].PctHPs}>=1)]=]) then
-            if r:condition(s, [=[(${Group.Member[${gmember}].Distance}<100)&&(${Group.Member[${gmember}].PctHPs}<${grouphealpoint})&&(${Group.Member[${gmember}].PctHPs}>=1)]=]) then
-                r:assign(s, [=[HurtMember ${HurtMember}+1]=], true)
+        if num(TLO.Group.Member(text(r:read(s, 'gmember'))).Distance())<=num(r:read(s, 'healspellrange')) and num(TLO.Group.Member(text(r:read(s, 'gmember'))).PctHPs())<100 and not on(TLO.Group.Member(text(r:read(s, 'gmember'))).Hovering()) and on(TLO.Group.Member(text(r:read(s, 'gmember'))).Type.NotEqual('Corpse')()) and (num(TLO.Group.Member(text(r:read(s, 'gmember'))).PctHPs())>=1) then
+            if (num(TLO.Group.Member(text(r:read(s, 'gmember'))).Distance())<100) and (num(TLO.Group.Member(text(r:read(s, 'gmember'))).PctHPs())<num(r:read(s, 'grouphealpoint'))) and (num(TLO.Group.Member(text(r:read(s, 'gmember'))).PctHPs())>=1) then
+                r:set(s, 'HurtMember', num(r:read(s, 'hurtmember'))+1)
             end
-            if r:condition(s, [=[${Group.Member[${gmember}].PctHPs}<=${worsthp}&&((${Me.XTarget[1].PctHPs}<=99)||${Group.Member[${gmember}].Distance}<50)&&(${Group.Member[${gmember}].PctHPs}>=1)]=]) then
-                r:assign(s, [=[worsthurtid ${Group.Member[${gmember}].ID}]=], false)
-                r:assign(s, [=[worsthurtname ${Group.Member[${gmember}].Name}]=], false)
-                r:assign(s, [=[worsthp ${Group.Member[${gmember}].PctHPs}]=], false)
+            if num(TLO.Group.Member(text(r:read(s, 'gmember'))).PctHPs())<=num(r:read(s, 'worsthp')) and ((num(TLO.Me.XTarget(1).PctHPs())<=99) or num(TLO.Group.Member(text(r:read(s, 'gmember'))).Distance())<50) and (num(TLO.Group.Member(text(r:read(s, 'gmember'))).PctHPs())>=1) then
+                r:set(s, 'worsthurtid', str(TLO.Group.Member(text(r:read(s, 'gmember'))).ID()))
+                r:set(s, 'worsthurtname', str(TLO.Group.Member(text(r:read(s, 'gmember'))).Name()))
+                r:set(s, 'worsthp', str(TLO.Group.Member(text(r:read(s, 'gmember'))).PctHPs()))
             end
         end
-        if r:condition(s, [=[${Group.Member[${gmember}].Pet.ID}]=]) then
-            if r:condition(s, [=[${Group.Member[${gmember}].Pet.Distance}<=${healspellrange}&&(${Group.Member[${gmember}].Pet.PctHPs}<=${worsthp})&&(${Group.Member[${gmember}].Pet.PctHPs}<=${pethealpoint})&&${pethealpoint}>0&&(${petworsthp}>${grouphealpoint})&&(${worsthp}>${grouphealpoint})]=]) then
-                r:assign(s, [=[petworsthurtid ${Group.Member[${gmember}].Pet.ID}]=], false)
-                r:assign(s, [=[petworsthurtname ${Group.Member[${gmember}].Pet.Name}]=], false)
-                r:assign(s, [=[petworsthp ${Group.Member[${gmember}].Pet.PctHPs}]=], false)
+        if on(TLO.Group.Member(text(r:read(s, 'gmember'))).Pet.ID()) then
+            if num(TLO.Group.Member(text(r:read(s, 'gmember'))).Pet.Distance())<=num(r:read(s, 'healspellrange')) and (num(TLO.Group.Member(text(r:read(s, 'gmember'))).Pet.PctHPs())<=num(r:read(s, 'worsthp'))) and (num(TLO.Group.Member(text(r:read(s, 'gmember'))).Pet.PctHPs())<=num(r:read(s, 'pethealpoint'))) and num(r:read(s, 'pethealpoint'))>0 and (num(r:read(s, 'petworsthp'))>num(r:read(s, 'grouphealpoint'))) and (num(r:read(s, 'worsthp'))>num(r:read(s, 'grouphealpoint'))) then
+                r:set(s, 'petworsthurtid', str(TLO.Group.Member(text(r:read(s, 'gmember'))).Pet.ID()))
+                r:set(s, 'petworsthurtname', str(TLO.Group.Member(text(r:read(s, 'gmember'))).Pet.Name()))
+                r:set(s, 'petworsthp', str(TLO.Group.Member(text(r:read(s, 'gmember'))).Pet.PctHPs()))
             end
         end
     end
     -- =============Main Tank Buff Check
-    if r:condition(s, [=[${Target.ID}==${tankid}&&${Target.BuffsPopulated}==TRUE]=]) then
-        if r:condition(s, [=[!${Spell[${Target.Buff[${DivineBuff}]}].ID}&&${DivineBuffRecast}!=1]=]) then
-            r:assign(s, [=[DivineBuffRecast 1]=], false)
-            r:assign(s, [=[bufftimer 10s]=], false)
+    if num(TLO.Target.ID())==num(r:read(s, 'tankid')) and num(TLO.Target.BuffsPopulated())==1 then
+        if not on(TLO.Spell(str(TLO.Target.Buff(text(r:read(s, 'divinebuff')))())).ID()) and num(r:read(s, 'divinebuffrecast'))~=1 then
+            r:set(s, 'DivineBuffRecast', '1')
+            r:set(s, 'bufftimer', '10s')
         end
-        if r:condition(s, [=[!${Spell[${Target.Buff[${TankBuffMatch}]}].ID}&&${TankBuffRecast}!=1]=]) then
-            r:assign(s, [=[TankBuffRecast 1]=], false)
-            r:assign(s, [=[bufftimer 10s]=], false)
+        if not on(TLO.Spell(str(TLO.Target.Buff(text(r:read(s, 'tankbuffmatch')))())).ID()) and num(r:read(s, 'tankbuffrecast'))~=1 then
+            r:set(s, 'TankBuffRecast', '1')
+            r:set(s, 'bufftimer', '10s')
         end
         -- A missing or stale cached Promised buff must not reset its cooldown.
         if r:get({},'GroupBuffRecast')~=1 and Buffs.canRetry(r,r:get({},'GroupBuff'),r:get({},'tankid')) and
             Buffs.needed(r:get({},'GroupBuff'),r:get({},'tankid')) then
-            r:assign(s, [=[GroupBuffRecast 1]=], false)
+            r:set(s, 'GroupBuffRecast', '1')
             r.groupBuffTarget=r:get({},'tankid')
-            r:assign(s, [=[bufftimer 10s]=], false)
+            r:set(s, 'bufftimer', '10s')
         end
-        if r:condition(s, [=[${Spell[${Target.Buff[${DivineBuff}]}].ID}&&${DivineBuffRecast}!=0]=]) then
-            r:assign(s, [=[DivineBuffRecast 0]=], false)
+        if on(TLO.Spell(str(TLO.Target.Buff(text(r:read(s, 'divinebuff')))())).ID()) and num(r:read(s, 'divinebuffrecast'))~=0 then
+            r:set(s, 'DivineBuffRecast', '0')
         end
-        if r:condition(s, [=[${Spell[${Target.Buff[${TankBuffMatch}]}].ID}&&${TankBuffRecast}!=0]=]) then
-            r:assign(s, [=[TankBuffRecast 0]=], false)
+        if on(TLO.Spell(str(TLO.Target.Buff(text(r:read(s, 'tankbuffmatch')))())).ID()) and num(r:read(s, 'tankbuffrecast'))~=0 then
+            r:set(s, 'TankBuffRecast', '0')
         end
         -- Do not clear a pending group buff just because the tank is already
         -- covered; another member may be the intended recipient.
     end
     -- ============Group Healing
-    if r:condition(s, [=[${HurtMember}>=2&&${Me.AltAbilityReady[137]}&&${Group}]=]) then
-        r:invoke(s, [=[aanow]=], [=[137 ${Me.ID}]=])
-    elseif r:condition(s, [=[${HurtMember}>=2&&${Me.SpellReady[${groupfastheal}]}]=]) then
-        r:invoke(s, [=[spellqueue]=], [=["${groupfastheal}" ${Me.ID}]=])
-    elseif r:condition(s, [=[${HurtMember}>=2&&${Me.SpellReady[${groupheal}]}&&${NoCures}!=1]=]) then
-        r:invoke(s, [=[spellqueue]=], [=["${groupheal}" ${Me.ID}]=])
-    elseif r:condition(s, [=[${Me.PctHPs}<=${grouphealpoint}]=]) then
-        r:invoke(s, [=[healqueue]=], [=[${Me.ID}]=])
-    elseif r:condition(s, [=[(${Group.Member[${tankname}].Distance}<=${healspellrange})&&(${Group.Member[${tankname}].PctHPs}<=${healpoint})&&${Group.Member[${tankname}].PctHPs}>=1]=]) then
-        r:invoke(s, [=[healqueue]=], [=[${tankid}]=])
-    elseif r:condition(s, [=[(${Group.Member[${worsthurtname}].Distance}<=${healspellrange})&& ${worsthp}<=${grouphealpoint} && ${Group.Member[${worsthurtname}].PctHPs}>=1]=]) then
-        r:invoke(s, [=[healqueue]=], [=[${worsthurtid}]=])
-    elseif r:condition(s, [=[(${Spawn[id ${petworsthurtid}].Distance}<=${healspellrange})&& ${petworsthp}<=${grouphealpoint} && ${Spawn[id ${petworsthurtid}].PctHPs}>=1]=]) then
-        r:invoke(s, [=[healqueue]=], [=[${petworsthurtid}]=])
-    elseif r:condition(s, [=[(${Me.Poisoned.ID}||${Me.Diseased.ID})&&${NoCures}!=1&& (${Me.AltAbilityReady[153]}||${Me.AltAbilityReady[41]}||${Me.AltAbilityReady[1062]}) && ${CureTimer}==0 && !${Me.Casting.ID}]=]) then
-        r:invoke(s, [=[groupcure]=], [=[${Me.ID}]=])
-    elseif r:condition(s, [=[${Target.Type.Equal[PC]}&&${Target.BuffsPopulated}==TRUE&&${NoCures}!=1&&(${Target.Poisoned.ID}||${Target.Diseased.ID})&& (${Me.AltAbilityReady[153]}||${Me.AltAbilityReady[41]}||${Me.AltAbilityReady[1062]}) && ${CureTimer}==0 && !${Me.Casting.ID}]=]) then
-        r:invoke(s, [=[groupcure]=], [=[${Target.ID}]=])
-    elseif r:condition(s, [=[${Target.Buff[Gift of Living Death].ID}&& ${CureTimer}==0 && !${Me.Casting.ID}]=]) then
-        r:invoke(s, [=[singlecure]=], [=[${Target.ID}]=])
-    elseif r:condition(s, [=[${usepromheals}==1 && ${PromisedTimer}==0 && ${Me.XTarget[1].ID} && ${tankid}>0 && ${Spawn[id ${tankid}].ID} && !${Spawn[id ${tankid}].Hovering} && ${Group.Member[${tankname}].Distance}<=${promhealrange} && ${Group.Member[${tankname}].PctHPs}>${healpoint} && ${Me.Gem[${promheal}]} && ${Me.SpellReady[${promheal}]} && ${Me.CurrentMana}>=${Spell[${promheal}].Mana}]=]) then
-        r:invoke(s, [=[promisedheal]=], [=[]=])
-    elseif r:condition(s, [=[(${DivineBuffOn}==1)&&(${DivineBuffRecast}==1)&&(!${Me.Casting.ID})&&(${Spell[${DivineBuff}].Range}>${Group.Member[${tankname}].Distance})&&(${Group.Member[${tankname}].PctHPs}>=1)&&(!${Group.Member[${tankname}].Hovering})&&(${Group.Member[${tankname}].PctHPs}>${healpoint})&&${bufftimer}==0]=]) then
-        r:invoke(s, [=[divineusage]=], [=[]=])
+    if num(r:read(s, 'hurtmember'))>=2 and on(TLO.Me.AltAbilityReady(137)()) and on(TLO.Group()) then
+        r:call('aanow', '137', str(TLO.Me.ID()))
+    elseif num(r:read(s, 'hurtmember'))>=2 and on(TLO.Me.SpellReady(text(r:read(s, 'groupfastheal')))()) then
+        r:call('spellqueue', text(r:read(s, 'groupfastheal')), str(TLO.Me.ID()))
+    elseif num(r:read(s, 'hurtmember'))>=2 and on(TLO.Me.SpellReady(text(r:read(s, 'groupheal')))()) and num(r:read(s, 'nocures'))~=1 then
+        r:call('spellqueue', text(r:read(s, 'groupheal')), str(TLO.Me.ID()))
+    elseif num(TLO.Me.PctHPs())<=num(r:read(s, 'grouphealpoint')) then
+        r:call('healqueue', str(TLO.Me.ID()))
+    elseif (num(TLO.Group.Member(text(r:read(s, 'tankname'))).Distance())<=num(r:read(s, 'healspellrange'))) and (num(TLO.Group.Member(text(r:read(s, 'tankname'))).PctHPs())<=num(r:read(s, 'healpoint'))) and num(TLO.Group.Member(text(r:read(s, 'tankname'))).PctHPs())>=1 then
+        r:call('healqueue', text(r:read(s, 'tankid')))
+    elseif (num(TLO.Group.Member(text(r:read(s, 'worsthurtname'))).Distance())<=num(r:read(s, 'healspellrange'))) and num(r:read(s, 'worsthp'))<=num(r:read(s, 'grouphealpoint')) and num(TLO.Group.Member(text(r:read(s, 'worsthurtname'))).PctHPs())>=1 then
+        r:call('healqueue', text(r:read(s, 'worsthurtid')))
+    elseif (num(TLO.Spawn('id '..text(r:read(s, 'petworsthurtid'))).Distance())<=num(r:read(s, 'healspellrange'))) and num(r:read(s, 'petworsthp'))<=num(r:read(s, 'grouphealpoint')) and num(TLO.Spawn('id '..text(r:read(s, 'petworsthurtid'))).PctHPs())>=1 then
+        r:call('healqueue', text(r:read(s, 'petworsthurtid')))
+    elseif (on(TLO.Me.Poisoned.ID()) or on(TLO.Me.Diseased.ID())) and num(r:read(s, 'nocures'))~=1 and (on(TLO.Me.AltAbilityReady(153)()) or on(TLO.Me.AltAbilityReady(41)()) or on(TLO.Me.AltAbilityReady(1062)())) and num(r:read(s, 'curetimer'))==0 and not on(TLO.Me.Casting.ID()) then
+        r:call('groupcure', str(TLO.Me.ID()))
+    elseif on(TLO.Target.Type.Equal('PC')()) and num(TLO.Target.BuffsPopulated())==1 and num(r:read(s, 'nocures'))~=1 and (on(TLO.Target.Poisoned.ID()) or on(TLO.Target.Diseased.ID())) and (on(TLO.Me.AltAbilityReady(153)()) or on(TLO.Me.AltAbilityReady(41)()) or on(TLO.Me.AltAbilityReady(1062)())) and num(r:read(s, 'curetimer'))==0 and not on(TLO.Me.Casting.ID()) then
+        r:call('groupcure', str(TLO.Target.ID()))
+    elseif on(TLO.Target.Buff('Gift of Living Death').ID()) and num(r:read(s, 'curetimer'))==0 and not on(TLO.Me.Casting.ID()) then
+        r:call('singlecure', str(TLO.Target.ID()))
+    elseif num(r:read(s, 'usepromheals'))==1 and num(r:read(s, 'promisedtimer'))==0 and on(TLO.Me.XTarget(1).ID()) and num(r:read(s, 'tankid'))>0 and on(TLO.Spawn('id '..text(r:read(s, 'tankid'))).ID()) and not on(TLO.Spawn('id '..text(r:read(s, 'tankid'))).Hovering()) and num(TLO.Group.Member(text(r:read(s, 'tankname'))).Distance())<=num(r:read(s, 'promhealrange')) and num(TLO.Group.Member(text(r:read(s, 'tankname'))).PctHPs())>num(r:read(s, 'healpoint')) and on(TLO.Me.Gem(text(r:read(s, 'promheal')))()) and on(TLO.Me.SpellReady(text(r:read(s, 'promheal')))()) and num(TLO.Me.CurrentMana())>=num(TLO.Spell(text(r:read(s, 'promheal'))).Mana()) then
+        r:call('promisedheal')
+    elseif (num(r:read(s, 'divinebuffon'))==1) and (num(r:read(s, 'divinebuffrecast'))==1) and (not on(TLO.Me.Casting.ID())) and (num(TLO.Spell(text(r:read(s, 'divinebuff'))).Range())>num(TLO.Group.Member(text(r:read(s, 'tankname'))).Distance())) and (num(TLO.Group.Member(text(r:read(s, 'tankname'))).PctHPs())>=1) and (not on(TLO.Group.Member(text(r:read(s, 'tankname'))).Hovering())) and (num(TLO.Group.Member(text(r:read(s, 'tankname'))).PctHPs())>num(r:read(s, 'healpoint'))) and num(r:read(s, 'bufftimer'))==0 then
+        r:call('divineusage')
     end
     do return nil end
     -- ----------------------------------------------------------------------------
@@ -794,17 +836,17 @@ end
 
 function M.promisedheal(r, ...)
     local s = r:frame({}, ...)
-    r:declare(s, [=[result string local CAST_UNKNOWN]=])
-    r:declare(s, [=[buffSource string local cache]=])
-    r:declare(s, [=[remaining int local 0]=])
-    if r:condition(s, [=[${PromisedTimer}!=0]=]) then
+    r:define(s, 'result', 'string', 'local', 'CAST_UNKNOWN')
+    r:define(s, 'buffSource', 'string', 'local', 'cache')
+    r:define(s, 'remaining', 'int', 'local', '0')
+    if num(r:read(s, 'promisedtimer'))~=0 then
         do return nil end
     end
     -- Query the tank's own buff window only when a new attempt is due.
     -- A received NULL means the buff is absent; no response means unknown.
-    if r:condition(s, [=[${tankid}==${Me.ID}]=]) then
-        r:assign(s, [=[buffSource self]=], false)
-        r:assign(s, [=[remaining ${Me.BuffDuration[${promheal}].Raw}]=], false)
+    if num(r:read(s, 'tankid'))==num(TLO.Me.ID()) then
+        r:set(s, 'buffSource', 'self')
+        r:set(s, 'remaining', str(TLO.Me.BuffDuration(text(r:read(s, 'promheal'))).Raw()))
     else
         local value=r:queryBuff(r:get(s,'tankname'),r:get(s,'promheal'),1000)
         if value~=nil then
@@ -813,37 +855,37 @@ function M.promisedheal(r, ...)
         end
     end
     -- Use the cache only if a fresh direct response was unavailable.
-    if r:condition(s, [=[${buffSource.Equal[cache]}]=]) then
-        if r:condition(s, [=[${Spawn[id ${tankid}].CachedBuff[${promheal}].SpellID}]=]) then
-            r:assign(s, [=[remaining ${Spawn[id ${tankid}].CachedBuff[${promheal}].Duration.Raw}]=], false)
+    if eqi(text(r:read(s, 'buffsource')), 'cache') then
+        if on(TLO.Spawn('id '..text(r:read(s, 'tankid'))).CachedBuff(text(r:read(s, 'promheal'))).SpellID()) then
+            r:set(s, 'remaining', str(TLO.Spawn('id '..text(r:read(s, 'tankid'))).CachedBuff(text(r:read(s, 'promheal'))).Duration.Raw()))
         end
     end
-    if r:condition(s, [=[${remaining}>0]=]) then
-        r:assign(s, [=[PromisedTimer 5s]=], false)
-        if r:condition(s, [=[${remaining}>3000]=]) then
-            r:assign(s, [=[PromisedTimer (${remaining}/100)+20]=], true)
+    if num(r:read(s, 'remaining'))>0 then
+        r:set(s, 'PromisedTimer', '5s')
+        if num(r:read(s, 'remaining'))>3000 then
+            r:set(s, 'PromisedTimer', (num(r:read(s, 'remaining'))/100)+20)
         end
-        r:command(s, [=[/mqlog PromisedHeal spell=${promheal} tank=${tankname} source=${buffSource} remaining_ms=${remaining} action=defer cooldown_ticks=${PromisedTimer}]=])
+        r:command(s, '/mqlog PromisedHeal spell='..text(r:read(s, 'promheal'))..' tank='..text(r:read(s, 'tankname'))..' source='..text(r:read(s, 'buffsource'))..' remaining_ms='..text(r:read(s, 'remaining'))..' action=defer cooldown_ticks='..text(r:read(s, 'promisedtimer')))
         do return nil end
     end
     -- A direct heal may have become urgent while waiting for the peer.
-    if r:condition(s, [=[!${Spawn[id ${tankid}].ID} || ${Spawn[id ${tankid}].Hovering} || ${Spawn[id ${tankid}].PctHPs}<=${healpoint} || !${Me.XTarget[1].ID} || !${Me.SpellReady[${promheal}]}]=]) then
-        r:assign(s, [=[PromisedTimer 5s]=], false)
+    if not on(TLO.Spawn('id '..text(r:read(s, 'tankid'))).ID()) or on(TLO.Spawn('id '..text(r:read(s, 'tankid'))).Hovering()) or num(TLO.Spawn('id '..text(r:read(s, 'tankid'))).PctHPs())<=num(r:read(s, 'healpoint')) or not on(TLO.Me.XTarget(1).ID()) or not on(TLO.Me.SpellReady(text(r:read(s, 'promheal')))()) then
+        r:set(s, 'PromisedTimer', '5s')
         do return nil end
     end
     -- The cooldown remains authoritative even if the network/cache cannot confirm.
-    r:assign(s, [=[PromisedTimer 5s]=], false)
-    r:invoke(s, [=[spellqueue]=], [=["${promheal}" ${tankid}]=])
-    r:assign(s, [=[result ${Macro.Return}]=], false)
-    if r:condition(s, [=[${result.Equal[CAST_SUCCESS]} || ${result.Equal[CAST_TAKEHOLD]}]=]) then
-        r:assign(s, [=[PromisedTimer 25s]=], false)
-        if r:condition(s, [=[${Spell[${promheal}].MyDuration.TotalSeconds}>23]=]) then
-            r:assign(s, [=[PromisedTimer (${Spell[${promheal}].MyDuration.TotalSeconds}+2)*10]=], true)
+    r:set(s, 'PromisedTimer', '5s')
+    r:call('spellqueue', text(r:read(s, 'promheal')), text(r:read(s, 'tankid')))
+    r:set(s, 'result', r.last)
+    if eqi(text(r:read(s, 'result')), 'CAST_SUCCESS') or eqi(text(r:read(s, 'result')), 'CAST_TAKEHOLD') then
+        r:set(s, 'PromisedTimer', '25s')
+        if num(TLO.Spell(text(r:read(s, 'promheal'))).MyDuration.TotalSeconds())>23 then
+            r:set(s, 'PromisedTimer', (num(TLO.Spell(text(r:read(s, 'promheal'))).MyDuration.TotalSeconds())+2)*10)
         end
     else
-        r:assign(s, [=[PromisedTimer 5s]=], false)
+        r:set(s, 'PromisedTimer', '5s')
     end
-    r:command(s, [=[/mqlog PromisedHeal spell=${promheal} tank=${tankname} source=${buffSource} result=${result} cooldown_ticks=${PromisedTimer}]=])
+    r:command(s, '/mqlog PromisedHeal spell='..text(r:read(s, 'promheal'))..' tank='..text(r:read(s, 'tankname'))..' source='..text(r:read(s, 'buffsource'))..' result='..text(r:read(s, 'result'))..' cooldown_ticks='..text(r:read(s, 'promisedtimer')))
     do return nil end
     -- ----------------------------------------------------------------------------
     -- SUB: MedTime
@@ -852,39 +894,39 @@ end
 
 function M.medtime(r, ...)
     local s = r:frame({}, ...)
-    r:command(s, [=[/doevents]=])
-    if r:condition(s, [=[${Me.AltAbilityReady[Veturika's Perseverance]}&&${Me.PctMana}<=60&&${Select[${Zone.ID},344,345,202]}==0&&${Me.XTarget[1].ID}]=]) then
-        r:invoke(s, [=[aanow]=], [=[798]=])
-    elseif r:condition(s, [=[${Me.AltAbilityReady[Quiet Miracle]}&&${Me.PctMana}<=55&&${Select[${Zone.ID},344,345,202]}==0&&${Me.XTarget[1].ID}]=]) then
-        r:invoke(s, [=[aanow]=], [=[135 ${Me.ID}]=])
+    r:command(s, '/doevents')
+    if on(TLO.Me.AltAbilityReady('Veturika\'s Perseverance')()) and num(TLO.Me.PctMana())<=60 and num(TLO.Select(str(TLO.Zone.ID())..',344,345,202')())==0 and on(TLO.Me.XTarget(1).ID()) then
+        r:call('aanow', '798')
+    elseif on(TLO.Me.AltAbilityReady('Quiet Miracle')()) and num(TLO.Me.PctMana())<=55 and num(TLO.Select(str(TLO.Zone.ID())..',344,345,202')())==0 and on(TLO.Me.XTarget(1).ID()) then
+        r:call('aanow', '135', str(TLO.Me.ID()))
     end
-    if r:condition(s, [=[${FindItem[Transvergence].ID} && ${FindItem[Transvergence].Timer}==0 && ${Me.PctMana}<=50 && ${Me.XTarget[1].ID}]=]) then
-        r:command(s, [=[/useitem "${FindItem[Transvergence]}"]=])
+    if on(TLO.FindItem('Transvergence').ID()) and num(TLO.FindItem('Transvergence').Timer())==0 and num(TLO.Me.PctMana())<=50 and on(TLO.Me.XTarget(1).ID()) then
+        r:command(s, '/useitem "'..str(TLO.FindItem('Transvergence')())..'"')
     end
-    if r:condition(s, [=[${FindItem[Modulation].ID} && ${FindItem[Modulation].Timer}==0 && ${Me.PctMana}<=50 && ${Me.XTarget[1].ID}]=]) then
-        r:command(s, [=[/useitem "${FindItem[Modulation]}"]=])
+    if on(TLO.FindItem('Modulation').ID()) and num(TLO.FindItem('Modulation').Timer())==0 and num(TLO.Me.PctMana())<=50 and on(TLO.Me.XTarget(1).ID()) then
+        r:command(s, '/useitem "'..str(TLO.FindItem('Modulation')())..'"')
     end
     -- ---SIT Check
-    if r:condition(s, [=[(${Me.Moving} || ${Me.XTarget[1].ID} || ${MoveTo.Moving} || ${Me.CombatState.Equal[COMBAT]} || ${Stick.Status.Equal[ON]} || ${AdvPath.Following}) && (${enablesit}==1)]=]) then
-        r:assign(s, [=[enablesit 0]=], false)
+    if (on(TLO.Me.Moving()) or on(TLO.Me.XTarget(1).ID()) or on(TLO.MoveTo.Moving()) or on(TLO.Me.CombatState.Equal('COMBAT')()) or on(TLO.Stick.Status.Equal('ON')()) or on(TLO.AdvPath.Following())) and (num(r:read(s, 'enablesit'))==1) then
+        r:set(s, 'enablesit', '0')
     end
     -- --Out of Combat MedTime - Sitting
-    if r:condition(s, [=[${Me.Standing} && !${Me.Moving} && ${Stick.Status.Equal[OFF]} && !${Me.XTarget[1].ID} && !${MoveTo.Moving} && !${AdvPath.Following} && ${Me.CombatState.NotEqual[COMBAT]}&&${Me.CombatState.NotEqual[DEBUFFED]}&&${enablesit}==0&&(${Me.PctMana}<=80&&${Me.MaxMana}>1000 || ${Me.PctEndurance}<=80)]=]) then
-        r:assign(s, [=[enablesit 1]=], false)
-    elseif r:condition(s, [=[${sittimer}==0&&${enablesit}==0&&${Me.Sitting}&&(${Me.Moving} || ${Me.XTarget[1].ID} || ${MoveTo.Moving} || ${Me.CombatState.Equal[COMBAT]} || ${Stick.Status.Equal[ON]} || ${AdvPath.Following})]=]) then
-        r:command(s, [=[/stand]=])
-        r:assign(s, [=[sittimer 10s]=], false)
-    elseif r:condition(s, [=[${sittimer}==0&&${enablesit}==1&&!${Me.Sitting}]=]) then
-        r:command(s, [=[/sit]=])
-        r:assign(s, [=[sittimer 10s]=], false)
+    if on(TLO.Me.Standing()) and not on(TLO.Me.Moving()) and on(TLO.Stick.Status.Equal('OFF')()) and not on(TLO.Me.XTarget(1).ID()) and not on(TLO.MoveTo.Moving()) and not on(TLO.AdvPath.Following()) and on(TLO.Me.CombatState.NotEqual('COMBAT')()) and on(TLO.Me.CombatState.NotEqual('DEBUFFED')()) and num(r:read(s, 'enablesit'))==0 and (num(TLO.Me.PctMana())<=80 and num(TLO.Me.MaxMana())>1000 or num(TLO.Me.PctEndurance())<=80) then
+        r:set(s, 'enablesit', '1')
+    elseif num(r:read(s, 'sittimer'))==0 and num(r:read(s, 'enablesit'))==0 and on(TLO.Me.Sitting()) and (on(TLO.Me.Moving()) or on(TLO.Me.XTarget(1).ID()) or on(TLO.MoveTo.Moving()) or on(TLO.Me.CombatState.Equal('COMBAT')()) or on(TLO.Stick.Status.Equal('ON')()) or on(TLO.AdvPath.Following())) then
+        r:command(s, '/stand')
+        r:set(s, 'sittimer', '10s')
+    elseif num(r:read(s, 'sittimer'))==0 and num(r:read(s, 'enablesit'))==1 and not on(TLO.Me.Sitting()) then
+        r:command(s, '/sit')
+        r:set(s, 'sittimer', '10s')
     end
-    if r:condition(s, [=[${enablesit}==0&&!${Me.Mount.ID} && ${Zone.Outdoor} && ${FindItem[${mountitem}].ID} && !${Me.XTarget[1].ID} && !${MoveTo.Moving} && !${AdvPath.Following} && ${Stick.Status.Equal[OFF]} && !${Me.FeetWet} && !${Me.Invis}&&${UseMelee}!=1]=]) then
-        r:invoke(s, [=[itemnow]=], [=["${mountitem}"]=])
-    elseif r:condition(s, [=[${enablesit}==0&&(${Me.XTarget[1].ID} || ${Me.CombatState.Equal[DEBUFFED]})&&(${Me.AltAbilityReady[489]})&&(!${Me.Mount.ID})&&(!${Me.Buff[${Me.AltAbility[489].Spell}].ID})&&(${Spell[${Me.AltAbility[489].Spell}].Stacks})]=]) then
-        r:invoke(s, [=[aanow]=], [=[489]=])
-    elseif r:condition(s, [=[${enablesit}==0&&(${GoMana}==0)&&(${Me.XTarget[1].ID} || ${Me.CombatState.Equal[DEBUFFED]})&&(!${Me.Mount.ID})&&(${Me.SpellReady[${yaulpspell}]})&&(!${Me.Buff[${yaulpspell}].ID})&&(${Spell[${yaulpspell}].Stacks})]=]) then
-        r:command(s, [=[/cast "${yaulpspell}"]=])
-        r:delay(s, [=[2s]=], [=[!${Me.Casting.ID}]=])
+    if num(r:read(s, 'enablesit'))==0 and not on(TLO.Me.Mount.ID()) and on(TLO.Zone.Outdoor()) and on(TLO.FindItem(text(r:read(s, 'mountitem'))).ID()) and not on(TLO.Me.XTarget(1).ID()) and not on(TLO.MoveTo.Moving()) and not on(TLO.AdvPath.Following()) and on(TLO.Stick.Status.Equal('OFF')()) and not on(TLO.Me.FeetWet()) and not on(TLO.Me.Invis()) and num(r:read(s, 'usemelee'))~=1 then
+        r:call('itemnow', text(r:read(s, 'mountitem')))
+    elseif num(r:read(s, 'enablesit'))==0 and (on(TLO.Me.XTarget(1).ID()) or on(TLO.Me.CombatState.Equal('DEBUFFED')())) and on(TLO.Me.AltAbilityReady(489)()) and (not on(TLO.Me.Mount.ID())) and (not on(TLO.Me.Buff(str(TLO.Me.AltAbility(489).Spell())).ID())) and on(TLO.Spell(str(TLO.Me.AltAbility(489).Spell())).Stacks()) then
+        r:call('aanow', '489')
+    elseif num(r:read(s, 'enablesit'))==0 and (num(r:read(s, 'gomana'))==0) and (on(TLO.Me.XTarget(1).ID()) or on(TLO.Me.CombatState.Equal('DEBUFFED')())) and (not on(TLO.Me.Mount.ID())) and on(TLO.Me.SpellReady(text(r:read(s, 'yaulpspell')))()) and (not on(TLO.Me.Buff(text(r:read(s, 'yaulpspell'))).ID())) and on(TLO.Spell(text(r:read(s, 'yaulpspell'))).Stacks()) then
+        r:command(s, '/cast "'..text(r:read(s, 'yaulpspell'))..'"')
+        r:wait(2000, function() return not on(TLO.Me.Casting.ID()) end)
     end
     do return nil end
     -- -------------------------------------------------------------------------------------
@@ -895,40 +937,40 @@ end
 function M.rezcheck(r, ...)
     local safe=Tank.safeRez(r)
     if r.rezPending then Tank.tryRezAA(r,not safe);return end
-    if r:condition({}, [=[${Me.Casting.ID}]=]) then return end
+    if on(TLO.Me.Casting.ID()) then return end
     if not safe and not Tank.safeCombatRez(r) then return end
-    if not safe and not r:condition({}, [=[${Me.AltAbilityReady[Blessing of Resurrection]}]=]) then return end
+    if not safe and not on(TLO.Me.AltAbilityReady('Blessing of Resurrection')()) then return end
     local s = r:frame({}, ...)
-    if r:condition(s, [=[${Select[${Zone.ID},344,345,202]}!=0]=]) then return end
-    r:declare(s, [=[RezID int local]=])
-    if r:condition(s, [=[${reztimer}==0&&${Alert[3].Size}>0]=]) then
-        r:command(s, [=[/alert clear 3]=])
+    if num(TLO.Select(str(TLO.Zone.ID())..',344,345,202')())~=0 then return end
+    r:define(s, 'RezID', 'int', 'local')
+    if num(r:read(s, 'reztimer'))==0 and num(TLO.Alert(3).Size())>0 then
+        r:command(s, '/alert clear 3')
     end
     if Tank.tryRezAA(r,not safe) then return end
     if not safe then return end
     -- -Will not rez in Guild lobby - Guild Hall - Plane of Knowledge
-    if r:condition(s, [=[${Spawn[pccorpse noalert 3 group radius 100 zradius 50].ID}&&(${Select[${Zone.ID},344,345,202]}==0)]=]) then
-        r:assign(s, [=[RezID ${Spawn[pccorpse noalert 3 group radius 100 zradius 50].ID}]=], false)
-        r:command(s, [=[/target id ${RezID}]=])
-        r:delay(s, [=[5]=], [=[${Target.ID}==${RezID}]=])
-        r:command(s, [=[/corpse]=])
-        r:delay(s, [=[5]=], [=[${Target.Distance}<10]=])
+    if on(TLO.Spawn('pccorpse noalert 3 group radius 100 zradius 50').ID()) and (num(TLO.Select(str(TLO.Zone.ID())..',344,345,202')())==0) then
+        r:set(s, 'RezID', str(TLO.Spawn('pccorpse noalert 3 group radius 100 zradius 50').ID()))
+        r:command(s, '/target id '..text(r:read(s, 'rezid')))
+        r:wait(500, function() return num(TLO.Target.ID())==num(r:read(s, 'rezid')) end)
+        r:command(s, '/corpse')
+        r:wait(500, function() return num(TLO.Target.Distance())<10 end)
         -- Recheck safety after the drag, which may have taken time. A
         -- learned but cooling-down AA must not block the 96% spell fallback.
-        if not Tank.safeRez(r) or not r:condition(s, [=[${Target.ID}==${RezID}&&${Target.Type.Equal[Corpse]}]=]) then return end
-        if r:condition(s, [=[${Me.AltAbilityReady[Blessing of Resurrection]}]=]) then
+        if not Tank.safeRez(r) or not (num(TLO.Target.ID())==num(r:read(s, 'rezid')) and on(TLO.Target.Type.Equal('Corpse')())) then return end
+        if on(TLO.Me.AltAbilityReady('Blessing of Resurrection')()) then
             Tank.tryRezAA(r,false)
-        elseif r:condition(s, [=[(${FindItem[${epicwand}].ID}) && (${FindItem[${epicwand}].Timer}==0)]=]) then
-            r:command(s, [=[/useitem "${epicwand}"]=])
-            r:delay(s, [=[10s]=], [=[${FindItem[${epicwand}].Timer}!=0]=])
-            if r:condition(s, [=[${FindItem[${epicwand}].Timer}!=0]=]) then
-                r:command(s, [=[/alert add 3 id ${RezID}]=])
-                r:assign(s, [=[reztimer 30s]=], false)
+        elseif on(TLO.FindItem(text(r:read(s, 'epicwand'))).ID()) and (num(TLO.FindItem(text(r:read(s, 'epicwand'))).Timer())==0) then
+            r:command(s, '/useitem "'..text(r:read(s, 'epicwand'))..'"')
+            r:wait(10000, function() return num(TLO.FindItem(text(r:read(s, 'epicwand'))).Timer())~=0 end)
+            if num(TLO.FindItem(text(r:read(s, 'epicwand'))).Timer())~=0 then
+                r:command(s, '/alert add 3 id '..text(r:read(s, 'rezid')))
+                r:set(s, 'reztimer', '30s')
             end
-        elseif r:condition(s, [=[${Me.Book[Reviviscence]}&&${Me.CurrentMana}>${Spell[Reviviscence].Mana}]=]) then
+        elseif on(TLO.Me.Book('Reviviscence')()) and num(TLO.Me.CurrentMana())>num(TLO.Spell('Reviviscence').Mana()) then
             if r:call('spellqueue','Reviviscence',r:get(s,'RezID'))=='CAST_SUCCESS' then
-                r:command(s, [=[/alert add 3 id ${RezID}]=])
-                r:assign(s, [=[reztimer 30s]=], false)
+                r:command(s, '/alert add 3 id '..text(r:read(s, 'rezid')))
+                r:set(s, 'reztimer', '30s')
             end
         end
     end
@@ -940,11 +982,11 @@ end
 
 function M.buffcheck(r, ...)
     local s = r:frame({}, ...)
-    if r:condition(s, [=[${BuffRecastTimer}!=0]=]) then
+    if num(r:read(s, 'buffrecasttimer'))~=0 then
         do return nil end
     end
-    r:assign(s, [=[BuffRecastTimer 3s]=], false)
-    local me=r:number(s,'${Me.ID}')
+    r:set(s, 'BuffRecastTimer', '3s')
+    local me=num(TLO.Me.ID())
     local function needSelf(key)
         local spell=r:get({},key)
         if not Buffs.canRetry(r,spell,me) then return false end
@@ -952,33 +994,33 @@ function M.buffcheck(r, ...)
         Buffs.logDecision(r,spell,me,reason)
         return needed
     end
-    if r:condition(s, [=[!${Me.Casting.ID} && ${usedruid}==0 && ${Me.Book[${SelfBuff}]} && ${Me.CurrentMana}>${Spell[${SelfBuff}].Mana}]=]) and needSelf('SelfBuff') then
-        r:invoke(s, [=[buffqueue]=], [=["${SelfBuff}" ${Me.ID}]=])
-    elseif r:condition(s, [=[${Me.Book[${GroupBuff}]} && ${Me.CurrentMana}>${Spell[${GroupBuff}].Mana}]=]) and needSelf('GroupBuff') then
-        r:invoke(s, [=[buffqueue]=], [=["${GroupBuff}" ${Me.ID}]=])
-    elseif r:condition(s, [=[${GroupBuffRecast}==1 && ${Me.Book[${GroupBuff}]} && ${bufftimer}==0 && ${Me.CurrentMana}>${Spell[${GroupBuff}].Mana}]=]) then
+    if (not on(TLO.Me.Casting.ID()) and num(r:read(s, 'usedruid'))==0 and on(TLO.Me.Book(text(r:read(s, 'selfbuff')))()) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'selfbuff'))).Mana())) and needSelf('SelfBuff') then
+        r:call('buffqueue', text(r:read(s, 'selfbuff')), str(TLO.Me.ID()))
+    elseif (on(TLO.Me.Book(text(r:read(s, 'groupbuff')))()) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'groupbuff'))).Mana())) and needSelf('GroupBuff') then
+        r:call('buffqueue', text(r:read(s, 'groupbuff')), str(TLO.Me.ID()))
+    elseif num(r:read(s, 'groupbuffrecast'))==1 and on(TLO.Me.Book(text(r:read(s, 'groupbuff')))()) and num(r:read(s, 'bufftimer'))==0 and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'groupbuff'))).Mana()) then
         r:call('buffqueue',r:get({},'GroupBuff'),r.groupBuffTarget or r:get({},'tankid'))
-        r:assign(s, [=[GroupBuffRecast 0]=], false)
+        r:set(s, 'GroupBuffRecast', '0')
         r.groupBuffTarget=nil
-    elseif r:condition(s, [=[${TankBuffRecast}==1 && !${Me.Casting.ID} && ${Spell[${TankBuff}].Range}>${Group.Member[${tankname}].Distance} && !${Spawn[${tankname}].Hovering} && ${Me.Book[${TankBuff}]} && ${bufftimer}==0 && ${Me.CurrentMana}>${Spell[${TankBuff}].Mana}]=]) then
-        r:invoke(s, [=[buffqueue]=], [=["${TankBuff}" ${tankid}]=])
-        r:assign(s, [=[TankBuffRecast 0]=], false)
-    elseif r:condition(s, [=[!${Me.Casting.ID} && ${Spell[${SymbolBuff}].Range}>${Spawn[${SymbolBuffRecast}].Distance} && ${Spawn[${SymbolBuffRecast}].ID} && !${Spawn[${SymbolBuffRecast}].Hovering} && ${Me.Book[${SymbolBuff}]} && ${Me.CurrentMana}>${Spell[${SymbolBuff}].Mana}&&${bufftimer}==0]=]) then
-        r:invoke(s, [=[buffqueue]=], [=["${SymbolBuff}" ${Spawn[${SymbolBuffRecast}].ID}]=])
-        r:assign(s, [=[SymbolBuffRecast 0]=], false)
-    elseif r:condition(s, [=[!${Me.Casting.ID} && ${Spell[${HPBuff}].Range}>${Spawn[${HPBuffRecast}].Distance} && ${Spawn[${HPBuffRecast}].ID} && !${Spawn[${HPBuffRecast}].Hovering} && ${Me.Book[${HPBuff}]} && ${Me.CurrentMana}>${Spell[${HPBuff}].Mana} && ${bufftimer}==0]=]) then
-        r:invoke(s, [=[buffqueue]=], [=["${HPBuff}" ${Spawn[${HPBuffRecast}].ID}]=])
-        r:assign(s, [=[HPBuffRecast 0]=], false)
-    elseif r:condition(s, [=[!${Me.Casting.ID} && ${Spell[${TankBuff}].Range}>${Spawn[${ShiningBuffRecast}].Distance} && ${Spawn[${ShiningBuffRecast}].ID} && !${Spawn[${ShiningBuffRecast}].Hovering} && ${Me.Book[${TankBuff}]} && ${Me.CurrentMana}>${Spell[${TankBuff}].Mana} && ${bufftimer}==0]=]) then
-        r:invoke(s, [=[buffqueue]=], [=["${TankBuff}" ${Spawn[${ShiningBuffRecast}].ID}]=])
-        r:assign(s, [=[ShiningBuffRecast 0]=], false)
-    elseif r:condition(s, [=[${DivineBuffOn}==1 && ${DivineBuffRecast}==1 && !${Me.Casting.ID} && ${Spell[${DivineBuff}].Range}>${Group.Member[${tankname}].Distance} && ${Group.Member[${tankname}].PctHPs}>=1 && !${Group.Member[${tankname}].Hovering} && ${Me.Book[${DivineBuff}]} && ${bufftimer}==0 && ${Me.CurrentMana}>${Spell[${DivineBuff}].Mana}]=]) then
-        r:invoke(s, [=[divineusage]=], [=[]=])
-        r:assign(s, [=[DivineBuffRecast 0]=], false)
-    elseif r:condition(s, [=[${Bool[${aurabuff1}]} && (!${Me.Casting.ID}) && !${Me.Aura[1].Name.Find[${cleanaura1}]} && !${Me.Aura[2].Name.Find[${cleanaura1}]}&&${Me.Book[${aurabuff1}]}&&${Me.CurrentMana}>${Spell[${aurabuff1}].Mana}]=]) and needSelf('aurabuff1') then
-        r:invoke(s, [=[buffqueue]=], [=["${aurabuff1}" ${Me.ID}]=])
-    elseif r:condition(s, [=[${Bool[${aurabuff2}]} && (!${Me.Casting.ID}) && !${Me.Aura[1].Name.Find[${cleanaura2}]} && !${Me.Aura[2].Name.Find[${cleanaura2}]}&&${Me.Book[${aurabuff2}]}&&${Me.CurrentMana}>${Spell[${aurabuff2}].Mana}]=]) and needSelf('aurabuff2') then
-        r:invoke(s, [=[buffqueue]=], [=["${aurabuff2}" ${Me.ID}]=])
+    elseif num(r:read(s, 'tankbuffrecast'))==1 and not on(TLO.Me.Casting.ID()) and num(TLO.Spell(text(r:read(s, 'tankbuff'))).Range())>num(TLO.Group.Member(text(r:read(s, 'tankname'))).Distance()) and not on(TLO.Spawn(text(r:read(s, 'tankname'))).Hovering()) and on(TLO.Me.Book(text(r:read(s, 'tankbuff')))()) and num(r:read(s, 'bufftimer'))==0 and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'tankbuff'))).Mana()) then
+        r:call('buffqueue', text(r:read(s, 'tankbuff')), text(r:read(s, 'tankid')))
+        r:set(s, 'TankBuffRecast', '0')
+    elseif not on(TLO.Me.Casting.ID()) and num(TLO.Spell(text(r:read(s, 'symbolbuff'))).Range())>num(TLO.Spawn(text(r:read(s, 'symbolbuffrecast'))).Distance()) and on(TLO.Spawn(text(r:read(s, 'symbolbuffrecast'))).ID()) and not on(TLO.Spawn(text(r:read(s, 'symbolbuffrecast'))).Hovering()) and on(TLO.Me.Book(text(r:read(s, 'symbolbuff')))()) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'symbolbuff'))).Mana()) and num(r:read(s, 'bufftimer'))==0 then
+        r:call('buffqueue', text(r:read(s, 'symbolbuff')), str(TLO.Spawn(text(r:read(s, 'symbolbuffrecast'))).ID()))
+        r:set(s, 'SymbolBuffRecast', '0')
+    elseif not on(TLO.Me.Casting.ID()) and num(TLO.Spell(text(r:read(s, 'hpbuff'))).Range())>num(TLO.Spawn(text(r:read(s, 'hpbuffrecast'))).Distance()) and on(TLO.Spawn(text(r:read(s, 'hpbuffrecast'))).ID()) and not on(TLO.Spawn(text(r:read(s, 'hpbuffrecast'))).Hovering()) and on(TLO.Me.Book(text(r:read(s, 'hpbuff')))()) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'hpbuff'))).Mana()) and num(r:read(s, 'bufftimer'))==0 then
+        r:call('buffqueue', text(r:read(s, 'hpbuff')), str(TLO.Spawn(text(r:read(s, 'hpbuffrecast'))).ID()))
+        r:set(s, 'HPBuffRecast', '0')
+    elseif not on(TLO.Me.Casting.ID()) and num(TLO.Spell(text(r:read(s, 'tankbuff'))).Range())>num(TLO.Spawn(text(r:read(s, 'shiningbuffrecast'))).Distance()) and on(TLO.Spawn(text(r:read(s, 'shiningbuffrecast'))).ID()) and not on(TLO.Spawn(text(r:read(s, 'shiningbuffrecast'))).Hovering()) and on(TLO.Me.Book(text(r:read(s, 'tankbuff')))()) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'tankbuff'))).Mana()) and num(r:read(s, 'bufftimer'))==0 then
+        r:call('buffqueue', text(r:read(s, 'tankbuff')), str(TLO.Spawn(text(r:read(s, 'shiningbuffrecast'))).ID()))
+        r:set(s, 'ShiningBuffRecast', '0')
+    elseif num(r:read(s, 'divinebuffon'))==1 and num(r:read(s, 'divinebuffrecast'))==1 and not on(TLO.Me.Casting.ID()) and num(TLO.Spell(text(r:read(s, 'divinebuff'))).Range())>num(TLO.Group.Member(text(r:read(s, 'tankname'))).Distance()) and num(TLO.Group.Member(text(r:read(s, 'tankname'))).PctHPs())>=1 and not on(TLO.Group.Member(text(r:read(s, 'tankname'))).Hovering()) and on(TLO.Me.Book(text(r:read(s, 'divinebuff')))()) and num(r:read(s, 'bufftimer'))==0 and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'divinebuff'))).Mana()) then
+        r:call('divineusage')
+        r:set(s, 'DivineBuffRecast', '0')
+    elseif (on(TLO.Bool(text(r:read(s, 'aurabuff1')))()) and (not on(TLO.Me.Casting.ID())) and not on(TLO.Me.Aura(1).Name.Find(text(r:read(s, 'cleanaura1')))()) and not on(TLO.Me.Aura(2).Name.Find(text(r:read(s, 'cleanaura1')))()) and on(TLO.Me.Book(text(r:read(s, 'aurabuff1')))()) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'aurabuff1'))).Mana())) and needSelf('aurabuff1') then
+        r:call('buffqueue', text(r:read(s, 'aurabuff1')), str(TLO.Me.ID()))
+    elseif (on(TLO.Bool(text(r:read(s, 'aurabuff2')))()) and (not on(TLO.Me.Casting.ID())) and not on(TLO.Me.Aura(1).Name.Find(text(r:read(s, 'cleanaura2')))()) and not on(TLO.Me.Aura(2).Name.Find(text(r:read(s, 'cleanaura2')))()) and on(TLO.Me.Book(text(r:read(s, 'aurabuff2')))()) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'aurabuff2'))).Mana())) and needSelf('aurabuff2') then
+        r:call('buffqueue', text(r:read(s, 'aurabuff2')), str(TLO.Me.ID()))
     end
     do return nil end
     -- ----------------------------------------------------------------------------
@@ -988,17 +1030,17 @@ end
 
 function M.dalogic(r, ...)
     local s = r:frame({}, ...)
-    if r:condition(s, [=[${Me.Song["Touch of the Divine"].ID}]=]) then
-        r:command(s, [=[/echo Touch of the Divine detected!]=])
-        r:command(s, [=[/removebuff Touch of the Divine]=])
-        r:delay(s, [=[5]=], [=[!${Me.Song["Touch of the Divine"].ID}]=])
+    if on(TLO.Me.Song('"Touch of the Divine"').ID()) then
+        r:command(s, '/echo Touch of the Divine detected!')
+        r:command(s, '/removebuff Touch of the Divine')
+        r:wait(500, function() return not on(TLO.Me.Song('"Touch of the Divine"').ID()) end)
     end
-    if r:condition(s, [=[${Me.AltAbilityReady[Divine Peace]}]=]) then
-        r:invoke(s, [=[aanow]=], [=[464]=])
-    elseif r:condition(s, [=[${Me.AltAbilityReady[Sanctuary]}]=]) then
-        r:invoke(s, [=[aanow]=], [=[396]=])
-    elseif r:condition(s, [=[${Me.AltAbilityReady[Silent Casting]}]=]) then
-        r:invoke(s, [=[aanow]=], [=[494]=])
+    if on(TLO.Me.AltAbilityReady('Divine Peace')()) then
+        r:call('aanow', '464')
+    elseif on(TLO.Me.AltAbilityReady('Sanctuary')()) then
+        r:call('aanow', '396')
+    elseif on(TLO.Me.AltAbilityReady('Silent Casting')()) then
+        r:call('aanow', '494')
     end
     do return nil end
     -- ----------------------------------------------------------------------------
@@ -1008,12 +1050,12 @@ end
 
 function M.aggrocheck(r, ...)
     local s = r:frame({}, ...)
-    if r:condition(s, [=[${Me.AltAbilityReady[Divine Peace]}]=]) then
-        r:invoke(s, [=[aanow]=], [=[464]=])
-    elseif r:condition(s, [=[${Me.AltAbilityReady[Sanctuary]}]=]) then
-        r:invoke(s, [=[aanow]=], [=[396]=])
-    elseif r:condition(s, [=[${Me.AltAbilityReady[Silent Casting]}]=]) then
-        r:invoke(s, [=[aanow]=], [=[494]=])
+    if on(TLO.Me.AltAbilityReady('Divine Peace')()) then
+        r:call('aanow', '464')
+    elseif on(TLO.Me.AltAbilityReady('Sanctuary')()) then
+        r:call('aanow', '396')
+    elseif on(TLO.Me.AltAbilityReady('Silent Casting')()) then
+        r:call('aanow', '494')
     end
     do return nil end
     -- ----------------------------------------------------------------------------
@@ -1023,15 +1065,15 @@ end
 
 function M.event_gomana(r, ...)
     local s = r:frame({}, ...)
-    r:assign(s, [=[GoMana 1]=], false)
-    r:command(s, [=[/timed 180 /varset GoMana 0]=])
-    r:invoke(s, [=[healgroup]=], [=[]=])
+    r:set(s, 'GoMana', '1')
+    r:command(s, '/timed 180 /varset GoMana 0')
+    r:call('healgroup')
     do return nil end
 end
 
 function M.event_gomoff(r, ...)
     local s = r:frame({}, ...)
-    r:assign(s, [=[GoMana 0]=], false)
+    r:set(s, 'GoMana', '0')
     do return nil end
     -- ----------------------------------------------------------------------------
     -- SUB: Symbol - HP Buff Single use
@@ -1039,22 +1081,22 @@ function M.event_gomoff(r, ...)
 end
 
 function M.event_chat(r, ...)
-    local s = r:frame({{[=[ChatType]=], [=[string]=]}, {[=[ChatSender]=], [=[string]=]}, {[=[ChatText]=], [=[string]=]}}, ...)
-    if r:condition(s, [=[${Spawn[pc ${ChatSender}].ID}&&${ChatType.Equal[tell]}]=]) then
-        r:command(s, [=[/mqlog ${ChatSender} -- ${ChatText}]=])
+    local s = r:frame({{'ChatType', 'string'}, {'ChatSender', 'string'}, {'ChatText', 'string'}}, ...)
+    if on(TLO.Spawn('pc '..text(r:read(s, 'chatsender'))).ID()) and eqi(text(r:read(s, 'chattype')), 'tell') then
+        r:command(s, '/mqlog '..text(r:read(s, 'chatsender'))..' -- '..text(r:read(s, 'chattext')))
     end
-    if r:condition(s, [=[${Spawn[${ChatSender}].ID}]=]) then
-        if r:condition(s, [=[${Select[${ChatText},symbol,Symbol,SYMBOL]} && (${Spawn[${ChatSender}].Distance}<100)]=]) then
-            r:assign(s, [=[SymbolBuffRecast ${Spawn[${ChatSender}].ID}]=], false)
+    if on(TLO.Spawn(text(r:read(s, 'chatsender'))).ID()) then
+        if on(TLO.Select(text(r:read(s, 'chattext'))..',symbol,Symbol,SYMBOL')()) and (num(TLO.Spawn(text(r:read(s, 'chatsender'))).Distance())<100) then
+            r:set(s, 'SymbolBuffRecast', str(TLO.Spawn(text(r:read(s, 'chatsender'))).ID()))
         end
-        if r:condition(s, [=[${Select[${ChatText},hpbuff,HPBuff,HPBUFF,HpBuff,Hpbuff,HPbuff]} && (${Spawn[${ChatSender}].Distance}<100)]=]) then
-            r:assign(s, [=[HPBuffRecast ${Spawn[${ChatSender}].ID}]=], false)
+        if on(TLO.Select(text(r:read(s, 'chattext'))..',hpbuff,HPBuff,HPBUFF,HpBuff,Hpbuff,HPbuff')()) and (num(TLO.Spawn(text(r:read(s, 'chatsender'))).Distance())<100) then
+            r:set(s, 'HPBuffRecast', str(TLO.Spawn(text(r:read(s, 'chatsender'))).ID()))
         end
-        if r:condition(s, [=[${Select[${ChatText},Shining,shining]} && (${Spawn[${ChatSender}].Distance}<100)]=]) then
-            r:assign(s, [=[ShiningBuffRecast ${Spawn[${ChatSender}].ID}]=], false)
+        if on(TLO.Select(text(r:read(s, 'chattext'))..',Shining,shining')()) and (num(TLO.Spawn(text(r:read(s, 'chatsender'))).Distance())<100) then
+            r:set(s, 'ShiningBuffRecast', str(TLO.Spawn(text(r:read(s, 'chatsender'))).ID()))
         end
-        if r:condition(s, [=[${Select[${ChatText},Cure,cure,CURE]} && (${Spawn[${ChatSender}].Distance}<200)]=]) then
-            r:invoke(s, [=[singlecure]=], [=[${Spawn[${ChatSender}].ID}]=])
+        if on(TLO.Select(text(r:read(s, 'chattext'))..',Cure,cure,CURE')()) and (num(TLO.Spawn(text(r:read(s, 'chatsender'))).Distance())<200) then
+            r:call('singlecure', str(TLO.Spawn(text(r:read(s, 'chatsender'))).ID()))
         end
     end
     do return nil end
@@ -1064,14 +1106,14 @@ function M.event_chat(r, ...)
 end
 
 function M.singlecure(r, ...)
-    local s = r:frame({{[=[cureid]=], [=[int]=]}}, ...)
-    r:assign(s, [=[CureTimer 10s]=], false)
-    if r:condition(s, [=[(${Me.SpellReady[${bigheal1}]})&&${Me.CurrentMana}>${Spell[${bigheal1}].Mana}]=]) then
-        r:invoke(s, [=[spellqueue]=], [=["${bigheal1}" ${cureid}]=])
-    elseif r:condition(s, [=[(${Me.SpellReady[${bigheal2}]})&&${Me.CurrentMana}>${Spell[${bigheal2}].Mana}]=]) then
-        r:invoke(s, [=[spellqueue]=], [=["${bigheal2}" ${cureid}]=])
-    elseif r:condition(s, [=[${Me.AltAbilityReady[41]}&&!${Me.Casting.ID}]=]) then
-        r:invoke(s, [=[aanow]=], [=[41 ${cureid}]=])
+    local s = r:frame({{'cureid', 'int'}}, ...)
+    r:set(s, 'CureTimer', '10s')
+    if on(TLO.Me.SpellReady(text(r:read(s, 'bigheal1')))()) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'bigheal1'))).Mana()) then
+        r:call('spellqueue', text(r:read(s, 'bigheal1')), text(r:read(s, 'cureid')))
+    elseif on(TLO.Me.SpellReady(text(r:read(s, 'bigheal2')))()) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'bigheal2'))).Mana()) then
+        r:call('spellqueue', text(r:read(s, 'bigheal2')), text(r:read(s, 'cureid')))
+    elseif on(TLO.Me.AltAbilityReady(41)()) and not on(TLO.Me.Casting.ID()) then
+        r:call('aanow', '41', text(r:read(s, 'cureid')))
     end
     do return nil end
     -- ----------------------------------------------------------------------------
@@ -1080,14 +1122,14 @@ function M.singlecure(r, ...)
 end
 
 function M.groupcure(r, ...)
-    local s = r:frame({{[=[cureid]=], [=[int]=]}}, ...)
-    r:assign(s, [=[CureTimer 10s]=], false)
-    if r:condition(s, [=[${Me.AltAbilityReady[153]}]=]) then
-        r:invoke(s, [=[aanow]=], [=[153 ${cureid}]=])
-    elseif r:condition(s, [=[${Me.AltAbilityReady[1062]}]=]) then
-        r:invoke(s, [=[aanow]=], [=[1062 ${cureid}]=])
-    elseif r:condition(s, [=[${Me.AltAbilityReady[41]}&&!${Me.Casting.ID}]=]) then
-        r:invoke(s, [=[aanow]=], [=[41 ${cureid}]=])
+    local s = r:frame({{'cureid', 'int'}}, ...)
+    r:set(s, 'CureTimer', '10s')
+    if on(TLO.Me.AltAbilityReady(153)()) then
+        r:call('aanow', '153', text(r:read(s, 'cureid')))
+    elseif on(TLO.Me.AltAbilityReady(1062)()) then
+        r:call('aanow', '1062', text(r:read(s, 'cureid')))
+    elseif on(TLO.Me.AltAbilityReady(41)()) and not on(TLO.Me.Casting.ID()) then
+        r:call('aanow', '41', text(r:read(s, 'cureid')))
     end
     do return nil end
     -- ----------------------------------------------------------------------------
@@ -1097,16 +1139,16 @@ end
 
 function M.divineusage(r, ...)
     local s = r:frame({}, ...)
-    r:assign(s, [=[Emeralds ${FindItem[=Emerald].StackCount}]=], false)
-    r:assign(s, [=[Pearls ${FindItem[=Pearl].StackCount}]=], false)
-    if r:condition(s, [=[(${Emeralds}<2&&${DivineBuff.NotEqual[Death Pact]})||(${DivineBuff.Equal[Death Pact]}&&${Pearls}<2)]=]) then
-        r:command(s, [=[/echo Unable to cast ${DivineBuff} No reagent disabling Divine Casting]=])
-        r:assign(s, [=[DivineBuffOn 0]=], false)
-        r:assign(s, [=[changetoini 1]=], false)
+    r:set(s, 'Emeralds', str(TLO.FindItem('=Emerald').StackCount()))
+    r:set(s, 'Pearls', str(TLO.FindItem('=Pearl').StackCount()))
+    if (num(r:read(s, 'emeralds'))<2 and not eqi(text(r:read(s, 'divinebuff')), 'Death Pact')) or (eqi(text(r:read(s, 'divinebuff')), 'Death Pact') and num(r:read(s, 'pearls'))<2) then
+        r:command(s, '/echo Unable to cast '..text(r:read(s, 'divinebuff'))..' No reagent disabling Divine Casting')
+        r:set(s, 'DivineBuffOn', '0')
+        r:set(s, 'changetoini', '1')
     else
-        r:invoke(s, [=[buffqueue]=], [=["${DivineBuff}" ${tankid}]=])
-        if r:condition(s, [=[(${Macro.Return.Equal[CAST_SUCCESS]})||(${Macro.Return.Equal[CAST_TAKEHOLD]})]=]) then
-            r:assign(s, [=[DivineBuffRecast 0]=], false)
+        r:call('buffqueue', text(r:read(s, 'divinebuff')), text(r:read(s, 'tankid')))
+        if on(TLO.Macro.Return.Equal('CAST_SUCCESS')()) or on(TLO.Macro.Return.Equal('CAST_TAKEHOLD')()) then
+            r:set(s, 'DivineBuffRecast', '0')
         end
     end
     do return nil end
@@ -1116,12 +1158,12 @@ function M.divineusage(r, ...)
 end
 
 function M.event_buff(r, ...)
-    local s = r:frame({{[=[line]=], [=[string]=]}, {[=[Mybuff]=], [=[string]=]}}, ...)
-    if r:condition(s, [=[${Mybuff.Equal[${TankBuffMatch}]}]=]) then
-        r:assign(s, [=[TankBuffRecast 1]=], false)
+    local s = r:frame({{'line', 'string'}, {'Mybuff', 'string'}}, ...)
+    if eqi(text(r:read(s, 'mybuff')), text(r:read(s, 'tankbuffmatch'))) then
+        r:set(s, 'TankBuffRecast', '1')
     end
-    if r:condition(s, [=[${Mybuff.Equal[${DivineBuff}]}]=]) then
-        r:assign(s, [=[DivineBuffRecast 1]=], false)
+    if eqi(text(r:read(s, 'mybuff')), text(r:read(s, 'divinebuff'))) then
+        r:set(s, 'DivineBuffRecast', '1')
     end
     do return nil end
     -- ----------------------------------------------------------------------------

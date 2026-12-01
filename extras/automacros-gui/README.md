@@ -67,25 +67,39 @@ the current source tree. Tests use mocked MQ data and do not operate on the
 game or real INIs. Running scripts still need a graceful reload to read
 changes; no game rebuild or relog is required.
 
-## Runtime performance
+## Game data access and performance
 
-MacroQuest forces a Lua script to yield to the next frame after `turboNum`
-VM instructions (default 500), so a main-loop pass that needs more
-instructions reacts later. The shared runtime therefore keeps the legacy
-condition strings but minimises the Lua work spent on them:
+All game data is read through `mq.TLO` by way of `automacros/tlo.lua`;
+nothing builds or parses `${...}` macro text at run time. MacroQuest forces
+a script to yield to the next frame after `turboNum` Lua instructions
+(default 500), so the less Lua a main-loop pass needs, the sooner a
+character reacts. `/lua conf turboNum 1000` raises that budget for all
+scripts.
 
-- Templates and their `${...}` expressions are classified once; later
-  evaluations are table lookups plus one `mq.parse` per game value.
-- A condition made of top-level `&&` clauses stops at the first false clause
-  and does not query the remaining TLOs. Lines with a top-level `||`, or
-  with a clause that is not plain arithmetic, are evaluated whole as before.
-- Arithmetic results are memoised by expanded text. All caches are bounded
-  and hold only pure parse results, never game values.
+Rules for new code:
 
-Order cheap, usually-false checks first in new `&&` conditions. Native
-modules should keep reading game data only when a decision needs it, and
-throttle spawn scans. `/lua conf turboNum 1000` raises MacroQuest's
-per-frame budget for all scripts if a class still reacts slowly.
+- Use `tlo.TLO` rather than `mq.TLO`. A top-level object whose plugin is
+  not loaded (Stick, MoveTo, AdvPath, Cast, Navigation, ...) is `nil` in
+  `mq.TLO`; the wrapper returns an object whose members are unavailable.
+- Convert values with the helpers instead of relying on their type:
+  `tlo.num` and `tlo.on` (macro conventions: unavailable is 0 or false),
+  `tlo.number`, `tlo.yes`, and `tlo.str` (text as MacroQuest prints it).
+  A value that is not a plain number, boolean or string, such as `Group()`
+  or `Me.Casting()`, arrives as text.
+- Only a bare top-level object (`TLO.Me`, `TLO.Target`) is lazy. Indexing or
+  taking a member captures the game object at that moment, so use a chain
+  in the same pass that created it. Never keep one in script state, a
+  module-level variable, or across a wait; store a function that reads it
+  again. The test mock raises `Stale TLO object` when this is violated.
+- A member that does not exist on the value's actual type is a Lua error,
+  not `NULL`. `Window.Child` yields the integer 0 for a missing child:
+  wrap it in `tlo.window(...)` before chaining. `Me.Gem`, `Me.Book` and
+  `Me.CombatAbility` return a spell for a number and a number for a name.
+- An error inside a class main-loop pass is logged as `ERROR` in the
+  character log and printed once every 30 seconds; the script keeps running.
+
+Script variables (INI settings, timers, routine arguments) remain in the
+runtime store: `r:read(s,'lowercase name')`, `r:set`, `r:define`.
 
 ## Bard Selo refresh
 

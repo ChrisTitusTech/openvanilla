@@ -1,17 +1,19 @@
 -- Native MacroQuest Actors transport. Only group members can exchange the
 -- explicitly supported AutoLua messages; never execute remote command text.
 local mq=require('mq')
+local tlo=require('automacros.tlo')
+local TLO=tlo.TLO
+local read=tlo.str
 local M={}
-local function read(e) return mq.parse('${'..e..'}') end
 local function validName(s) return type(s)=='string' and s:match('^[%w_%-]+$') and s:lower()~='null' end
 local function same(a,b) return type(a)=='string' and type(b)=='string' and a:lower()==b:lower() end
-local function server() local s=read('EverQuest.Server');return validName(s) and s or nil end
+local function server() local s=read(TLO.EverQuest.Server());return validName(s) and s or nil end
 local function roster(r)
     local names={}
-    for i=1,math.min(5,tonumber(read('Group.Members')) or 0) do
-        local e='Group.Member['..i..']'
-        local name=read(e..'.Name')
-        if validName(name) and not same(name,r.character) and read(e..'.Mercenary')~='TRUE' then names[name:lower()]=name end
+    for i=1,math.min(5,tonumber(TLO.Group.Members()) or 0) do
+        local e=TLO.Group.Member(i)
+        local name=read(e.Name())
+        if validName(name) and not same(name,r.character) and read(e.Mercenary())~='TRUE' then names[name:lower()]=name end
     end
     return names
 end
@@ -22,7 +24,7 @@ end
 local function finite(n) return type(n)=='number' and n==n and math.abs(n)<10000000 end
 local function control(r,p,sender)
     if same(sender,r.character) then return false end
-    if p.op=='pullselo' and read('Me.Class.ShortName')=='BRD' and
+    if p.op=='pullselo' and read(TLO.Me.Class.ShortName())=='BRD' and
         (p.args==nil or (type(p.args)=='table' and next(p.args)==nil)) then
         r.pullSeloUntil=mq.gettime()+10000;r.seloNext=0
         return true
@@ -61,8 +63,8 @@ local function handle(r,m)
     elseif p.kind=='buff' then
         local spell=p.spell
         if type(spell)=='string' and #spell<=120 and spell:match("^[%w '%-%.]+$") and
-            read('Me.Zoning')~='TRUE' and read('Me.Hovering')~='TRUE' then
-            local value=read('Me.BuffDuration['..spell..'].Raw') or 'NULL'
+            read(TLO.Me.Zoning())~='TRUE' and read(TLO.Me.Hovering())~='TRUE' then
+            local value=read(TLO.Me.BuffDuration(spell).Raw()) or 'NULL'
             m:reply({version=1,kind='buff',spell=spell,value=value});return
         end
     elseif p.kind=='ping' then

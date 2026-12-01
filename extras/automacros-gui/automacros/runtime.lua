@@ -1,13 +1,14 @@
--- Shared Lua state, macro-compatible TLO expressions, native scheduling and commands.
--- The legacy macro interpreter is not used. MQ's expression parser is used for
--- game TLOs and arithmetic, preserving the original spell-selection semantics.
+-- Shared Lua state: script variables, routine dispatch, scheduling and commands.
+-- Game data is read through mq.TLO (see automacros.tlo); no macro text is
+-- interpreted here.
 local mq = require('mq')
 local Obs = require('automacros.observer')
 local Bus = require('automacros.transport')
 local Camp = require('automacros.camp')
 local Travel = require('automacros.travel')
 local Quests = require('automacros.quests')
-local calculate = require('automacros.expression')
+local tlo = require('automacros.tlo')
+local TLO = tlo.TLO
 local R = {}
 R.__index = R
 
@@ -54,114 +55,6 @@ local function args(line)
         end
     end
     return out
-end
-
--- Bounded string-keyed memo; contents are pure functions of the key.
-local function memo(limit)
-    local cache,count={},0
-    return function(key,value)
-        if value==nil then return cache[key] end
-        if count>=limit then cache,count={},0 end
-        cache[key]=value;count=count+1
-        return value
-    end
-end
--- Classify an expression once; R:resolve only does table lookups afterwards.
-local described=memo(4096)
-local function describe(expr)
-    local d=described(expr)
-    if d then return d end
-    d={lower=expr:lower(),tlo='${'..expr..'}'}
-    local defined=expr:match('^[Dd]efined%[(.*)%]$')
-    if defined then d.defined=defined:lower() end
-    local name,member=expr:match('^([%w_]+)%.(.+)$')
-    if name then
-        local kind,arg=member:match('^(%w+)%[(.*)%]$')
-        d.name=name:lower();d.member=member;d.memberLower=member:lower()
-        d.kind=kind and kind:lower();d.arg=arg and arg:lower()
-    end
-    d.disc=expr:match('^Me%.CombatAbilityReady%[(.*)%]$')
-    d.calc=expr:match('^[Mm]ath%.[Cc]alc%[(.*)%]$')
-    return described(expr,d)
-end
--- Cache parsed interpolation templates, not game values.
-local templates = memo(8192)
-local function compile(str)
-    local cached=templates(str)
-    if cached then return cached end
-    local parts, pos = {}, 1
-    while pos <= #str do
-        local a = str:find('${', pos, true)
-        if not a then parts[#parts+1]={text=str:sub(pos)}; break end
-        if a>pos then parts[#parts+1]={text=str:sub(pos,a-1)} end
-        local d,i=1,a+2
-        while i<=#str and d>0 do
-            local c=str:sub(i,i)
-            if str:sub(i,i+1)=='${' then d=d+1; i=i+2
-            elseif c=='}' then d=d-1; i=i+1
-            else i=i+1 end
-        end
-        assert(d==0,'Unbalanced TLO expression: '..str)
-        local inner=compile(str:sub(a+2,i-2))
-        -- A literal expression is classified now; nested ones when rendered.
-        if #inner==1 and inner[1].text then parts[#parts+1]={d=describe(inner[1].text)}
-        else parts[#parts+1]={parts=inner} end
-        pos=i
-    end
-    return templates(str,parts)
-end
-local function numericExpression(s)
-    if not s:find('%a') then return s end
-    return (s:gsub('%f[%a][Tt][Rr][Uu][Ee]%f[%A]','1')
-             :gsub('%f[%a][Ff][Aa][Ll][Ss][Ee]%f[%A]','0')
-             :gsub('%f[%a][Nn][Uu][Ll][Ll]%f[%A]','0'))
-end
-
-local calculated=memo(4096)
--- Numeric value of an expanded expression, or nil when it is not plain arithmetic.
-local function quick(expr)
-    local known=calculated(expr)
-    if known then return known end
-    local numeric=numericExpression(trim(expr))
-    local n=tonumber(numeric)
-    if n then return calculated(expr,n) end
-    local ok,value=pcall(calculate,numeric)
-    if ok then return calculated(expr,value) end
-end
--- A clause must satisfy the expression grammar itself: tonumber alone also
--- accepts forms such as "+5" that are invalid inside a larger expression.
-local operands=memo(4096)
-local function operand(expr)
-    local known=operands(expr)
-    if known then return known end
-    local ok,value=pcall(calculate,numericExpression(expr))
-    if ok then return operands(expr,value) end
-end
--- Split a condition at its top-level && operators so R:condition can stop at
--- the first false clause instead of querying every TLO. && binds loosest
--- when there is no top-level ||, so each clause is a complete operand.
-local clauses=memo(8192)
-local function split(line)
-    local known=clauses(line)
-    if known~=nil then return known end
-    local out,depth,brace,start,i,n={},0,0,1,1,#line
-    while i<=n do
-        local two=line:sub(i,i+1)
-        local c=two:sub(1,1)
-        if two=='${' then brace=brace+1;i=i+2
-        elseif brace>0 then
-            if c=='}' then brace=brace-1 end
-            i=i+1
-        elseif c=='(' then depth=depth+1;i=i+1
-        elseif c==')' then depth=depth-1;i=i+1
-        elseif depth==0 and two=='||' then return clauses(line,false)
-        elseif depth==0 and two=='&&' then
-            out[#out+1]=compile(line:sub(start,i-1));start=i+2;i=i+2
-        else i=i+1 end
-    end
-    if #out==0 or depth~=0 or brace~=0 then return clauses(line,false) end
-    out[#out+1]=compile(line:sub(start))
-    return clauses(line,out)
 end
 
 function R.new(shared, class, character)
@@ -229,12 +122,6 @@ local function value(v)
     if v.typ=='timer' then return math.max(0,math.ceil((v.value-mq.gettime())/100)) end
     return v.value
 end
-local function show(entry)
-    local v=entry.value
-    if entry.typ=='timer' then return tostring(math.max(0,math.ceil((v-mq.gettime())/100))) end
-    if type(v)=='string' then return v end
-    return text(v)
-end
 function R:entry(s,name)
     name=name:lower()
     return s[name] or self.vars[name]
@@ -244,112 +131,50 @@ function R:get(s,name)
     if not v then return nil end
     return value(v)
 end
+-- Entry points for native routines: a variable by its lower-case name, a
+-- declaration with its parts already separated, and a bounded wait.
+function R:read(s,key)
+    local v=(s and s[key]) or self.vars[key]
+    if v then return value(v) end
+end
+function R:define(s,name,typ,scope,initial)
+    assert(scope=='local' or scope=='outer' or scope=='global','Unsupported declaration: '..name)
+    if initial==nil or initial=='' then initial=typ=='string' and 'NULL' or '0' end
+    self:store(scope=='local' and s or self.vars,name,typ,initial)
+end
+function R:wait(t,predicate)
+    local ms=math.min(3600000,math.max(0,type(t)=='number' and t or duration(t)))
+    if predicate then mq.delay(ms,predicate) else mq.delay(ms) end
+end
+function R:abilityReady(name)
+    if self.warriorReady then return self.warriorReady(name) end
+    return TLO.Me.CombatAbilityReady(name)()
+end
+-- Wait for MQ2Cast to go idle. While the cleric is casting, the tank monitor
+-- may interrupt the spell for a more urgent heal.
+function R:waitCast(ms)
+    local function idle() return TLO.Cast.Status() == 'I' end
+    if self.tankMonitor and self.activeCast then
+        local preempt=false
+        mq.delay(ms,function()
+            local done=idle()
+            if self.tankMonitor(self,not done) then preempt=true;return true end
+            return done
+        end)
+        if preempt then
+            self:command({},'/interrupt')
+            mq.delay(1000,idle)
+        end
+    else
+        mq.delay(ms,function() return TLO.Cast.Status.Equal('I')() == true end)
+    end
+end
 function R:set(s,name,value)
     local key=name:lower()
     local tab=s[key] and s or self.vars
     local entry=tab[key]
     assert(entry,'Undefined Lua migration variable: '..name)
     self:store(tab,name,entry.typ,value)
-end
-function R:declare(s,line)
-    local expanded=self:expand(s,line)
-    local name,typ,scope,value=expanded:match('^(%S+)%s+(%S+)%s+(%S+)%s*(.*)$')
-    assert(name and (scope=='local' or scope=='outer' or scope=='global'),'Unsupported declaration: '..expanded)
-    local tab=scope=='local' and s or self.vars
-    if value=='' then value=typ=='string' and 'NULL' or '0' end
-    self:store(tab,name,typ,value)
-end
-function R:assign(s,line,calculate)
-    local expanded=self:expand(s,line)
-    local name,value=expanded:match('^(%S+)%s*(.*)$')
-    assert(name,'Invalid assignment: '..expanded)
-    if calculate then value=self:calc(value) end
-    self:set(s,name,value)
-end
-
-function R:calc(expr)
-    local value=quick(expr)
-    if value then return value end
-    expr=numericExpression(trim(expr))
-    -- Keep uncommon MQ operators compatible; invalid expressions fail closed.
-    local result=mq.parse('${Math.Calc['..expr..']}')
-    if tonumber(result) then return tonumber(result) end
-    self.badExpressions=self.badExpressions or {}
-    if not self.badExpressions[expr] then
-        self.badExpressions[expr]=true
-        self:log('Invalid condition: '..expr)
-    end
-    return number(result)
-end
-local function lookup(self,s,d)
-    local vars=self.vars
-    local direct=s[d.lower] or vars[d.lower]
-    if direct then return show(direct) end
-    if d.lower=='macro.return' then return self.last end
-    if d.defined then return (s[d.defined] or vars[d.defined]) and 'TRUE' or 'FALSE' end
-    local owner=d.name and (s[d.name] or vars[d.name])
-    if owner then
-        local v=show(owner)
-        local kind,arg=d.kind,d.arg
-        if d.memberLower=='length' then return tostring(#v) end
-        if kind=='equal' then return text(v:lower()==arg) end
-        if kind=='notequal' then return text(v:lower()~=arg) end
-        if kind=='find' then return tostring(v:lower():find(arg,1,true) or 0) end
-        return mq.parse('${String['..v..'].'..d.member..'}') or 'NULL'
-    end
-    if d.disc and self.warriorReady then return text(self.warriorReady(d.disc)) end
-    if d.calc then return text(self:calc(d.calc)) end
-    return mq.parse(d.tlo) or 'NULL'
-end
-function R:resolve(s,expr) return lookup(self,s,describe(expr)) end
-function R:render(s,parts)
-    local n=#parts
-    if n==1 then
-        local part=parts[1]
-        return part.text or lookup(self,s,part.d or describe(self:render(s,part.parts)))
-    end
-    if n==0 then return '' end
-    local out={}
-    for i=1,n do
-        local part=parts[i]
-        out[i]=part.text or lookup(self,s,part.d or describe(self:render(s,part.parts)))
-    end
-    return table.concat(out)
-end
-function R:expand(s,line)
-    -- Literal lines (most native commands) need no template.
-    if not line:find('${',1,true) then return line end
-    return self:render(s,compile(line))
-end
-function R:number(s,line) return number(self:expand(s,line)) end
-function R:condition(s,line)
-    local list=split(line)
-    if list then
-        for i=1,#list do
-            local value=operand(self:render(s,list[i]))
-            -- Unusual operand: evaluate the whole line exactly as before.
-            if not value then break end
-            if value==0 then return false end
-            if i==#list then return true end
-        end
-    end
-    return self:calc(self:expand(s,line))~=0
-end
-function R:delay(s,t,expr)
-    local ms=math.min(3600000,math.max(0,duration(self:expand(s,t))))
-    if self.tankMonitor and self.activeCast and expr=='${Cast.Status.Equal[I]}' then
-        local preempt=false
-        mq.delay(ms,function()
-            local idle=mq.parse('${Cast.Status}')=='I'
-            if self.tankMonitor(self,not idle) then preempt=true;return true end
-            return idle
-        end)
-        if preempt then
-            self:command({},'/interrupt')
-            mq.delay(1000,function() return mq.parse('${Cast.Status}')=='I' end)
-        end
-    elseif expr=='' then mq.delay(ms)
-    else mq.delay(ms,function() return self:condition(s,expr) end) end
 end
 local startupPhases={
     varsetup='Loading shared settings and plugins',
@@ -371,11 +196,24 @@ function R:call(name,...)
     local discipline=key=='discqueue' or key=='discnow'
     local target,hp
     if cast then
-        target=self:expand({},'${Target.CleanName}')
-        hp=self:expand({},'${Target.PctHPs}')
-        self.activeCast={spell=tostring((...)),targetId=tonumber(mq.parse('${Target.ID}')) or 0}
+        target=tlo.str(TLO.Target.CleanName())
+        hp=tlo.str(TLO.Target.PctHPs())
+        self.activeCast={spell=tostring((...)),targetId=tonumber(TLO.Target.ID()) or 0}
     end
-    local result=f(self,...)
+    local result
+    if self.contained and key=='classmainloop' then
+        -- A failed pass must not end the script mid-fight; report and retry.
+        local ok,err=xpcall(f,debug.traceback,self,...)
+        if ok then result=err
+        else
+            local now=mq.gettime()
+            if now>=(self.nextErrorReport or 0) then
+                self.nextErrorReport=now+30000
+                self:log('ERROR '..tostring(err))
+                print('[AutoLua] ERROR (continuing): '..tostring(err):match('^[^\n]*'))
+            end
+        end
+    else result=f(self,...) end
     if startup and key=='classvarsetup' then
         self.gui.loaded=true
         self.gui:setPhase('Settings loaded; preparing controls')
@@ -384,7 +222,7 @@ function R:call(name,...)
     end
     if cast then
         local spell=tostring((...))
-        local after=self:expand({},'${Target.PctHPs}')
+        local after=tlo.str(TLO.Target.PctHPs())
         self.activeCast=nil
         self:logAction('cast:'..spell..':'..text(result)..':'..target,
             'Cast result='..text(result)..' spell='..spell..' target='..target..
@@ -392,19 +230,15 @@ function R:call(name,...)
     end
     if discipline and result~="PENDING" and result~="SKIPPED" then
         local spell=tostring((...))
-        local active=self:expand({},'${Me.ActiveDisc.Name}')
-        local ready=self:expand({},'${Me.CombatAbilityReady['..spell..']}')
-        local hpNow=self:expand({},'${Me.PctHPs}')
+        local active=tlo.str(TLO.Me.ActiveDisc.Name())
+        local ready=tlo.str(self:abilityReady(spell))
+        local hpNow=tlo.str(TLO.Me.PctHPs())
         self:logAction('disc:'..spell,'Discipline check spell='..spell..' active='..active..
             ' ready_after='..ready..' hp='..hpNow)
     end
     self.last=text(result)
     return result
 end
-function R:invoke(s,name,arguments)
-    return self:call(name,unpack(args(self:expand(s,arguments))))
-end
-
 function R:queryBuff(peer,spell,timeout)
     self.counts.queries=self.counts.queries+1
     local result=Bus.buff(self,peer,spell,timeout)
@@ -513,17 +347,13 @@ function R:command(s,line)
         end
         return
     end
-    if line:match('^/docommand%s+') then return self:command(s,line:gsub('^/docommand%s+','')) end
-    local expanded=self:expand(s,line)
-    local cmd,rest=expanded:match('^/(%S+)%s*(.*)$')
-    assert(cmd,'Invalid expanded command: '..expanded)
+    if line:match('^/docommand%s+') then return self:command(s,(line:gsub('^/docommand%s+',''))) end
+    local cmd,rest=line:match('^/(%S+)%s*(.*)$')
+    assert(cmd,'Invalid command: '..line)
     cmd=cmd:lower()
-    if cmd=='varset' or cmd=='varcalc' then
-        -- Already expanded; do not reparse substituted strings.
+    if cmd=='varset' then
         local name,value=rest:match('^(%S+)%s*(.*)$')
-        self:set(s,name,cmd=='varcalc' and self:calc(value) or value)
-    elseif cmd=='declare' then self:declare(s,rest)
-    elseif cmd=='docommand' then self:command(s,rest)
+        self:set(s,name,value)
     elseif cmd=='endmacro' then self:stop()
     elseif cmd=='doevents' then
         if rest=='flush' then mq.flushevents();self.queue={} else self:pump() end
@@ -533,10 +363,11 @@ function R:command(s,line)
         local t,command=rest:match('^(%S+)%s+(.+)$')
         self.scheduled[#self.scheduled+1]={due=mq.gettime()+duration(t),scope=s,command=command}
     elseif self.binds[cmd] then self:call(self.binds[cmd],unpack(args(rest)))
-    elseif cmd=='if' or cmd=='call' or cmd=='goto' or cmd=='return' or cmd=='macro' or cmd=='delay' or cmd=='for' or cmd=='next' then
-        error('Unconverted macro command: '..expanded)
+    elseif cmd=='if' or cmd=='call' or cmd=='goto' or cmd=='return' or cmd=='macro' or cmd=='delay' or cmd=='for' or cmd=='next' or
+        cmd=='varcalc' or cmd=='declare' then
+        error('Unsupported macro command: '..line)
     else
-        local action=expanded:gsub('^/squelch%s+','')
+        local action=line:gsub('^/squelch%s+','')
         if action:match('^/stick%s') then
             self.campStickOwned=not action:match('^/stick%s+off%s*$')
         end
@@ -545,7 +376,7 @@ function R:command(s,line)
             self.counts.castRequests=self.counts.castRequests+1
             self:logAction('request:'..action,'Action request='..action)
         end
-        mq.cmd(expanded)
+        mq.cmd(line)
     end
 end
 

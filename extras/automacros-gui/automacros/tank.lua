@@ -1,31 +1,32 @@
 -- Cleric tank policy. No character names are hardcoded.
 local mq=require('mq')
+local tlo=require('automacros.tlo')
+local TLO=tlo.TLO
+local read,num=tlo.str,tlo.number
 local Obs=require('automacros.observer')
 local M={}
 local tankClass={WAR=true,PAL=true,SHD=true}
-local function read(r,expr) return mq.parse('${'..expr..'}') end
-local function num(r,expr) return tonumber(read(r,expr)) or 0 end
 local function member(r,base)
-    local id=num(r,base..'.ID')
-    if id<=0 or num(r,base..'.PctHPs')<=0 or read(r,base..'.Hovering')=='TRUE' or
-       read(r,base..'.Type')=='Corpse' then return nil end
-    local name=read(r,base..'.Name')
+    local id=num(base.ID())
+    if id<=0 or num(base.PctHPs())<=0 or read(base.Hovering())=='TRUE' or
+       read(base.Type())=='Corpse' then return nil end
+    local name=read(base.Name())
     if name=='NULL' or name=='' then return nil end
-    return {id=id,name=name,class=read(r,base..'.Class.ShortName'),level=num(r,base..'.Level')}
+    return {id=id,name=name,class=read(base.Class.ShortName()),level=num(base.Level())}
 end
 local function choose(r)
-    local mt=member(r,'Group.MainTank')
+    local mt=member(r,TLO.Group.MainTank)
     if mt then return mt,'group-main-tank' end
-    local assist=member(r,'Group.MainAssist')
+    local assist=member(r,TLO.Group.MainAssist)
     -- A deliberate manual selection is a fallback only, never overrides the group role.
     if r.manualTank then
-        local chosen=member(r,'Group.Member['..r.manualTank..']')
+        local chosen=member(r,TLO.Group.Member(r.manualTank))
         if chosen then return chosen,'manual-fallback' end
     end
     if assist and tankClass[assist.class] then return assist,'tank-main-assist' end
     local best
-    for i=1,math.min(5,num(r,'Group.Members')) do
-        local m=member(r,'Group.Member['..i..']')
+    for i=1,math.min(5,num(TLO.Group.Members())) do
+        local m=member(r,TLO.Group.Member(i))
         if m and tankClass[m.class] and
            (not best or m.level>best.level or (m.level==best.level and m.class=='WAR' and best.class~='WAR')) then
             best=m
@@ -33,7 +34,7 @@ local function choose(r)
     end
     if best then return best,'highest-level-tank-class' end
     if assist then return assist,'group-main-assist' end
-    return {name=read(r,'Me.Name'),id=num(r,'Me.ID'),class=read(r,'Me.Class.ShortName'),level=num(r,'Me.Level')},'self-fallback'
+    return {name=read(TLO.Me.Name()),id=num(TLO.Me.ID()),class=read(TLO.Me.Class.ShortName()),level=num(TLO.Me.Level())},'self-fallback'
 end
 local function assign(r,s,m,reason)
     local old=tonumber(r:get(s,'tankid')) or 0
@@ -53,12 +54,12 @@ local function assign(r,s,m,reason)
 end
 local function observeTank(r,s)
     local id=tonumber(r:get(s,'tankid')) or 0
-    if id>0 and id~=num(r,'Me.ID') then
+    if id>0 and id~=num(TLO.Me.ID()) then
         Obs.ensure(r,'tankHP',r:get(s,'tankname'),Obs.hpQuery,id)
     else Obs.drop(r,'tankHP') end
 end
 local function tankHP(r,id)
-    local localHp=num(r,'Spawn[id '..id..'].PctHPs')
+    local localHp=num(TLO.Spawn('id '..id).PctHPs())
     if localHp<=0 then return localHp,'local',localHp,nil end
     local payload,age=Obs.read(r,'tankHP')
     local direct=payload and payload[1]=='autolua-hp' and tonumber(payload[3]) or nil
@@ -69,8 +70,8 @@ local function tankHP(r,id)
     return localHp,'local',localHp,nil
 end
 function M.initialize(r,s)
-    r:declare(s,'tankname string outer NULL')
-    r:declare(s,'tankid int outer 0')
+    r:define(s,'tankname','string','outer','NULL')
+    r:define(s,'tankid','int','outer','0')
     local m,reason=choose(r);assign(r,s,m,reason)
     r.tankScanAt=mq.gettime()+1000
     r.tankMonitor=M.monitorWait
@@ -80,9 +81,9 @@ function M.update(r,s)
     local now=mq.gettime()
     if r:get(s,'newtank')==1 then
         r:set(s,'newtank',0)
-        local name=read(r,'Target.Name')
-        local m=member(r,'Group.Member['..name..']')
-        if m and m.id==num(r,'Target.ID') then
+        local name=read(TLO.Target.Name())
+        local m=member(r,TLO.Group.Member(name))
+        if m and m.id==num(TLO.Target.ID()) then
             r.manualTank=m.name
             print('[AutoLua] Manual fallback tank='..m.name..'; assigned Main Tank still takes precedence')
         else
@@ -99,10 +100,10 @@ end
 -- While MQ2Cast is yielding, sample tank HP and optionally preempt a long
 -- non-tank cast only if the tank is much worse off and an urgent heal is ready.
 local function hardEncounter(r)
-    if num(r,'Me.XTarget')>=3 or read(r,'Me.XTarget[1].Named')=='TRUE' then return true end
-    for i=2,math.min(40,num(r,'Me.XTargetSlots')) do
-        local e='Me.XTarget['..i..']'
-        if num(r,e..'.ID')>0 and read(r,e..'.Type')=='NPC' and read(r,e..'.Named')=='TRUE' then return true end
+    if num(TLO.Me.XTarget())>=3 or read(TLO.Me.XTarget(1).Named())=='TRUE' then return true end
+    for i=2,math.min(40,num(TLO.Me.XTargetSlots())) do
+        local e=TLO.Me.XTarget(i)
+        if num(e.ID())>0 and read(e.Type())=='NPC' and read(e.Named())=='TRUE' then return true end
     end
     return false
 end
@@ -110,9 +111,9 @@ function M.hardEncounter(r) return hardEncounter(r) end
 -- Combat resurrection of a tank with zero endurance into the same pack
 -- caused a second death. Recover corpses only after the encounter clears.
 function M.safeRez(r)
-    if num(r,'Me.XTarget')>0 or num(r,'Me.XTarget[1].ID')>0 or read(r,'Me.CombatState')=='COMBAT' then return false end
-    for i=1,math.min(5,num(r,'Group.Members')) do
-        if read(r,'Group.Member['..i..'].Aggressive')=='TRUE' then return false end
+    if num(TLO.Me.XTarget())>0 or num(TLO.Me.XTarget(1).ID())>0 or read(TLO.Me.CombatState())=='COMBAT' then return false end
+    for i=1,math.min(5,num(TLO.Group.Members())) do
+        if read(TLO.Group.Member(i).Aggressive())=='TRUE' then return false end
     end
     return true
 end
@@ -120,46 +121,46 @@ end
 -- before the five-minute bind timer expires. Fail closed on unknown hate,
 -- named mobs, a large pack, an injured tank or any injured living ally.
 function M.safeCombatRez(r,allowCasting)
-    local count=num(r,'Me.XTarget')
+    local count=num(TLO.Me.XTarget())
     local tank=tonumber(r:get({},'tankid')) or 0
-    if count<1 or count>2 or hardEncounter(r) or tank<=0 or tank==num(r,'Me.ID') or
-       num(r,'Spawn[id '..tank..'].PctHPs')<95 or read(r,'Spawn[id '..tank..'].Type')~='PC' or
-       num(r,'Me.PctHPs')<95 or num(r,'Me.PctMana')<35 or (not allowCasting and num(r,'Me.Casting.ID')>0) or
-       read(r,'Me.Moving')=='TRUE' or read(r,'Me.Invis')=='TRUE' or read(r,'Me.Hovering')=='TRUE' then return false end
+    if count<1 or count>2 or hardEncounter(r) or tank<=0 or tank==num(TLO.Me.ID()) or
+       num(TLO.Spawn('id '..tank).PctHPs())<95 or read(TLO.Spawn('id '..tank).Type())~='PC' or
+       num(TLO.Me.PctHPs())<95 or num(TLO.Me.PctMana())<35 or (not allowCasting and num(TLO.Me.Casting.ID())>0) or
+       read(TLO.Me.Moving())=='TRUE' or read(TLO.Me.Invis())=='TRUE' or read(TLO.Me.Hovering())=='TRUE' then return false end
     local seen=0
-    for i=1,math.min(40,math.max(count,num(r,'Me.XTargetSlots'))) do
-        local e='Me.XTarget['..i..']'
-        local id=num(r,e..'.ID')
+    for i=1,math.min(40,math.max(count,num(TLO.Me.XTargetSlots()))) do
+        local e=TLO.Me.XTarget(i)
+        local id=num(e.ID())
         if id>0 then
-            local mob='Spawn[id '..id..']'
-            local hate=tonumber(read(r,e..'.PctAggro'))
-            if read(r,mob..'.Type')~='NPC' or read(r,mob..'.Named')=='TRUE' or
-               num(r,mob..'.TargetOfTarget.ID')~=tank or not hate or hate<0 or hate>50 then return false end
+            local mob=TLO.Spawn('id '..id)
+            local hate=tonumber(e.PctAggro())
+            if read(mob.Type())~='NPC' or read(mob.Named())=='TRUE' or
+               num(mob.TargetOfTarget.ID())~=tank or not hate or hate<0 or hate>50 then return false end
             seen=seen+1
         end
     end
     if seen~=count then return false end
-    for i=1,math.min(5,num(r,'Group.Members')) do
-        local hp=num(r,'Group.Member['..i..'].PctHPs')
+    for i=1,math.min(5,num(TLO.Group.Members())) do
+        local hp=num(TLO.Group.Member(i).PctHPs())
         if hp>0 and hp<90 then return false end
     end
     return true
 end
 
 local function combatRezRecipient(r,corpse)
-    local name=read(r,corpse..'.CleanName')
+    local name=read(corpse.CleanName())
     if not name or name=='NULL' then return false end
     name=name:lower():gsub("'s corpse.*$",'')
     local tankName=tostring(r:get({},'tankname') or ''):lower()
-    local assigned=tostring(read(r,'Group.MainTank.Name') or ''):lower()
+    local assigned=tostring(read(TLO.Group.MainTank.Name()) or ''):lower()
     if name==tankName or name==assigned then return false end
-    for i=1,math.min(5,num(r,'Group.Members')) do
-        local m='Group.Member['..i..']'
-        local memberName=read(r,m..'.Name')
-        local class=read(r,m..'.Class.ShortName')
+    for i=1,math.min(5,num(TLO.Group.Members())) do
+        local m=TLO.Group.Member(i)
+        local memberName=read(m.Name())
+        local class=read(m.Class.ShortName())
         if memberName and memberName:lower()==name and class and class~='NULL' and
-           not tankClass[class] and (read(r,m..'.Hovering')=='TRUE' or
-             read(r,m..'.Type')=='Corpse' or tonumber(read(r,m..'.PctHPs'))==0) then return true end
+           not tankClass[class] and (read(m.Hovering())=='TRUE' or
+             read(m.Type())=='Corpse' or tonumber(m.PctHPs())==0) then return true end
     end
     return false
 end
@@ -168,16 +169,16 @@ end
 -- corpse through mobs. Alert only after activation is confirmed.
 function M.tryRezAA(r,combat)
     local t=mq.gettime()
-    local aa='Me.AltAbility[Blessing of Resurrection]'
-    local ready='Me.AltAbilityReady[Blessing of Resurrection]'
+    local aa=TLO.Me.AltAbility('Blessing of Resurrection')
+    local function ready() return TLO.Me.AltAbilityReady('Blessing of Resurrection')() end
     if r.rezPending then
         local pending=r.rezPending
-        local casting=num(r,'Me.Casting.ID')
+        local casting=num(TLO.Me.Casting.ID())
         if pending.combat and pending.spellId>0 and casting==pending.spellId and not M.safeCombatRez(r,true) then
             r:command({},'/stopcast')
             r:log('Combat resurrection interrupted: tank/group no longer safe')
             r.rezPending=nil;r.rezNextAttempt=t+3000
-        elseif read(r,ready)=='FALSE' and casting==0 then
+        elseif read(ready())=='FALSE' and casting==0 then
             r:command({},'/alert add 3 id '..pending.id)
             r:set({},'reztimer','30s')
             r:log('Resurrection AA confirmed corpse='..pending.id)
@@ -189,29 +190,29 @@ function M.tryRezAA(r,combat)
         return true
     end
     if t<(r.rezNextAttempt or 0) then return true end
-    local cast=read(r,'Cast.Status')
-    if num(r,aa..'.ID')<=0 or read(r,ready)~='TRUE' or num(r,'Me.Casting.ID')>0 or
+    local cast=read(TLO.Cast.Status())
+    if num(aa.ID())<=0 or read(ready())~='TRUE' or num(TLO.Me.Casting.ID())>0 or
        (cast~='I' and cast~='NULL' and cast~='') or (combat and not M.safeCombatRez(r)) then return false end
-    local range=num(r,aa..'.Spell.MyRange')
-    if range<=0 then range=num(r,aa..'.Spell.Range') end
+    local range=num(aa.Spell.MyRange())
+    if range<=0 then range=num(aa.Spell.Range()) end
     if range<=0 then return false end
     range=math.floor(range)
-    local id=num(r,'Spawn[pccorpse noalert 3 group radius '..range..' zradius 50].ID')
+    local id=num(TLO.Spawn('pccorpse noalert 3 group radius '..range..' zradius 50').ID())
     if id<=0 then return false end
-    local corpse='Spawn[id '..id..']'
-    if read(r,corpse..'.LineOfSight')~='TRUE' or num(r,corpse..'.Distance3D')>range or
+    local corpse=TLO.Spawn('id '..id)
+    if read(corpse.LineOfSight())~='TRUE' or num(corpse.Distance3D())>range or
        (combat and not combatRezRecipient(r,corpse)) then return false end
-    if num(r,'Target.ID')~=id then
+    if num(TLO.Target.ID())~=id then
         r:command({},'/squelch /target id '..id)
-        r:delay({},'5','${Target.ID}=='..id)
+        r:wait(500,function() return num(TLO.Target.ID())==id end)
     end
-    if num(r,'Target.ID')~=id or (combat and not M.safeCombatRez(r)) or (not combat and not M.safeRez(r)) or
-       read(r,ready)~='TRUE' or num(r,'Me.Casting.ID')>0 then
+    if num(TLO.Target.ID())~=id or (combat and not M.safeCombatRez(r)) or (not combat and not M.safeRez(r)) or
+       read(ready())~='TRUE' or num(TLO.Me.Casting.ID())>0 then
         r.rezNextAttempt=t+2000;return true
     end
     r:log('Resurrection AA request corpse='..id..' combat_window='..tostring(combat)..' range='..range)
-    r.rezPending={id=id,deadline=t+8000,combat=combat,spellId=num(r,aa..'.Spell.ID')}
-    r:call('aanow',tostring(num(r,aa..'.ID')),id)
+    r.rezPending={id=id,deadline=t+8000,combat=combat,spellId=num(aa.Spell.ID())}
+    r:call('aanow',tostring(num(aa.ID())),id)
     return true
 end
 
@@ -224,9 +225,9 @@ local function arbitrationSafe(r,id,hp)
             if mhp<=35 then critical=true end
         end
     end
-    sample(num(r,'Me.ID'),num(r,'Me.PctHPs'))
-    for i=1,math.min(5,num(r,'Group.Members')) do
-        local e='Group.Member['..i..']';sample(num(r,e..'.ID'),num(r,e..'.PctHPs'))
+    sample(num(TLO.Me.ID()),num(TLO.Me.PctHPs()))
+    for i=1,math.min(5,num(TLO.Group.Members())) do
+        local e=TLO.Group.Member(i);sample(num(e.ID()),num(e.PctHPs()))
     end
     return healthy>=2 and not critical
 end
@@ -235,7 +236,7 @@ function M.monitorWait(r,canPreempt)
     if now<(r.tankWaitNext or 0) then return false end
     r.tankWaitNext=now+200
     local id=tonumber(r:get({},'tankid')) or 0
-    if id<=0 or num(r,'Me.XTarget[1].ID')<=0 then return false end
+    if id<=0 or num(TLO.Me.XTarget(1).ID())<=0 then return false end
     local hp,source,localHp,peerHp,age=tankHP(r,id)
     if hp<=0 then return false end
     if not r.tankMinimum or hp<r.tankMinimum then
@@ -247,80 +248,80 @@ function M.monitorWait(r,canPreempt)
     if source=='Actors' and (age or 9999)>1500 and localHp>40 then return false end
     local cast=r.activeCast
     local hard=hardEncounter(r)
-    if not canPreempt or not cast or hp>(hard and 65 or 40) or num(r,'Cast.Timing')<=1000 or cast.targetId<=0 then return false end
+    if not canPreempt or not cast or hp>(hard and 65 or 40) or num(TLO.Cast.Timing())<=1000 or cast.targetId<=0 then return false end
     local retry=r.tankAANext or {}
     local emergency=(hard or (r:get({},'ClickHealTimer') or 0)==0) and
-        ((now>=(retry['Burst of Life'] or 0) and read(r,'Me.AltAbilityReady[Burst of Life]')=='TRUE') or
-         (hard and now>=(retry['Divine Arbitration'] or 0) and read(r,'Me.AltAbilityReady[Divine Arbitration]')=='TRUE' and arbitrationSafe(r,id,hp)))
+        ((now>=(retry['Burst of Life'] or 0) and read(TLO.Me.AltAbilityReady('Burst of Life')())=='TRUE') or
+         (hard and now>=(retry['Divine Arbitration'] or 0) and read(TLO.Me.AltAbilityReady('Divine Arbitration')())=='TRUE' and arbitrationSafe(r,id,hp)))
     -- A nearly finished or quick tank heal is never interrupted. Only an
     -- extended tank cast at near-death HP may give way to a ready instant AA.
-    if cast.targetId==id and not (hp<=(hard and 55 or 25) and num(r,'Cast.Timing')>(hard and 1000 or 1500) and emergency) then return false end
+    if cast.targetId==id and not (hp<=(hard and 55 or 25) and num(TLO.Cast.Timing())>(hard and 1000 or 1500) and emergency) then return false end
     -- Group heals can aid the tank; do not interrupt them.
     if cast.spell==r:get({},'groupheal') or cast.spell==r:get({},'groupfastheal') then return false end
-    local target='Spawn[id '..cast.targetId..']'
-    if cast.targetId~=id and read(r,target..'.Type')~='NPC' and num(r,target..'.PctHPs')<hp+15 then return false end
+    local target=TLO.Spawn('id '..cast.targetId)
+    if cast.targetId~=id and read(target.Type())~='NPC' and num(target.PctHPs())<hp+15 then return false end
     if not emergency then
         for _,key in ipairs({'patchheal2','patchheal','remedyheal1','remedyheal2'}) do
             local spell=r:get({},key)
-            if spell and spell~='NULL' and spell~='Complete Heal' and num(r,'Me.Gem['..spell..']')>0 and
-               read(r,'Me.GemTimer['..spell..'].Raw')=='0' and num(r,'Me.CurrentMana')>=num(r,'Spell['..spell..'].Mana') then
+            if spell and spell~='NULL' and spell~='Complete Heal' and num(TLO.Me.Gem(spell)())>0 and
+               read(TLO.Me.GemTimer(spell).Raw())=='0' and num(TLO.Me.CurrentMana())>=num(TLO.Spell(spell).Mana()) then
                 emergency=true;break
             end
         end
     end
     if emergency then
-        r:log('Cast preempt spell='..cast.spell..' target_id='..cast.targetId..' tank_hp='..hp..' remaining_ms='..num(r,'Cast.Timing'))
+        r:log('Cast preempt spell='..cast.spell..' target_id='..cast.targetId..' tank_hp='..hp..' remaining_ms='..num(TLO.Cast.Timing()))
         return true
     end
     return false
 end
 local function castBusy(r)
-    local status=read(r,'Cast.Status')
+    local status=read(TLO.Cast.Status())
     return status~='I' and status~='NULL' and status~='',status
 end
 -- A puller can be under attack before the cleric acquires an XTarget.
 -- Do not require a damaged XTarget or the legacy 50-unit group-heal gate.
 function M.priorityPullerHeal(r,s)
-    if num(r,'Me.Casting.ID')>0 or read(r,'Me.Moving')=='TRUE' or read(r,'Me.Invis')=='TRUE' or
-       read(r,'Me.Hovering')=='TRUE' or castBusy(r) then return false end
+    if num(TLO.Me.Casting.ID())>0 or read(TLO.Me.Moving())=='TRUE' or read(TLO.Me.Invis())=='TRUE' or
+       read(TLO.Me.Hovering())=='TRUE' or castBusy(r) then return false end
     local chosen
-    for i=1,math.min(5,num(r,'Group.Members')) do
-        local member='Group.Member['..i..']'
-        local id=num(r,member..'.ID');local hp=num(r,member..'.PctHPs')
-        local d=tonumber(read(r,member..'.Distance'))
-        if read(r,member..'.Class.ShortName')=='MNK' and id>0 and hp>0 and hp<=75 and d and
-           d<=(r:get(s,'healspellrange') or 200) and read(r,member..'.Hovering')~='TRUE' and
-           read(r,member..'.Type')~='Corpse' and read(r,'Spawn[id '..id..'].LineOfSight')=='TRUE' and
+    for i=1,math.min(5,num(TLO.Group.Members())) do
+        local member=TLO.Group.Member(i)
+        local id=num(member.ID());local hp=num(member.PctHPs())
+        local d=tonumber(member.Distance())
+        if read(member.Class.ShortName())=='MNK' and id>0 and hp>0 and hp<=75 and d and
+           d<=(r:get(s,'healspellrange') or 200) and read(member.Hovering())~='TRUE' and
+           read(member.Type())~='Corpse' and read(TLO.Spawn('id '..id).LineOfSight())=='TRUE' and
            (not chosen or hp<chosen.hp) then chosen={id=id,hp=hp,distance=d} end
     end
     if not chosen then return false end
     -- Do not steal a heal from a more critically injured living ally.
-    local selfHp=num(r,'Me.PctHPs')
+    local selfHp=num(TLO.Me.PctHPs())
     if selfHp>0 and selfHp<chosen.hp then return false end
-    for i=1,math.min(5,num(r,'Group.Members')) do
-        local m='Group.Member['..i..']'
-        local hp=num(r,m..'.PctHPs')
-        local dist=tonumber(read(r,m..'.Distance'))
-        if num(r,m..'.ID')~=chosen.id and hp>0 and hp<chosen.hp and dist and
+    for i=1,math.min(5,num(TLO.Group.Members())) do
+        local m=TLO.Group.Member(i)
+        local hp=num(m.PctHPs())
+        local dist=tonumber(m.Distance())
+        if num(m.ID())~=chosen.id and hp>0 and hp<chosen.hp and dist and
            dist<=(r:get(s,'healspellrange') or 200) then return false end
     end
     local function range(spell)
-        local v=num(r,spell..'.MyRange');if v<=0 then v=num(r,spell..'.Range') end
+        local v=num(spell.MyRange());if v<=0 then v=num(spell.Range()) end
         return v>0 and chosen.distance<=v
     end
-    local aa='Me.AltAbility[Burst of Life]'
+    local aa=TLO.Me.AltAbility('Burst of Life')
     local now=mq.gettime()
-    if chosen.hp<=65 and now>=(r.pullerHealAANext or 0) and num(r,aa..'.ID')>0 and
-       read(r,'Me.AltAbilityReady[Burst of Life]')=='TRUE' and range(aa..'.Spell') then
+    if chosen.hp<=65 and now>=(r.pullerHealAANext or 0) and num(aa.ID())>0 and
+       read(TLO.Me.AltAbilityReady('Burst of Life')())=='TRUE' and range(aa.Spell) then
         r.pullerHealAANext=now+2000
         r:log('Priority puller AA id='..chosen.id..' hp='..chosen.hp..' Burst of Life')
-        r:call('aanow',tostring(num(r,aa..'.ID')),chosen.id);return true
+        r:call('aanow',tostring(num(aa.ID())),chosen.id);return true
     end
     for _,key in ipairs({'remedyheal1','remedyheal2','patchheal','patchheal2'}) do
         local spell=r:get(s,key)
-        if spell and spell~='NULL' and spell~='Complete Heal' and num(r,'Me.Gem['..spell..']')>0 and
-           read(r,'Me.SpellReady['..spell..']')=='TRUE' and range('Spell['..spell..']') and
-           num(r,'Me.CurrentMana')>=num(r,'Spell['..spell..'].Mana') then
+        if spell and spell~='NULL' and spell~='Complete Heal' and num(TLO.Me.Gem(spell)())>0 and
+           read(TLO.Me.SpellReady(spell)())=='TRUE' and range(TLO.Spell(spell)) and
+           num(TLO.Me.CurrentMana())>=num(TLO.Spell(spell).Mana()) then
             r:log('Priority puller heal id='..chosen.id..' hp='..chosen.hp..' spell='..spell)
             r:call('spellqueue',spell,chosen.id);return true
         end
@@ -334,7 +335,7 @@ local function priorityAA(r,s,id,name,hp,critical)
     local now=mq.gettime()
     r.tankAANext=r.tankAANext or {}
     local function ready(key,aa)
-        return now>=(r.tankAANext[key] or 0) and read(r,'Me.AltAbilityReady['..aa..']')=='TRUE'
+        return now>=(r.tankAANext[key] or 0) and read(TLO.Me.AltAbilityReady(aa)())=='TRUE'
     end
     local function activate(key,aa,target,label)
         if castBusy(r) then return true end
@@ -352,7 +353,7 @@ local function priorityAA(r,s,id,name,hp,critical)
         return activate('Burst of Life',7689,id,'emergency')
     end
     if hp>75 and not hard then return false end
-    local selfHp=num(r,'Me.PctHPs')
+    local selfHp=num(TLO.Me.PctHPs())
     local hurt,otherCritical=0,false
     local function sample(memberId,memberHp)
         if memberId~=id and memberId>0 and memberHp>0 then
@@ -360,31 +361,31 @@ local function priorityAA(r,s,id,name,hp,critical)
             if memberHp<=35 then otherCritical=true end
         end
     end
-    sample(num(r,'Me.ID'),selfHp)
-    for i=1,math.min(5,num(r,'Group.Members')) do
-        local m='Group.Member['..i..']'
-        sample(num(r,m..'.ID'),num(r,m..'.PctHPs'))
+    sample(num(TLO.Me.ID()),selfHp)
+    for i=1,math.min(5,num(TLO.Group.Members())) do
+        local m=TLO.Group.Member(i)
+        sample(num(m.ID()),num(m.PctHPs()))
     end
     if hp<=(hardEncounter(r) and 60 or 35) and arbitrationSafe(r,id,hp) and
        (hard or (r:get(s,'ClickHealTimer') or 0)==0) then
         if ready('Divine Arbitration','Divine Arbitration') then
             if castBusy(r) then return true end
             r:set(s,'ClickHealTimer','2s')
-            return activate('Divine Arbitration',169,num(r,'Me.ID'),'emergency')
-        elseif read(r,'Me.AltAbilityReady[Divine Arbitration]')~='TRUE' and now>=(r.tankEpicNext or 0) then
+            return activate('Divine Arbitration',169,num(TLO.Me.ID()),'emergency')
+        elseif read(TLO.Me.AltAbilityReady('Divine Arbitration')())~='TRUE' and now>=(r.tankEpicNext or 0) then
             -- The epic must get a turn before direct heals consume this pulse.
             -- Prefer the 2.0 shield if both epic versions are carried.
             for _,item in ipairs({'Aegis of Superior Divinity','Harmony of the Soul'}) do
-                local e='FindItem[='..item..']'
-                if num(r,e..'.ID')>0 and read(r,e..'.Timer')=='0' and
-                   read(r,'Me.ItemReady['..item..']')=='TRUE' then
+                local e=TLO.FindItem('='..item)
+                if num(e.ID())>0 and read(e.Timer())=='0' and
+                   read(TLO.Me.ItemReady(item)())=='TRUE' then
                     if castBusy(r) then return true end
                     r.tankEpicNext=now+3000
                     r:set(s,'ClickHealTimer','2s')
                     r:log('Priority emergency item tank='..name..' hp='..hp..' item='..item..
                         ' fallback=Divine Arbitration unavailable')
                     r:call('itemnow',item)
-                    local confirmed=num(r,e..'.Timer')>0 or read(r,'Me.ItemReady['..item..']')=='FALSE'
+                    local confirmed=num(e.Timer())>0 or read(TLO.Me.ItemReady(item)())=='FALSE'
                     r:log('Cleric epic '..(confirmed and 'activation confirmed' or 'activation not confirmed')..' item='..item)
                     if not confirmed then r.tankEpicNext=mq.gettime()+3000 end
                     return true
@@ -393,7 +394,7 @@ local function priorityAA(r,s,id,name,hp,critical)
         end
     end
     if hp<=(hard and 85 or 75) and hurt>=1 and ready('Beacon of Life',137) then
-        return activate('Beacon of Life',137,num(r,'Me.ID'),'group heal')
+        return activate('Beacon of Life',137,num(TLO.Me.ID()),'group heal')
     end
     -- Protective/regen AAs must get a turn before a hard fight's tank is
     -- critical. Do not spend that time on cooldowns when a direct heal is urgent.
@@ -407,7 +408,7 @@ end
 function M.priorityHeal(r,s)
     local id=tonumber(r:get(s,'tankid')) or 0
     local name=r:get(s,'tankname')
-    local combat=num(r,'Me.XTarget[1].ID')>0
+    local combat=num(TLO.Me.XTarget(1).ID())>0
     if not combat then
         if r.tankMinimum then
             r:log('Tank combat end tank='..tostring(name)..' minimum_sampled_hp='..r.tankMinimum)
@@ -416,29 +417,29 @@ function M.priorityHeal(r,s)
         return false
     end
     if id<=0 then return false end
-    local base='Spawn[id '..id..']'
+    local base=TLO.Spawn('id '..id)
     local hp,source,localHp,peerHp=tankHP(r,id)
     if hp<=0 then return false end
     local low=not r.tankMinimum or hp<r.tankMinimum
     if low then r.tankMinimum=hp end
-    local sample='Tank sample tank='..tostring(name)..' hp='..hp..' heal_threshold='..tostring(r:get(s,'healpoint'))..' mana='..read(r,'Me.PctMana')..' source='..source..' local_hp='..localHp..' peer_hp='..tostring(peerHp)
+    local sample='Tank sample tank='..tostring(name)..' hp='..hp..' heal_threshold='..tostring(r:get(s,'healpoint'))..' mana='..read(TLO.Me.PctMana())..' source='..source..' local_hp='..localHp..' peer_hp='..tostring(peerHp)
     if low then r:log(sample..' new_minimum=true')
     else r:logAction('tank-sample',sample) end
     local threshold=r:get(s,'healpoint') or 80
     if hardEncounter(r) then threshold=math.max(threshold,95) end
     local critical=math.min(threshold,math.max(70,(r:get(s,'bighealpoint') or 60)+10))
-    if num(r,'Me.Casting.ID')>0 or read(r,base..'.Hovering')=='TRUE' or
-       read(r,base..'.Type')=='Corpse' or num(r,base..'.Distance')>(r:get(s,'healspellrange') or 200) then return false end
+    if num(TLO.Me.Casting.ID())>0 or read(base.Hovering())=='TRUE' or
+       read(base.Type())=='Corpse' or num(base.Distance())>(r:get(s,'healspellrange') or 200) then return false end
     if priorityAA(r,s,id,name,hp,critical) then return true end
     if hp>threshold then return false end
     -- Prevent moderate tank damage from starving a critically injured group member.
     if hp>critical then
-        local selfHp=num(r,'Me.PctHPs')
+        local selfHp=num(TLO.Me.PctHPs())
         if selfHp>0 and selfHp<=critical then return false end
-        for i=1,math.min(5,num(r,'Group.Members')) do
-            local member='Group.Member['..i..']'
-            local memberHp=num(r,member..'.PctHPs')
-            if num(r,member..'.ID')~=id and memberHp>0 and memberHp<=critical then return false end
+        for i=1,math.min(5,num(TLO.Group.Members())) do
+            local member=TLO.Group.Member(i)
+            local memberHp=num(member.PctHPs())
+            if num(member.ID())~=id and memberHp>0 and memberHp<=critical then return false end
         end
     end
     local order={}
@@ -458,8 +459,8 @@ function M.priorityHeal(r,s)
     for _,key in ipairs(order) do
         local spell=r:get(s,key)
         if spell and spell~='NULL' and spell~='Complete Heal' and
-           num(r,'Me.Gem['..spell..']')>0 and read(r,'Me.SpellReady['..spell..']')=='TRUE' and
-           num(r,'Me.CurrentMana')>=num(r,'Spell['..spell..'].Mana') then
+           num(TLO.Me.Gem(spell)())>0 and read(TLO.Me.SpellReady(spell)())=='TRUE' and
+           num(TLO.Me.CurrentMana())>=num(TLO.Spell(spell).Mana()) then
             local busy,castStatus=castBusy(r)
             -- An AA may leave MQ2Cast busy even when the spell gem is ready.
             -- Do not fall through to optional actions while a priority heal is pending.
@@ -478,19 +479,19 @@ function M.priorityHeal(r,s)
         for _,key in ipairs({'patchheal2','patchheal','remedyheal1','remedyheal2','bigheal1','bigheal2'}) do
             local spell=r:get(s,key)
             if spell and spell~='NULL' then
-                readiness[#readiness+1]=spell..':'..read(r,'Me.SpellReady['..spell..']')..
-                    '/'..read(r,'Me.GemTimer['..spell..'].Raw')
+                readiness[#readiness+1]=spell..':'..read(TLO.Me.SpellReady(spell)())..
+                    '/'..read(TLO.Me.GemTimer(spell).Raw())
             end
         end
         r:logAction('critical-no-heal','Emergency tank no ready direct heal hp='..hp..
-            ' burst='..read(r,'Me.AltAbilityReady[Burst of Life]')..' choices='..table.concat(readiness,';'))
+            ' burst='..read(TLO.Me.AltAbilityReady('Burst of Life')())..' choices='..table.concat(readiness,';'))
     end
     if hardEncounter(r) and hp<=critical then
         for _,key in ipairs({'patchheal2','patchheal','remedyheal1','remedyheal2'}) do
             local spell=r:get(s,key)
-            local timer=spell and tonumber(read(r,'Me.GemTimer['..spell..'].Raw'))
-            if spell and spell~='NULL' and num(r,'Me.Gem['..spell..']')>0 and timer and timer<=1800 and
-                num(r,'Me.CurrentMana')>=num(r,'Spell['..spell..'].Mana') then
+            local timer=spell and tonumber(TLO.Me.GemTimer(spell).Raw())
+            if spell and spell~='NULL' and num(TLO.Me.Gem(spell)())>0 and timer and timer<=1800 and
+                num(TLO.Me.CurrentMana())>=num(TLO.Spell(spell).Mana()) then
                 r:logAction('priority-heal-recovery','Holding optional casts for imminent direct heal tank='..name..' hp='..hp..' spell='..spell..' timer_ms='..timer)
                 return true
             end

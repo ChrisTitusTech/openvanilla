@@ -1,13 +1,13 @@
 -- Warrior-only, nonblocking engagement and discipline scheduling.
 local mq=require('mq')
+local tlo=require('automacros.tlo')
+local TLO=tlo.TLO
+local read,num,yes=tlo.str,tlo.number,tlo.yes
 local Obs=require('automacros.observer')
 local Coord=require('automacros.coordination')
 local Buffs=require('automacros.buffs')
 local M={}
-local function read(r,e) return mq.parse('${'..e..'}') end
-local function num(r,e) return tonumber(read(r,e)) or 0 end
-local function yes(r,e) return read(r,e)=='TRUE' end
-local function readyState(spell) return mq.parse('${Me.CombatAbilityReady['..spell..']}') end
+local function readyState(spell) return read(TLO.Me.CombatAbilityReady(spell)()) end
 local function rawReady(spell) return readyState(spell)=='TRUE' end
 local function cmd(r,line) r:command({},line) end
 local function state(r)
@@ -25,12 +25,12 @@ end
 function M.ready(r,spell)
     local w=state(r)
     if not spell or spell=='' or spell=='NULL' or w.disabled[spell] or w.pending or
-       mq.gettime()<(w.retry[spell] or 0) or read(r,'Me.ActiveDisc.Name')==spell or
-       (spell==r:get({},'defenseac') and num(r,'Me.BuffDuration['..spell..'].Raw')>0) or not rawReady(spell) then
+       mq.gettime()<(w.retry[spell] or 0) or read(TLO.Me.ActiveDisc.Name())==spell or
+       (spell==r:get({},'defenseac') and num(TLO.Me.BuffDuration(spell).Raw())>0) or not rawReady(spell) then
         return false
     end
-    local cost=num(r,'Spell['..spell..'].EnduranceCost')
-    if cost>0 and num(r,'Me.Endurance')<cost then
+    local cost=num(TLO.Spell(spell).EnduranceCost())
+    if cost>0 and num(TLO.Me.Endurance())<cost then
         r:logAction('disc-endurance:'..spell,'Discipline deferred spell='..spell..' reason=insufficient_endurance cost='..cost)
         return false
     end
@@ -43,13 +43,13 @@ local function defenseDiagnostic(r,spell)
     w.diagnosed[spell]=true
     if spell~=r:get({},'defenseac') then return end
     r:log('Defense precheck spell='..spell..
-        ' active='..read(r,'Me.ActiveDisc.Name')..
-        ' label='..read(r,'Window[CombatAbilityWnd].Child[CAW_CombatEffectLabel].Text')..
-        ' primary_type='..read(r,'Me.Inventory[primary].Type')..
-        ' secondary_type='..read(r,'Me.Inventory[secondary].Type')..
-        ' stacks='..read(r,'Spell['..spell..'].Stacks')..
-        ' will_land='..read(r,'Spell['..spell..'].WillLand')..
-        ' endurance='..read(r,'Me.Endurance'))
+        ' active='..read(TLO.Me.ActiveDisc.Name())..
+        ' label='..read(tlo.window(TLO.Window('CombatAbilityWnd').Child('CAW_CombatEffectLabel')).Text())..
+        ' primary_type='..read(TLO.Me.Inventory('primary').Type())..
+        ' secondary_type='..read(TLO.Me.Inventory('secondary').Type())..
+        ' stacks='..read(TLO.Spell(spell).Stacks())..
+        ' will_land='..read(TLO.Spell(spell).WillLand())..
+        ' endurance='..read(TLO.Me.Endurance()))
 end
 local function request(r,spell,now)
     local w=state(r)
@@ -69,10 +69,10 @@ local function fail(r,spell)
     w.disabled[spell]=true
     local fallback
     for _,base in ipairs(defenseNames) do
-        local candidates={read(r,'Spell['..base..'].RankName'),base..' Rk. III',base..' Rk. II',base}
+        local candidates={read(TLO.Spell(base).RankName()),base..' Rk. III',base..' Rk. II',base}
         for _,candidate in ipairs(candidates) do
             if candidate~='NULL' and candidate~='' and
-               not w.disabled[candidate] and candidate~=spell and num(r,'Me.CombatAbility['..candidate..']')>0 then
+               not w.disabled[candidate] and candidate~=spell and num(TLO.Me.CombatAbility(candidate)())>0 then
                 fallback=candidate;break
             end
         end
@@ -92,7 +92,7 @@ end
 function M.updateDisc(r)
     local w=state(r);local now=mq.gettime();local p=w.pending
     if not p then return end
-    local active=read(r,'Me.ActiveDisc.Name')
+    local active=read(TLO.Me.ActiveDisc.Name())
     if p.kind=='replace' then
         if active=='NULL' or active=='' then
             if rawReady(p.spell) then request(r,p.spell,now)
@@ -104,30 +104,30 @@ function M.updateDisc(r)
         return
     end
     local ready=readyState(p.spell)
-    local recast=num(r,'Spell['..p.spell..'].RecastTime.Raw')
-    local buffActive=num(r,'Me.BuffDuration['..p.spell..'].Raw')>0
+    local recast=num(TLO.Spell(p.spell).RecastTime.Raw())
+    local buffActive=num(TLO.Me.BuffDuration(p.spell).Raw())>0
     if active==p.spell or ready=='FALSE' or ready=='0' or buffActive then
         w.pending=nil
         w.failures[p.spell]=0
         w.retry[p.spell]=math.max(now+500,p.requested+recast)
-        r:log('Discipline confirmed spell='..p.spell..' active='..active..' ready_after='..tostring(ready)..' hp='..read(r,'Me.PctHPs')..' endurance='..read(r,'Me.Endurance'))
+        r:log('Discipline confirmed spell='..p.spell..' active='..active..' ready_after='..tostring(ready)..' hp='..read(TLO.Me.PctHPs())..' endurance='..read(TLO.Me.Endurance()))
     elseif now>=p.deadline then
         w.pending=nil
         w.retry[p.spell]=now+math.max(3000,math.min(recast,12000))
-        r:log('Discipline unconfirmed spell='..p.spell..' active='..active..' ready_after='..ready..' retry_ms='..(w.retry[p.spell]-now)..' endurance='..read(r,'Me.Endurance')..' rejection='..(p.rejection or 'not captured'))
+        r:log('Discipline unconfirmed spell='..p.spell..' active='..active..' ready_after='..ready..' retry_ms='..(w.retry[p.spell]-now)..' endurance='..read(TLO.Me.Endurance())..' rejection='..(p.rejection or 'not captured'))
         fail(r,p.spell)
     end
 end
 function M.discipline(r,spell,replace)
     local w=state(r);local now=mq.gettime()
-    if not M.ready(r,spell) or yes(r,'Me.Casting.ID') or num(r,'Me.Casting.ID')>0 then return 'SKIPPED' end
-    if not yes(r,'Me.Standing') then
+    if not M.ready(r,spell) or yes(TLO.Me.Casting.ID()) or num(TLO.Me.Casting.ID())>0 then return 'SKIPPED' end
+    if not yes(TLO.Me.Standing()) then
         action(r,'stand',500,'/stand');return 'SKIPPED'
     end
-    if yes(r,'Window[SpellBookWnd].Open') then
+    if yes(TLO.Window('SpellBookWnd').Open()) then
         action(r,'book',500,'/book');return 'SKIPPED'
     end
-    local active=read(r,'Me.ActiveDisc.Name')
+    local active=read(TLO.Me.ActiveDisc.Name())
     if replace and active~='NULL' and active~='' then
         cmd(r,'/stopdisc')
         w.pending={spell=spell,kind='replace',deadline=now+1000}
@@ -140,8 +140,8 @@ end
 -- checks the short-buff window. Otherwise suspend only the unsafe option.
 function M.suspendFieldPlugin(r)
     local spell=r:get({},'groupac')
-    if not spell or spell=='' or spell=='NULL' or not yes(r,'Plugin[MQ2Melee].IsLoaded') then return end
-    local value=num(r,'meleemvi[fieldarm]')
+    if not spell or spell=='' or spell=='NULL' or not yes(TLO.Plugin('MQ2Melee').IsLoaded()) then return end
+    local value=num(TLO.meleemvi('fieldarm')())
     if value<=0 then return end
     local w=state(r);local now=mq.gettime()
     local base=spell:gsub(' Rk%. [IVX]+$','')
@@ -164,8 +164,8 @@ function M.suspendFieldPlugin(r)
 end
 function M.restoreFieldPlugin(r)
     local w=r.warrior
-    if w and w.fieldPluginOriginal and yes(r,'Plugin[MQ2Melee].IsLoaded') and
-       tonumber(read(r,'meleemvi[fieldarm]'))==0 then
+    if w and w.fieldPluginOriginal and yes(TLO.Plugin('MQ2Melee').IsLoaded()) and
+       tonumber(TLO.meleemvi('fieldarm')())==0 then
         cmd(r,'/squelch /melee fieldarm='..w.fieldPluginOriginal)
         r:log('Field Protector: restored previous MQ2Melee fieldarm setting')
     end
@@ -183,8 +183,8 @@ function M.refreshField(r,spell)
     local base=spell:gsub(' Rk%. [IVX]+$','')
     local remaining,visible=0,false
     local function observe(name)
-        remaining=math.max(remaining,num(r,'Me.BuffDuration['..name..'].Raw'))
-        visible=visible or num(r,'Me.Buff['..name..'].ID')>0 or num(r,'Me.Song['..name..'].ID')>0
+        remaining=math.max(remaining,num(TLO.Me.BuffDuration(name).Raw()))
+        visible=visible or num(TLO.Me.Buff(name).ID())>0 or num(TLO.Me.Song(name).ID())>0
     end
     observe(spell)
     if base~=spell then observe(base) end
@@ -214,11 +214,11 @@ end
 -- Proactive mitigation: the last fight confirmed Pain Doesn't Hurt but
 -- showed dangerous HP dips before the legacy 30% emergency threshold.
 function M.mitigate(r,hard)
-    local hp=num(r,'Me.PctHPs')
+    local hp=num(TLO.Me.PctHPs())
     if hard==nil then hard=r.warriorHardEncounter end
     if hp<=0 or (not hard and hp>75) then return false end
     local w=state(r)
-    local active=read(r,'Me.ActiveDisc.Name')
+    local active=read(TLO.Me.ActiveDisc.Name())
     local replaceable=active=='NULL' or active=='' or active:find(' Defense',1,true)~=nil
     local function disc(key,limit,replace,emergencyReplace)
         local spell=r:get({},key)
@@ -230,8 +230,8 @@ function M.mitigate(r,hard)
         return false
     end
     local function aa(name,id,limit)
-        if hp>limit or not yes(r,'Me.AltAbilityReady['..name..']') or not Buffs.aaAllowed(id) or
-           num(r,'Me.Buff['..name..'].ID')>0 or num(r,'Me.Song['..name..'].ID')>0 then return false end
+        if hp>limit or not yes(TLO.Me.AltAbilityReady(name)()) or not Buffs.aaAllowed(id) or
+           num(TLO.Me.Buff(name).ID())>0 or num(TLO.Me.Song(name).ID())>0 then return false end
         if action(r,'mitigation-aa:'..id,5000,'/squelch /alt act '..id) then
             r:log('Mitigation AA request ability='..name..' hp='..hp..' threshold='..limit)
             return true
@@ -266,34 +266,34 @@ function M.aa(r,id)
 end
 function M.ability(r,name)
     if name=='Taunt' then
-        local distance=num(r,'Target.Distance')
-        local maxRange=num(r,'Target.MaxRangeTo')
-        if maxRange<=0 or distance>math.min(30,maxRange) or not yes(r,'Target.LineOfSight') then return end
+        local distance=num(TLO.Target.Distance())
+        local maxRange=num(TLO.Target.MaxRangeTo())
+        if maxRange<=0 or distance>math.min(30,maxRange) or not yes(TLO.Target.LineOfSight()) then return end
     end
     if name and name~='NULL' then action(r,'ability:'..name,1000,'/squelch /doability '..name) end
 end
 
 local function hostiles(r)
     local list={}
-    local count=num(r,'Me.XTarget')
-    if count<=0 and num(r,'Me.XTarget[1].ID')<=0 then return list end
-    local slots=math.min(40,math.max(count,1,num(r,'Me.XTargetSlots')))
-    local seen,ids=0,{};local me=num(r,'Me.ID')
+    local count=num(TLO.Me.XTarget())
+    if count<=0 and num(TLO.Me.XTarget(1).ID())<=0 then return list end
+    local slots=math.min(40,math.max(count,1,num(TLO.Me.XTargetSlots())))
+    local seen,ids=0,{};local me=num(TLO.Me.ID())
     for i=1,slots do
-        local e='Me.XTarget['..i..']'
-        local id=num(r,e..'.ID')
+        local e=TLO.Me.XTarget(i)
+        local id=num(e.ID())
         if id>0 then seen=seen+1 end
-        if id>0 and not ids[id] and read(r,e..'.Type')=='NPC' then
+        if id>0 and not ids[id] and read(e.Type())=='NPC' then
             ids[id]=true
-            local hp,dist=num(r,e..'.PctHPs'),num(r,e..'.Distance')
-            if read(r,'Spawn[id '..id..'].Dead')~='TRUE' and
-                read(r,'Spawn[id '..id..'].Type')~='Corpse' and dist<=100 then
-                local aggro=num(r,e..'.PctAggro')
-                local victim=num(r,'Spawn[id '..id..'].TargetOfTarget.ID')
+            local hp,dist=num(e.PctHPs()),num(e.Distance())
+            if read(TLO.Spawn('id '..id).Dead())~='TRUE' and
+                read(TLO.Spawn('id '..id).Type())~='Corpse' and dist<=100 then
+                local aggro=num(e.PctAggro())
+                local victim=num(TLO.Spawn('id '..id).TargetOfTarget.ID())
                 -- Hate values can lag a real switch of the NPC's victim.
                 if victim>0 and me>0 and victim~=me and aggro>=100 then aggro=99 end
                 list[#list+1]={id=id,hp=hp,distance=dist,aggro=aggro,victim=victim,
-                    named=yes(r,e..'.Named'),source='xtarget'}
+                    named=yes(e.Named()),source='xtarget'}
             end
         end
         if count>0 and seen>=count then break end
@@ -305,9 +305,9 @@ end
 -- existing 100-unit hostile scan cap; never extend pursuit based solely on
 -- distance from the warrior or an unvalidated camp anchor.
 local function inCampEngagement(r,chosen)
-    if r:get({},'ReturnToCamp')~=1 or r:get({},'AutoCampZone')~=num(r,'Zone.ID') or
-        num(r,'Zone.ID')<=0 or not yes(r,'Target.LineOfSight') then return false end
-    local y,x,z=tonumber(read(r,'Target.Y')),tonumber(read(r,'Target.X')),tonumber(read(r,'Target.Z'))
+    if r:get({},'ReturnToCamp')~=1 or r:get({},'AutoCampZone')~=num(TLO.Zone.ID()) or
+        num(TLO.Zone.ID())<=0 or not yes(TLO.Target.LineOfSight()) then return false end
+    local y,x,z=tonumber(TLO.Target.Y()),tonumber(TLO.Target.X()),tonumber(TLO.Target.Z())
     local cy,cx,cz=r:get({},'AutoCampY'),r:get({},'AutoCampX'),r:get({},'AutoCampZ')
     if not (y and x and z and cy and cx and cz) then return false end
     local radius=math.min(100,math.max(60,(r:get({},'AutoCampRadius') or 30)+40))
@@ -317,12 +317,12 @@ end
 -- Never assume raw nearby spawn counts are all engaged enemies. The scan
 -- fails closed if positions or the native spawn API are unavailable.
 local function nearbyNPCs(r,radius)
-    local w=state(r);local now=mq.gettime();local id=num(r,'Target.ID')
+    local w=state(r);local now=mq.gettime();local id=num(TLO.Target.ID())
     local cached=w.nearby
     if cached and cached.id==id and cached.radius==radius and now<cached.untilTime then return cached.ids end
     if type(mq.getFilteredSpawns)~='function' then return nil end
-    local mx,my,mz=tonumber(read(r,'Me.X')),tonumber(read(r,'Me.Y')),tonumber(read(r,'Me.Z'))
-    local tx,ty,tz=tonumber(read(r,'Target.X')),tonumber(read(r,'Target.Y')),tonumber(read(r,'Target.Z'))
+    local mx,my,mz=tonumber(TLO.Me.X()),tonumber(TLO.Me.Y()),tonumber(TLO.Me.Z())
+    local tx,ty,tz=tonumber(TLO.Target.X()),tonumber(TLO.Target.Y()),tonumber(TLO.Target.Z())
     if not (mx and my and mz and tx and ty and tz) then return nil end
     local rr=radius^2
     local ok,near=pcall(mq.getFilteredSpawns,function(sp)
@@ -349,17 +349,17 @@ function M.safeAreaAggro(r)
     return true
 end
 local function pickup(r,chosen,threatOnly)
-    if chosen.source~='xtarget' or num(r,'Target.ID')~=chosen.id or
-        not yes(r,'Me.Standing') or num(r,'Me.Casting.ID')>0 or
-        not yes(r,'Target.LineOfSight') then return false end
+    if chosen.source~='xtarget' or num(TLO.Target.ID())~=chosen.id or
+        not yes(TLO.Me.Standing()) or num(TLO.Me.Casting.ID())>0 or
+        not yes(TLO.Target.LineOfSight()) then return false end
     local w=state(r);local t=mq.gettime()
     w.pickupNext=w.pickupNext or {}
     if t<(w.pickupNext[chosen.id] or 0) then return false end
-    local distance=tonumber(read(r,'Target.Distance3D')) or chosen.distance
-    local melee=num(r,'Target.MaxRangeTo')
+    local distance=tonumber(TLO.Target.Distance3D()) or chosen.distance
+    local melee=num(TLO.Target.MaxRangeTo())
     if melee<=0 then return false end
     local outside=distance>math.min(30,melee)
-    local needHate=(chosen.aggro>=0 and chosen.aggro<100) or num(r,'Me.SecondaryPctAggro')>70
+    local needHate=(chosen.aggro>=0 and chosen.aggro<100) or num(TLO.Me.SecondaryPctAggro())>70
     if not outside and not needHate then return false end
     local safe
     local function safePickup()
@@ -382,11 +382,11 @@ local function pickup(r,chosen,threatOnly)
         return true
     end
     local function aa(name)
-        local base='Me.AltAbility['..name..']'
-        local id=num(r,base..'.ID')
-        local range=num(r,base..'.Spell.MyRange')
-        if range<=0 then range=num(r,base..'.Spell.Range') end
-        if id<=0 or range<=0 or distance>range or not yes(r,'Me.AltAbilityReady['..name..']') then return false end
+        local base=TLO.Me.AltAbility(name)
+        local id=num(base.ID())
+        local range=num(base.Spell.MyRange())
+        if range<=0 then range=num(base.Spell.Range()) end
+        if id<=0 or range<=0 or distance>range or not yes(TLO.Me.AltAbilityReady(name)()) then return false end
         if not safePickup() then return false end
         if action(r,'pickup-aa:'..id,3000,'/squelch /alt act '..id) then return issued(name) end
         return false
@@ -394,8 +394,8 @@ local function pickup(r,chosen,threatOnly)
     local function disc(key)
         local spell=r:get({},key)
         if not spell or spell=='NULL' or not M.ready(r,spell) then return false end
-        local range=num(r,'Spell['..spell..'].MyRange')
-        if range<=0 then range=num(r,'Spell['..spell..'].Range') end
+        local range=num(TLO.Spell(spell).MyRange())
+        if range<=0 then range=num(TLO.Spell(spell).Range()) end
         if range<=0 or distance>range or not safePickup() then return false end
         if M.discipline(r,spell,false)=='PENDING' then return issued(spell) end
         return false
@@ -404,9 +404,9 @@ local function pickup(r,chosen,threatOnly)
     -- as the fallback. Never spend either on a non-XTarget NPC.
     if not threatOnly and outside and (aa("Warlord's Grasp") or aa('Grappling Strike')) then return true end
     if not needHate then return false end
-    if not outside and yes(r,'Me.AbilityReady[Taunt]') and action(r,'ability:Taunt',1000,'/squelch /doability Taunt') then return issued('Taunt') end
+    if not outside and yes(TLO.Me.AbilityReady('Taunt')()) and action(r,'ability:Taunt',1000,'/squelch /doability Taunt') then return issued('Taunt') end
     -- A sleeping add must never receive damage or forced movement.
-    if threatOnly and num(r,'Target.Mezzed.SpellID')>0 then return aa('Ageless Enmity') end
+    if threatOnly and num(TLO.Target.Mezzed.SpellID())>0 then return aa('Ageless Enmity') end
     return aa('Blast of Anger') or disc('taunt1') or disc('taunt2') or aa('Ageless Enmity')
 end
 -- Camp recovery owns movement only while returning. Face the kill target
@@ -423,17 +423,17 @@ end
 
 function M.returnToCamp(r, targetId)
     local w=state(r)
-    if r:get({},'ReturnToCamp')~=1 or r:get({},'AutoCampZone')~=num(r,'Zone.ID') or
-        yes(r,'Me.Dead') or yes(r,'Me.Hovering') or yes(r,'Me.Zoning') or
-        yes(r,'Me.Stunned') or read(r,'Me.Standing')=='FALSE' or
+    if r:get({},'ReturnToCamp')~=1 or r:get({},'AutoCampZone')~=num(TLO.Zone.ID()) or
+        yes(TLO.Me.Dead()) or yes(TLO.Me.Hovering()) or yes(TLO.Me.Zoning()) or
+        yes(TLO.Me.Stunned()) or read(TLO.Me.Standing())=='FALSE' or
         not targetId or targetId<=0 then
         M.stopCampReturn(r);return false
     end
-    local function coordinate(name) return tonumber(read(r,name)) end
-    local y,x,z=coordinate('Me.Y'),coordinate('Me.X'),coordinate('Me.Z')
+    local function coordinate(name) return tonumber(name()) end
+    local y,x,z=coordinate(TLO.Me.Y),coordinate(TLO.Me.X),coordinate(TLO.Me.Z)
     local cy,cx,cz=r:get({},'AutoCampY'),r:get({},'AutoCampX'),r:get({},'AutoCampZ')
-    local target='Spawn[id '..targetId..']'
-    local ty,tx=coordinate(target..'.Y'),coordinate(target..'.X')
+    local target=TLO.Spawn('id '..targetId)
+    local ty,tx=coordinate(target.Y),coordinate(target.X)
     if not (y and x and z and cy and cx and cz and ty and tx) then
         M.stopCampReturn(r);return false
     end
@@ -461,12 +461,12 @@ function M.returnToCamp(r, targetId)
     if not w.returningToCamp then
         w.campReturnDistance=distance;w.campReturnProgressAt=now
         cmd(r,'/stick off')
-        if yes(r,'Navigation.Active') then cmd(r,'/nav stop') end
-        if yes(r,'MoveTo.Moving') then cmd(r,'/moveto off') end
+        if yes(TLO.Navigation.Active()) then cmd(r,'/nav stop') end
+        if yes(TLO.MoveTo.Moving()) then cmd(r,'/moveto off') end
         w.returningToCamp=true;w.threat=nil
         r:log('Warrior returning to camp: distance='..string.format('%.1f',distance))
     end
-    if num(r,'Target.ID')~=targetId then
+    if num(TLO.Target.ID())~=targetId then
         if w.campReturnKey then cmd(r,'/keypress '..w.campReturnKey);w.campReturnKey=nil end
         cmd(r,'/squelch /target id '..targetId);return true
     end
@@ -494,11 +494,11 @@ function M.tick(r)
     M.suspendFieldPlugin(r)
     M.updateDisc(r)
     local list=hostiles(r)
-    local assistId=num(r,'Me.GroupAssistTarget.ID')
-    local assistOwner=num(r,'Group.MainAssist.ID')
-    local assistName=read(r,'Group.MainAssist.Name')
+    local assistId=num(TLO.Me.GroupAssistTarget.ID())
+    local assistOwner=num(TLO.Group.MainAssist.ID())
+    local assistName=read(TLO.Group.MainAssist.Name())
     local source='group-assist'
-    if assistOwner>0 and assistOwner~=num(r,'Me.ID') and assistName~='NULL' then
+    if assistOwner>0 and assistOwner~=num(TLO.Me.ID()) and assistName~='NULL' then
         Obs.ensure(r,'assistTarget',assistName,Obs.assistQuery,assistOwner)
     else Obs.drop(r,'assistTarget') end
     -- Direct observation is a fallback, never a command to the remote peer.
@@ -507,9 +507,9 @@ function M.tick(r)
     for _,m in ipairs(list) do if m.id==assistId then localListed=true;break end end
     local localInvalid=assistId<=0
     if not localInvalid and not localListed then
-        local e='Spawn[id '..assistId..']'
-        localInvalid=read(r,e..'.Type')~='NPC' or not yes(r,e..'.Targetable') or
-            not yes(r,e..'.LineOfSight') or yes(r,e..'.Dead') or num(r,e..'.Distance')>100
+        local e=TLO.Spawn('id '..assistId)
+        localInvalid=read(e.Type())~='NPC' or not yes(e.Targetable()) or
+            not yes(e.LineOfSight()) or yes(e.Dead()) or num(e.Distance())>100
     end
     if localInvalid then
         local direct=Obs.read(r,'assistTarget')
@@ -527,14 +527,14 @@ function M.tick(r)
     end
     local assistListed=false
     for _,m in ipairs(list) do if m.id==assistId then assistListed=true;break end end
-    if assistId>0 and assistOwner>0 and assistOwner~=num(r,'Me.ID') then
-        local base='Spawn[id '..assistId..']'
-        local hp,dist=num(r,base..'.PctHPs'),num(r,base..'.Distance')
+    if assistId>0 and assistOwner>0 and assistOwner~=num(TLO.Me.ID()) then
+        local base=TLO.Spawn('id '..assistId)
+        local hp,dist=num(base.PctHPs()),num(base.Distance())
         local reason='eligible'
-        if read(r,base..'.Type')~='NPC' then reason='not-npc'
-        elseif not yes(r,base..'.Targetable') then reason='not-targetable'
-        elseif not yes(r,base..'.LineOfSight') then reason='no-line-of-sight'
-        elseif yes(r,base..'.Dead') then reason='dead-or-unavailable'
+        if read(base.Type())~='NPC' then reason='not-npc'
+        elseif not yes(base.Targetable()) then reason='not-targetable'
+        elseif not yes(base.LineOfSight()) then reason='no-line-of-sight'
+        elseif yes(base.Dead()) then reason='dead-or-unavailable'
         elseif hp>(r:get({},'AutoAssistAt') or 100) then reason='above-assist-threshold'
         elseif dist>100 then reason='out-of-range' end
         local key=tostring(assistId)..':'..source..':'..reason..':'..tostring(assistListed)
@@ -543,7 +543,7 @@ function M.tick(r)
             r:log('Assist candidate id='..assistId..' source='..source..' reason='..reason..' distance='..dist..' hp='..hp..' in_xtarget='..tostring(assistListed))
         end
         if reason=='eligible' and not assistListed then
-            list[#list+1]={id=assistId,hp=hp,distance=dist,aggro=100,named=yes(r,base..'.Named'),source=source}
+            list[#list+1]={id=assistId,hp=hp,distance=dist,aggro=100,named=yes(base.Named()),source=source}
         end
     else w.assistKey=nil end
     r.warriorHostileCount=#list
@@ -554,7 +554,7 @@ function M.tick(r)
         if w.firstHostile then r:log('Engagement ended');w.firstHostile=nil;w.confirmed=nil end
         r.warriorBadAggro=0;r.warriorHardEncounter=false;w.threat=nil;w.threatRetry={};w.pickupNext={}
         Coord.publish(r,0)
-        if not yes(r,'Me.Combat') and num(r,'Me.XTarget[1].ID')==0 then r:call('downtimediscs') end
+        if not yes(TLO.Me.Combat()) and num(TLO.Me.XTarget(1).ID())==0 then r:call('downtimediscs') end
         r:call('sitcheck')
         return
     end
@@ -565,16 +565,16 @@ function M.tick(r)
         r:log('Warrior defense policy hard='..tostring(hard)..' hostile_count='..#list)
     end
     r.warriorHardEncounter=hard
-    local currentId=num(r,'Target.ID')
+    local currentId=num(TLO.Target.ID())
     local badCount=0
     for _,m in ipairs(list) do if m.aggro>=0 and m.aggro<100 then badCount=badCount+1 end end
     r.warriorBadAggro=badCount
-    local combat=yes(r,'Me.Combat')
+    local combat=yes(TLO.Me.Combat())
     local chosen=Coord.choose(list,(r.killTarget or 0)>0 and r.killTarget or assistId)
     Coord.publish(r,chosen.id)
     local returningToCamp=M.returnToCamp(r,chosen.id)
     -- Do not delay lifesaving defense while temporarily taunting an add.
-    if w.threat and num(r,'Me.PctHPs')<=35 then
+    if w.threat and num(TLO.Me.PctHPs())<=35 then
         w.threatRetry=w.threatRetry or {};w.threatRetry[w.threat.id]=now+4000
         w.threat=nil
     end
@@ -585,9 +585,9 @@ function M.tick(r)
         if not hard then M.mitigate(r) end
         -- An interrupted taunt detour may have turned attack off. Resume
         -- damage only after the kill target is confirmed on this client.
-        if num(r,'Target.ID')==chosen.id and r:get({},'UseMelee')==1 and
-            chosen.hp<=(r:get({},'AutoAssistAt') or 100) and not yes(r,'Me.Combat') and
-            yes(r,'Me.Standing') then
+        if num(TLO.Target.ID())==chosen.id and r:get({},'UseMelee')==1 and
+            chosen.hp<=(r:get({},'AutoAssistAt') or 100) and not yes(TLO.Me.Combat()) and
+            yes(TLO.Me.Standing()) then
             action(r,'attack',500,'/squelch /attack on')
         end
         return
@@ -601,7 +601,7 @@ function M.tick(r)
         if add and now<w.threat.deadline and currentId~=add.id then return end
         if add and currentId==add.id and now<w.threat.deadline then
             if w.threat.issuedAt then
-                if now-w.threat.issuedAt<250 or w.pending or num(r,'Me.Casting.ID')>0 then return end
+                if now-w.threat.issuedAt<250 or w.pending or num(TLO.Me.Casting.ID())>0 then return end
             elseif pickup(r,add,true) then
                 w.threat.issuedAt=now;return
             end
@@ -621,23 +621,23 @@ function M.tick(r)
     -- A nearby target can still be outside camp. Never let stick turn
     -- initial pickup into unlimited pursuit of a fleeing mob.
     local campPursuit=true
-    if r:get({},'ReturnToCamp')==1 and r:get({},'AutoCampZone')==num(r,'Zone.ID') then
+    if r:get({},'ReturnToCamp')==1 and r:get({},'AutoCampZone')==num(TLO.Zone.ID()) then
         local cy,cx,cz=r:get({},'AutoCampY'),r:get({},'AutoCampX'),r:get({},'AutoCampZ')
         local radius=(r:get({},'AutoCampRadius') or 30)+40
-        for _,prefix in ipairs({'Me','Target'}) do
-            local y,x,z=tonumber(read(r,prefix..'.Y')),tonumber(read(r,prefix..'.X')),tonumber(read(r,prefix..'.Z'))
+        for _,prefix in ipairs({TLO.Me,TLO.Target}) do
+            local y,x,z=tonumber(prefix.Y()),tonumber(prefix.X()),tonumber(prefix.Z())
             if not (y and x and z and cy and cx and cz) or
                 (y-cy)^2+(x-cx)^2+(z-cz)^2>radius^2 then campPursuit=false end
         end
         if not campPursuit then
-            if yes(r,'Stick.Active') or read(r,'Stick.Status')=='ON' then cmd(r,'/stick off') end
+            if yes(TLO.Stick.Active()) or read(TLO.Stick.Status())=='ON' then cmd(r,'/stick off') end
             r:logAction('camp-pursuit','Warrior holding pursuit at camp boundary')
         end
     end
     if r:get({},'UseMelee')==1 and chosen.hp<=(r:get({},'AutoAssistAt') or 100) then
         pickup(r,chosen)
         if not combat and (chosen.distance<60 or inCampEngagement(r,chosen)) then
-            if not yes(r,'Me.Standing') then action(r,'stand',500,'/stand');return end
+            if not yes(TLO.Me.Standing()) then action(r,'stand',500,'/stand');return end
             if action(r,'attack',500,'/squelch /attack on') then
                 r:log('Engagement attack request id='..chosen.id..' elapsed_ms='..(now-w.firstHostile)..' source='..(chosen.source or 'xtarget')..' distance='..chosen.distance)
             end
@@ -652,8 +652,8 @@ function M.tick(r)
                 w.confirmed=true
                 r:log('Engagement confirmed id='..chosen.id..' elapsed_ms='..(now-w.firstHostile))
             end
-            if campPursuit and read(r,'Stick.Status')~='ON' then
-                local distance=num(r,'Target.MaxRangeTo')*0.8
+            if campPursuit and read(TLO.Stick.Status())~='ON' then
+                local distance=num(TLO.Target.MaxRangeTo())*0.8
                 if distance>0 then
                     action(r,'stick',500,'/stick '..(distance>29 and 25 or distance)..' loose uw')
                 end
@@ -664,15 +664,15 @@ function M.tick(r)
     if not combat and r:get({},'UseMelee')==1 then return end
     -- Prioritize actual lost add threat over optional reaction discs.
     -- The primary mob's pickup cooldown must not delay taunting another.
-    if combat and r:get({},'UseMelee')==1 and #list>1 and not w.pending and num(r,'Me.PctHPs')>35 then
+    if combat and r:get({},'UseMelee')==1 and #list>1 and not w.pending and num(TLO.Me.PctHPs())>35 then
         local add
         for _,m in ipairs(list) do
             if m.id~=chosen.id and m.source=='xtarget' and m.aggro>=0 and m.aggro<100 and m.distance<=80 and
                 now>=(w.threatRetry[m.id] or 0) and now>=((w.pickupNext or {})[m.id] or 0) and
                 (not add or m.aggro<add.aggro) then add=m end
         end
-        if add and (yes(r,'Me.AbilityReady[Taunt]') or yes(r,'Me.AltAbilityReady[Blast of Anger]') or
-            yes(r,'Me.AltAbilityReady[Ageless Enmity]') or M.ready(r,r:get({},'taunt1')) or M.ready(r,r:get({},'taunt2'))) then
+        if add and (yes(TLO.Me.AbilityReady('Taunt')()) or yes(TLO.Me.AltAbilityReady('Blast of Anger')()) or
+            yes(TLO.Me.AltAbilityReady('Ageless Enmity')()) or M.ready(r,r:get({},'taunt1')) or M.ready(r,r:get({},'taunt2'))) then
             w.threatRetry[add.id]=now+4000;w.threat={id=add.id,deadline=now+1500}
             cmd(r,'/squelch /attack off');cmd(r,'/stick off');cmd(r,'/squelch /target id '..add.id)
             r:log('Warrior add threat target id='..add.id..' focus='..chosen.id..' aggro='..add.aggro)

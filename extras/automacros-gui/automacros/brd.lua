@@ -1,5 +1,7 @@
 -- Generated from auto_BRD.mac; original class selections retained.
 -- Native Lua functions, branches and loops with a shared MQ TLO adapter.
+local tlo = require('automacros.tlo')
+local TLO, num, on, str, text, eqi, findi = tlo.TLO, tlo.num, tlo.on, tlo.str, tlo.text, tlo.eqi, tlo.findi
 local Bard = require('automacros.bard')
 local Catalog = require('automacros.ability_catalog')
 local Buffs = require('automacros.buffs')
@@ -10,40 +12,48 @@ M.events = {{'mezfailure','Your target cannot be mesmerized#*#'}, {'mezfailure',
 M.binds = {}
 M.chat = {}
 
+M.binds.byos = 'bind_byos'
+function M.bind_byos(r)
+    local value = num(r:read(nil, 'bringyourownspells')) == 1 and 0 or 1
+    r:set({}, 'changetoini', 1)
+    r:set({}, 'bringyourownspells', value)
+    r:command({}, '/echo Toggling Bring Your Own Spells to '..(value == 0 and 'OFF' or 'ON'))
+end
+
 function M.main(r, ...)
     local s = r:frame({}, ...)
-    r:command(s, [=[/doevents flush]=])
-    r:invoke(s, [=[autoversioncheck]=], [=[9]=])
-    r:invoke(s, [=[varsetup]=], [=[]=])
-    r:invoke(s, [=[classvarsetup]=], [=[]=])
-    r:invoke(s, [=[aliassetup]=], [=[]=])
-    r:invoke(s, [=[classaliassetup]=], [=[]=])
-    r:invoke(s, [=[setupspells]=], [=[]=])
-    if r:condition(s, [=[${Cursor.ID}]=]) then
-        r:command(s, [=[/autoinventory]=])
+    r:command(s, '/doevents flush')
+    r:call('autoversioncheck', '9')
+    r:call('varsetup')
+    r:call('classvarsetup')
+    r:call('aliassetup')
+    r:call('classaliassetup')
+    r:call('setupspells')
+    if on(TLO.Cursor.ID()) then
+        r:command(s, '/autoinventory')
     end
     ::mainloop::
-    if r:condition(s, [=[${Me.Zoning}]=]) then
-        r:invoke(s, [=[zoning]=], [=[]=])
+    if on(TLO.Me.Zoning()) then
+        r:call('zoning')
     end
-    if r:condition(s, [=[${changetoini}==1]=]) then
-        r:invoke(s, [=[inichanges]=], [=[]=])
+    if num(r:read(s, 'changetoini'))==1 then
+        r:call('inichanges')
     end
-    if r:condition(s, [=[${Cursor.ID}]=]) then
-        r:invoke(s, [=[bagmodrods]=], [=[]=])
+    if on(TLO.Cursor.ID()) then
+        r:call('bagmodrods')
     end
-    r:command(s, [=[/doevents]=])
-    r:invoke(s, [=[classmainloop]=], [=[]=])
-    if r:condition(s, [=[${Me.Hovering}]=]) then
-        r:invoke(s, [=[deathsub]=], [=[]=])
+    r:command(s, '/doevents')
+    r:call('classmainloop')
+    if on(TLO.Me.Hovering()) then
+        r:call('deathsub')
     end
-    if r:condition(s, [=[${Spawn[${FollowToonName}].ID}&&!${MoveTo.Moving}]=]) then
-        r:invoke(s, [=[followtoon]=], [=[]=])
+    if on(TLO.Spawn(text(r:read(s, 'followtoonname'))).ID()) and not on(TLO.MoveTo.Moving()) then
+        r:call('followtoon')
     end
-    if r:condition(s, [=[!${Me.XTarget[1].ID}]=]) then
-        r:invoke(s, [=[autocampcheck]=], [=[]=])
+    if not on(TLO.Me.XTarget(1).ID()) then
+        r:call('autocampcheck')
     end
-    r:delay(s, [=[1]=], [=[]=])
+    r:wait(100)
     goto mainloop
     do return nil end
 end
@@ -64,7 +74,7 @@ function M.classmainloop(r, ...)
     elseif Bard.refreshControl(r) then return
     elseif Catalog.refresh(r,'brd') then return
     elseif Bard.selo(r) then return
-    elseif not r:condition({}, [=[${Me.Invis}]=]) then r:call('downtimesongs') end
+    elseif not on(TLO.Me.Invis()) then r:call('downtimesongs') end
     r:call('sitcheck')
 end
 function M.event_mezfailure(r) Bard.mezFailure(r) end
@@ -73,54 +83,53 @@ function M.event_slowfailure(r) Bard.slowFailure(r) end
 
 function M.classvarsetup(r, ...)
     local s = r:frame({}, ...)
-    r:declare(s, [=[classversion	string outer "1.1.0 released 2-28-2018"]=])
-    r:declare(s, [=[spellgem		int outer 1]=])
-    r:declare(s, [=[aurasong		string outer NULL]=])
-    r:declare(s, [=[regensong		string outer NULL]=])
-    r:declare(s, [=[song1			string outer NULL]=])
-    r:declare(s, [=[song2			string outer NULL]=])
-    r:declare(s, [=[song3			string outer NULL]=])
-    r:declare(s, [=[song4			string outer NULL]=])
-    r:declare(s, [=[song5			string outer NULL]=])
-    r:declare(s, [=[slowsong		string outer NULL]=])
-    r:declare(s, [=[bmsong			string outer NULL]=])
-    r:declare(s, [=[mezsong string outer NULL]=])
-    r:declare(s, [=[aoemezsong		string outer NULL]=])
-    r:declare(s, [=[aeslowsong		string outer NULL]=])
-    if r:condition(s, [=[!${Defined[castready]}]=]) then
-        r:declare(s, [=[castready timer outer 0]=])
+    r:define(s, 'classversion', 'string', 'outer', '"1.1.0 released 2-28-2018"')
+    r:define(s, 'spellgem', 'int', 'outer', '1')
+    r:define(s, 'aurasong', 'string', 'outer', 'NULL')
+    r:define(s, 'regensong', 'string', 'outer', 'NULL')
+    r:define(s, 'song1', 'string', 'outer', 'NULL')
+    r:define(s, 'song2', 'string', 'outer', 'NULL')
+    r:define(s, 'song3', 'string', 'outer', 'NULL')
+    r:define(s, 'song4', 'string', 'outer', 'NULL')
+    r:define(s, 'song5', 'string', 'outer', 'NULL')
+    r:define(s, 'slowsong', 'string', 'outer', 'NULL')
+    r:define(s, 'bmsong', 'string', 'outer', 'NULL')
+    r:define(s, 'mezsong', 'string', 'outer', 'NULL')
+    r:define(s, 'aoemezsong', 'string', 'outer', 'NULL')
+    r:define(s, 'aeslowsong', 'string', 'outer', 'NULL')
+    if not (r:entry(s, 'castready')~=nil) then
+        r:define(s, 'castready', 'timer', 'outer', '0')
     end
-    r:declare(s, [=[bmsongtimer	timer outer 0]=])
-    r:declare(s, [=[aeslowtimer	timer outer 0]=])
-    r:declare(s, [=[darkswordtimer timer  outer 0]=])
-    r:declare(s, [=[epicsword		string outer NULL]=])
-    r:declare(s, [=[darksword		string outer NULL]=])
+    r:define(s, 'bmsongtimer', 'timer', 'outer', '0')
+    r:define(s, 'aeslowtimer', 'timer', 'outer', '0')
+    r:define(s, 'darkswordtimer', 'timer', 'outer', '0')
+    r:define(s, 'epicsword', 'string', 'outer', 'NULL')
+    r:define(s, 'darksword', 'string', 'outer', 'NULL')
     -- -Config Options
-    r:invoke(s, [=[loadini]=], [=[General FollowToonName string NULLNULLNULLNULLNULL]=])
-    r:invoke(s, [=[loadini]=], [=[General UseFellowship 	int 0]=])
-    r:invoke(s, [=[loadini]=], [=[General UseMelee		 	int 1]=])
-    r:invoke(s, [=[loadini]=], [=[General UseSlow 			int 1]=])
-    r:invoke(s, [=[loadini]=], [=[General UseMez 			int 1]=])
-    r:invoke(s, [=[loadini]=], [=[General InstantRelease 	int 0]=])
-    r:invoke(s, [=[loadini]=], [=[General ReturnToCamp		int 0]=])
-    r:invoke(s, [=[loadini]=], [=[General AutoAssistAt		int 98]=])
-    r:invoke(s, [=[loadini]=], [=[General BringYourOwnSpells	int 0]=])
-    r:invoke(s, [=[loadini]=], [=[General AutoCampRadius		int 60]=])
+    r:call('loadini', 'General', 'FollowToonName', 'string', 'NULLNULLNULLNULLNULL')
+    r:call('loadini', 'General', 'UseFellowship', 'int', '0')
+    r:call('loadini', 'General', 'UseMelee', 'int', '1')
+    r:call('loadini', 'General', 'UseSlow', 'int', '1')
+    r:call('loadini', 'General', 'UseMez', 'int', '1')
+    r:call('loadini', 'General', 'InstantRelease', 'int', '0')
+    r:call('loadini', 'General', 'ReturnToCamp', 'int', '0')
+    r:call('loadini', 'General', 'AutoAssistAt', 'int', '98')
+    r:call('loadini', 'General', 'BringYourOwnSpells', 'int', '0')
+    r:call('loadini', 'General', 'AutoCampRadius', 'int', '60')
     -- -Setup Item Variables
-    if r:condition(s, [=[${FindItem[Darkened Breath of Harmony].ID}]=]) then
-        r:assign(s, [=[darksword Darkened Breath of Harmony]=], false)
+    if on(TLO.FindItem('Darkened Breath of Harmony').ID()) then
+        r:set(s, 'darksword', 'Darkened Breath of Harmony')
     end
-    if r:condition(s, [=[${FindItem[Prismatic Dragon Blade].ID}]=]) then
-        r:assign(s, [=[epicsword Prismatic Dragon Blade]=], false)
-    elseif r:condition(s, [=[${FindItem[Blade of Vesagran].ID}]=]) then
-        r:assign(s, [=[epicsword Blade of Vesagran]=], false)
+    if on(TLO.FindItem('Prismatic Dragon Blade').ID()) then
+        r:set(s, 'epicsword', 'Prismatic Dragon Blade')
+    elseif on(TLO.FindItem('Blade of Vesagran').ID()) then
+        r:set(s, 'epicsword', 'Blade of Vesagran')
     end
     do return nil end
 end
 
 function M.classaliassetup(r, ...)
     local s = r:frame({}, ...)
-    r:command(s, [=[/noparse /alias /byos /multiline ; /varset changetoini 1 ; /docommand ${If[${BringYourOwnSpells}==1,/varset BringYourOwnSpells 0,/varset BringYourOwnSpells 1]} ; /echo Toggling Bring Your Own Spells to ${If[${BringYourOwnSpells}==0,OFF,ON]}]=])
     do return nil end
     -- ----------------------------------------------------------------------------
     -- SUB: AESongs
@@ -133,9 +142,9 @@ function M.aesongs(r, ...) end
 function M.combatsongs(r, ...)
     local s = r:frame({}, ...)
     -- In Combat
-    if r:condition(s, [=[${Me.CombatAbilityReady["Reflexive Rejoinder"]}&& ${Me.PctEndurance}>10 && ${Group.Member[${Spawn[group cleric].CleanName}].PctMana}<50 && ${Group.Member[${Spawn[group cleric].CleanName}].PctMana}>=1]=]) then
-        r:command(s, [=[/docommand /doability "Reflexive Rejoinder"]=])
-        r:delay(s, [=[8]=], [=[!${Me.CombatAbilityReady["Reflexive Rejoinder"]}]=])
+    if on(r:abilityReady('"Reflexive Rejoinder"')) and num(TLO.Me.PctEndurance())>10 and num(TLO.Group.Member(str(TLO.Spawn('group cleric').CleanName())).PctMana())<50 and num(TLO.Group.Member(str(TLO.Spawn('group cleric').CleanName())).PctMana())>=1 then
+        r:command(s, '/docommand /doability "Reflexive Rejoinder"')
+        r:wait(800, function() return not on(r:abilityReady('"Reflexive Rejoinder"')) end)
     end
     Bard.scheduleCombat(r)
     do return nil end
@@ -147,9 +156,9 @@ end
 function M.downtimesongs(r, ...)
     local s = r:frame({}, ...)
     -- Out of Combat
-    if r:condition(s, [=[!${Spell[${Me.Aura[1]}].ID} && !${Me.Moving} && !${Me.Invis} && !${Me.Sitting} && ${Me.State.NotEqual[FEIGN]}&&${castready}==0&&!${Me.Combat}&&${Me.XTarget}==0&&${Me.Gem[${aurasong}]}]=]) then
-        r:invoke(s, [=[songqueue]=], [=["${aurasong}"]=])
-    elseif r:condition(s, [=[!${Me.Moving}&&!${Me.Invis}&&${Me.State.NotEqual[FEIGN]}&&${castready}==0&&!${Me.Combat}&&${Me.XTarget}==0]=]) then
+    if not on(TLO.Spell(str(TLO.Me.Aura(1)())).ID()) and not on(TLO.Me.Moving()) and not on(TLO.Me.Invis()) and not on(TLO.Me.Sitting()) and on(TLO.Me.State.NotEqual('FEIGN')()) and num(r:read(s, 'castready'))==0 and not on(TLO.Me.Combat()) and num(TLO.Me.XTarget())==0 and on(TLO.Me.Gem(text(r:read(s, 'aurasong')))()) then
+        r:call('songqueue', text(r:read(s, 'aurasong')))
+    elseif not on(TLO.Me.Moving()) and not on(TLO.Me.Invis()) and on(TLO.Me.State.NotEqual('FEIGN')()) and num(r:read(s, 'castready'))==0 and not on(TLO.Me.Combat()) and num(TLO.Me.XTarget())==0 then
         Bard.scheduleCombat(r,true)
     end
     do return nil end
@@ -159,22 +168,22 @@ function M.downtimesongs(r, ...)
 end
 
 function M.songqueue(r, ...)
-    local s = r:frame({{[=[nextsong]=], [=[string]=]}}, ...)
+    local s = r:frame({{'nextsong', 'string'}}, ...)
     if not Buffs.songAllowed(r:get(s,'nextsong')) then return end
     if r:get(s,'nextsong')==r:get({},'slowsong') and Buffs.targetBlocked(r:get(s,'nextsong')) then return end
-    if r:condition(s, [=[!${Me.Gem[${nextsong}]}]=]) then
+    if not on(TLO.Me.Gem(text(r:read(s, 'nextsong')))()) then
         do return nil end
     end
-    if r:condition(s, [=[${Me.Casting.ID}]=]) then
-        r:command(s, [=[/stopcast]=])
+    if on(TLO.Me.Casting.ID()) then
+        r:command(s, '/stopcast')
     end
-    r:delay(s, [=[10]=], [=[!${Me.Casting.ID}]=])
+    r:wait(1000, function() return not on(TLO.Me.Casting.ID()) end)
     -- A held/repeating bard song can keep Casting.ID occupied even after
     -- castready expires. This existing inter-song pause is a safe AA slot.
-    if Bard.selo(r) then r:delay(s, [=[1]=], [=[]=]) end
+    if Bard.selo(r) then r:wait(100) end
     Bard.beforeSong(r, r:get(s, "nextsong"))
-    r:command(s, [=[/cast ${Me.Gem[${nextsong}]}]=])
-    r:assign(s, [=[castready ${Math.Calc[(${Spell[${nextsong}].MyCastTime.Raw}/100)+5]}]=], false)
+    r:command(s, '/cast '..str(TLO.Me.Gem(text(r:read(s, 'nextsong')))()))
+    r:set(s, 'castready', tostring((num(TLO.Spell(text(r:read(s, 'nextsong'))).MyCastTime.Raw())/100)+5))
     do return nil end
     -- ----------------------------------------------------------------------------
     -- SUB: SetupSpells
@@ -185,72 +194,72 @@ function M.setupspells(r, ...)
     local s = r:frame({}, ...)
     -- ---SONG 1
     Catalog.select(r,'brd','song1')
-    if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${song1}]}&&${Me.Book[${song1}]}&&${BringYourOwnSpells}!=1]=]) then
+    if not on(TLO.Me.Gem(text(r:read(s, 'spellgem'))).Name.Equal(text(r:read(s, 'song1')))()) and on(TLO.Me.Book(text(r:read(s, 'song1')))()) and num(r:read(s, 'bringyourownspells'))~=1 then
         Catalog.mem(r,'song1',r:get({},'spellgem'),'brd')
     end
-    if r:condition(s, [=[${Me.Book[${song1}]}]=]) then
-        r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+    if on(TLO.Me.Book(text(r:read(s, 'song1')))()) then
+        r:set(s, 'spellgem', num(r:read(s, 'spellgem'))+1)
     end
     -- ---SONG 2
     Catalog.select(r,'brd','song2')
-    if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${song2}]}&&${BringYourOwnSpells}!=1]=]) then
+    if not on(TLO.Me.Gem(text(r:read(s, 'spellgem'))).Name.Equal(text(r:read(s, 'song2')))()) and num(r:read(s, 'bringyourownspells'))~=1 then
         Catalog.mem(r,'song2',r:get({},'spellgem'),'brd')
     end
-    if r:condition(s, [=[${Me.Book[${song2}]}]=]) then
-        r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+    if on(TLO.Me.Book(text(r:read(s, 'song2')))()) then
+        r:set(s, 'spellgem', num(r:read(s, 'spellgem'))+1)
     end
     -- ---SONG 3
     Catalog.select(r,'brd','song3')
-    if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${song3}]}&&${BringYourOwnSpells}!=1]=]) then
+    if not on(TLO.Me.Gem(text(r:read(s, 'spellgem'))).Name.Equal(text(r:read(s, 'song3')))()) and num(r:read(s, 'bringyourownspells'))~=1 then
         Catalog.mem(r,'song3',r:get({},'spellgem'),'brd')
     end
-    if r:condition(s, [=[${Me.Book[${song3}]}]=]) then
-        r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+    if on(TLO.Me.Book(text(r:read(s, 'song3')))()) then
+        r:set(s, 'spellgem', num(r:read(s, 'spellgem'))+1)
     end
     -- ---SONG 4
     Catalog.select(r,'brd','song4')
-    if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${song4}]}&&${BringYourOwnSpells}!=1]=]) then
+    if not on(TLO.Me.Gem(text(r:read(s, 'spellgem'))).Name.Equal(text(r:read(s, 'song4')))()) and num(r:read(s, 'bringyourownspells'))~=1 then
         Catalog.mem(r,'song4',r:get({},'spellgem'),'brd')
     end
-    if r:condition(s, [=[${Me.Book[${song4}]}]=]) then
-        r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+    if on(TLO.Me.Book(text(r:read(s, 'song4')))()) then
+        r:set(s, 'spellgem', num(r:read(s, 'spellgem'))+1)
     end
     -- ---SONG 5
     Catalog.select(r,'brd','song5')
-    if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${song5}]}&&${BringYourOwnSpells}!=1]=]) then
+    if not on(TLO.Me.Gem(text(r:read(s, 'spellgem'))).Name.Equal(text(r:read(s, 'song5')))()) and num(r:read(s, 'bringyourownspells'))~=1 then
         Catalog.mem(r,'song5',r:get({},'spellgem'),'brd')
     end
-    if r:condition(s, [=[${Me.Book[${song5}]}]=]) then
-        r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+    if on(TLO.Me.Book(text(r:read(s, 'song5')))()) then
+        r:set(s, 'spellgem', num(r:read(s, 'spellgem'))+1)
     end
     -- --Broken Mirror Song
     Catalog.select(r,'brd','bmsong')
-    if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${bmsong}]}&&${BringYourOwnSpells}!=1]=]) then
+    if not on(TLO.Me.Gem(text(r:read(s, 'spellgem'))).Name.Equal(text(r:read(s, 'bmsong')))()) and num(r:read(s, 'bringyourownspells'))~=1 then
         Catalog.mem(r,'bmsong',r:get({},'spellgem'),'brd')
     end
-    if r:condition(s, [=[${Me.Book[${bmsong}]}]=]) then
-        r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+    if on(TLO.Me.Book(text(r:read(s, 'bmsong')))()) then
+        r:set(s, 'spellgem', num(r:read(s, 'spellgem'))+1)
     end
     -- Single-target mez replaces the indiscriminate area mez gem.
     Bard.configureMez(r)
     -- ---Aura Song
     Catalog.select(r,'brd','aurasong')
-    if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${aurasong}]}&&${Me.Book[${aurasong}]}&&${BringYourOwnSpells}!=1]=]) then
+    if not on(TLO.Me.Gem(text(r:read(s, 'spellgem'))).Name.Equal(text(r:read(s, 'aurasong')))()) and on(TLO.Me.Book(text(r:read(s, 'aurasong')))()) and num(r:read(s, 'bringyourownspells'))~=1 then
         Catalog.mem(r,'aurasong',r:get({},'spellgem'),'brd')
     end
-    if r:condition(s, [=[${Me.Book[${aurasong}]}]=]) then
-        r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+    if on(TLO.Me.Book(text(r:read(s, 'aurasong')))()) then
+        r:set(s, 'spellgem', num(r:read(s, 'spellgem'))+1)
     end
     -- Select actually learned and memorized slow ranks from the catalog.
     Bard.configureControl(r,'slow',false)
     Bard.configureControl(r,'areaSlow',false)
     -- ---Regen Song
     Catalog.select(r,'brd','regensong')
-    if r:condition(s, [=[!${Me.Gem[${spellgem}].Name.Equal[${regensong}]}&&${Me.Book[${regensong}]}&&${BringYourOwnSpells}!=1]=]) then
+    if not on(TLO.Me.Gem(text(r:read(s, 'spellgem'))).Name.Equal(text(r:read(s, 'regensong')))()) and on(TLO.Me.Book(text(r:read(s, 'regensong')))()) and num(r:read(s, 'bringyourownspells'))~=1 then
         Catalog.mem(r,'regensong',r:get({},'spellgem'),'brd')
     end
-    if r:condition(s, [=[${Me.Book[${regensong}]}]=]) then
-        r:assign(s, [=[spellgem ${spellgem}+1]=], true)
+    if on(TLO.Me.Book(text(r:read(s, 'regensong')))()) then
+        r:set(s, 'spellgem', num(r:read(s, 'spellgem'))+1)
     end
     Bard.controlSetupComplete(r)
     Catalog.complete(r,'brd')
@@ -262,17 +271,17 @@ end
 
 function M.inichanges(r, ...)
     local s = r:frame({}, ...)
-    r:assign(s, [=[changetoini 0]=], false)
-    r:invoke(s, [=[setini]=], [=[General acverbose int ${acverbose}]=])
-    r:invoke(s, [=[setini]=], [=[General FollowToonName string "${FollowToonName}"]=])
-    r:invoke(s, [=[setini]=], [=[General UseFellowship		int ${UseFellowship}]=])
-    r:invoke(s, [=[setini]=], [=[General UseMelee			int ${UseMelee}]=])
-    r:invoke(s, [=[setini]=], [=[General UseSlow int ${UseSlow}]=])
-    r:invoke(s, [=[setini]=], [=[General UseMez int ${UseMez}]=])
-    r:invoke(s, [=[setini]=], [=[General InstantRelease		int ${InstantRelease}]=])
-    r:invoke(s, [=[setini]=], [=[General ReturnToCamp		int ${ReturnToCamp}]=])
-    r:invoke(s, [=[setini]=], [=[General BringYourOwnSpells	int ${BringYourOwnSpells}]=])
-    r:invoke(s, [=[setini]=], [=[General AutoCampRadius		int ${AutoCampRadius}]=])
+    r:set(s, 'changetoini', '0')
+    r:call('setini', 'General', 'acverbose', 'int', text(r:read(s, 'acverbose')))
+    r:call('setini', 'General', 'FollowToonName', 'string', text(r:read(s, 'followtoonname')))
+    r:call('setini', 'General', 'UseFellowship', 'int', text(r:read(s, 'usefellowship')))
+    r:call('setini', 'General', 'UseMelee', 'int', text(r:read(s, 'usemelee')))
+    r:call('setini', 'General', 'UseSlow', 'int', text(r:read(s, 'useslow')))
+    r:call('setini', 'General', 'UseMez', 'int', text(r:read(s, 'usemez')))
+    r:call('setini', 'General', 'InstantRelease', 'int', text(r:read(s, 'instantrelease')))
+    r:call('setini', 'General', 'ReturnToCamp', 'int', text(r:read(s, 'returntocamp')))
+    r:call('setini', 'General', 'BringYourOwnSpells', 'int', text(r:read(s, 'bringyourownspells')))
+    r:call('setini', 'General', 'AutoCampRadius', 'int', text(r:read(s, 'autocampradius')))
     do return nil end
 end
 

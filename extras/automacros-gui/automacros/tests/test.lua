@@ -107,7 +107,39 @@ local function parse(s)
     assert(expr,'Expected expanded TLO: '..s)
     return data(expr)
 end
-local fake={configDir='/nonexistent/config',gettime=function() return mock.time end,parse=parse,
+-- mq.TLO over the same fixtures: a member chain rebuilds the expression text
+-- ("Me.XTarget[1].ID") and an empty call returns its natively typed value.
+-- As in MacroQuest, only a bare top-level object is lazy: indexing or taking
+-- a member captures the game object at that moment, so a chain kept across
+-- a delay or into a later pulse is stale. That is reported as an error.
+local function typed(v)
+    if v==nil or v=='NULL' then return nil end
+    if v=='TRUE' then return true end
+    if v=='FALSE' then return false end
+    return tonumber(v) or v
+end
+local node,fake
+local function fresh(self)
+    local at=rawget(self,'at')
+    if at and at~=mock.time then error('Stale TLO object: '..rawget(self,'path'),3) end
+end
+local nodeMeta={
+    __index=function(self,member)
+        fresh(self)
+        return node(rawget(self,'path')..'.'..member,rawget(self,'at') or mock.time)
+    end,
+    __call=function(self,...)
+        fresh(self)
+        local path=rawget(self,'path')
+        if select('#',...)==0 then return typed(fake.parse('${'..path..'}')) end
+        local index={...}
+        for i=1,#index do index[i]=tostring(index[i]) end
+        return node(path..'['..table.concat(index,',')..']',rawget(self,'at') or mock.time)
+    end,
+}
+node=function(path,at) return setmetatable({path=path,at=at},nodeMeta) end
+local TLO=setmetatable({},{__index=function(_,name) return node(name) end})
+fake={configDir='/nonexistent/config',gettime=function() return mock.time end,parse=parse,
     delay=function(ms,predicate) if not predicate or not predicate() then mock.time=mock.time+ms end end,
     cmd=function(s)
         mock.commands[#mock.commands+1]=s
@@ -117,7 +149,7 @@ local fake={configDir='/nonexistent/config',gettime=function() return mock.time 
     event=function(name,pattern,f) mock.events[name]={pattern=pattern,cb=f};return true end,
     bind=function(name,f) mock.binds[name]=f;return true end,
     exit=function() error('Mock exit') end,
-    TLO={}}
+    TLO=TLO}
 -- Mock the public Actor API, preserving addressed messages, sender identity,
 -- callback routing and the payload table. Actual local handlers are exercised
 -- independently below; remote replies here model the game data fixtures.
@@ -270,10 +302,6 @@ eq(#mock.commands,unseenBefore+2,'unseen and still missing buff retried after ba
 local exclusive=fieldSetup()
 mock.values['meleemvi[fieldarm]']='20'
 local fieldGuard='${If[!${Me.Song[Field Protector].ID},1,0]}'
-mock.values[baseSong]='1'
-eq(exclusive:expand({},fieldGuard),'0','plugin condition blocks present short buff')
-mock.values[baseSong]='0'
-eq(exclusive:expand({},fieldGuard),'1','plugin condition permits absent short buff')
 mock.values[baseSong]=nil
 local oldCondition=fake.TLO.meleemvs
 local guard=fieldGuard
@@ -305,14 +333,14 @@ mock.values[fieldReady]=nil
 print('PASS bard song timer and warrior Field Protector missing-only refresh and plugin exclusivity')
 local r=setup('clr')
 local s={}
-r:declare(s,'testTimer timer local 25s')
+r:define(s,'testTimer','timer','local','25s')
 eq(r:get(s,'TestTimer'),250,'timer ticks')
 mock.time=mock.time+100
 eq(r:get(s,'testtimer'),249,'timer decrements')
-r:declare(s,'testString string local Promised Rehabilitation Rk. II')
-eq(r:expand(s,'${testString.Equal[Promised Rehabilitation Rk. II]}'),'TRUE','string comparison')
-eq(r:expand(s,'${Defined[testString]}'),'TRUE','defined')
-eq(r:expand(s,'${Defined[missing]}'),'FALSE','undefined')
+r:define(s,'testString','string','local','Promised Rehabilitation Rk. II')
+eq(r:read(s,'teststring'),'Promised Rehabilitation Rk. II','string variable')
+assert(r:entry(s,'testString'),'defined')
+eq(r:entry(s,'missing'),nil,'undefined')
 r:set(s,'promheal','Promised Rehabilitation Rk. II')
 r:set(s,'tankname','Zeakus');r:set(s,'tankid','123');r:set(s,'healpoint','70')
 local q='Me.BuffDuration[Promised Rehabilitation Rk. II].Raw'
@@ -344,28 +372,6 @@ eq(r:get(s,'PromisedTimer'),50,'failure cooldown')
 assert(r.messages[#r.messages]:find('source=cache',1,true))
 print('PASS Actors active/absent/unavailable, success and failure cooldowns, timer and variable semantics')
 
-do
-    local lazy=setup('clr')
-    local scope={}
-    local queried={}
-    local realParse=fake.parse
-    fake.parse=function(e) queried[e]=(queried[e] or 0)+1;return realParse(e) end
-    mock.values['Lazy.Zero']='0';mock.values['Lazy.One']='1';mock.values['Lazy.Text']='ACTIVE'
-    eq(lazy:condition(scope,'${Lazy.Zero}&&${Lazy.One}'),false,'false first clause')
-    eq(queried['${Lazy.One}'],nil,'later clause not queried after a false clause')
-    eq(lazy:condition(scope,'${Lazy.One} && (${Lazy.One}||${Lazy.Zero})&&!${Lazy.Zero}'),true,'all clauses true')
-    eq(lazy:condition(scope,'${Lazy.One}&&${Lazy.Zero}||${Lazy.One}'),true,'top-level or is not split')
-    eq(lazy:condition(scope,'${If[${Lazy.One}&&${Lazy.Zero},0,1]}&&${Lazy.One}'),true,'operators inside a TLO are not split')
-    -- A non-numeric clause is evaluated as the whole line, as MQ would.
-    mock.values['Math.Calc[1&&ACTIVE]']='NULL'
-    local before=#(lazy.messages or {})
-    eq(lazy:condition(scope,'${Lazy.One}&&${Lazy.Text}'),false,'non-numeric clause fails closed')
-    eq(#lazy.messages,before+1,'invalid whole condition still logged')
-    fake.parse=realParse
-    mock.values['Lazy.Zero']=nil;mock.values['Lazy.One']=nil;mock.values['Lazy.Text']=nil
-    mock.values['Math.Calc[1&&ACTIVE]']=nil
-    print('PASS short-circuit conditions skip later TLO queries and keep full-line fallback')
-end
 
 for _,cmd in ipairs(mock.commands) do
     assert(not cmd:match('^/alias') and not cmd:match('^/noparse%s+/alias') and not cmd:match('^/squelch%s+/alias'),cmd)
@@ -374,13 +380,7 @@ end
 print('PASS no macro control or global alias commands sent to MQ')
 
 -- Actual dispatcher in read-only mode and protection against simultaneous macros.
-fake.TLO.Me={
-    Class={ShortName=function() return mock.class end},
-    CleanName=function() return mock.character end,
-    NumGems=function() return 13 end,
-}
-fake.TLO.Macro={Name=function() return 'auto_CLR.mac' end}
-fake.TLO.Plugin=function() return {IsLoaded=function() return true end} end
+mock.values['Macro.Name']='auto_CLR.mac'
 local entry=assert(loadfile('automacros/init.lua'))
 local count=#mock.commands
 mock.class='MNK'
@@ -394,6 +394,7 @@ entry('probe')
 eq(#mock.commands,count,'probe issues no game commands')
 eq(#mock.actorSends,sends+1,'probe issues one actor ping')
 eq(mock.actorSends[#mock.actorSends].payload.kind,'ping','read-only probe')
+mock.values['Macro.Name']=nil
 print('PASS class dispatch, active macro guard and read-only probe')
 
 -- Main-tank role policy: role overrides current target, fallback is class and level aware.
@@ -929,7 +930,7 @@ policy.tankWaitNext=0
 eq(Tank.monitorWait(policy,true),false,'do not abandon equally critical member')
 mock.values['Spawn[id 111].PctHPs']='60'
 policy.tankWaitNext=0
-policy:delay({},'30s','${Cast.Status.Equal[I]}')
+policy:waitCast(30000)
 eq(mock.commands[#mock.commands],'/interrupt','MQ2Cast interrupt emitted outside predicate')
 print('PASS in-cast HP sampling and guarded emergency cast preemption')
 policy.tankWaitNext=0

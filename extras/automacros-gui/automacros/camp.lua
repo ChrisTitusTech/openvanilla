@@ -1,16 +1,16 @@
 local Bus=require('automacros.transport')
 -- Shared, exact XYZ camp anchors and nonblocking return movement.
 local mq=require('mq')
+local tlo=require('automacros.tlo')
+local TLO=tlo.TLO
+local read,num,yes=tlo.str,tlo.number,tlo.yes
 local Campfire=require('automacros.campfire')
 local M={}
-local function read(e) return mq.parse('${'..e..'}') end
-local function num(e) return tonumber(read(e)) or 0 end
-local function yes(e) return read(e)=='TRUE' end
 local function finite(v) return v and v==v and math.abs(v)<1000000 end
 local function position()
-    return tonumber(read('Me.Y')),tonumber(read('Me.X')),tonumber(read('Me.Z'))
+    return tonumber(TLO.Me.Y()),tonumber(TLO.Me.X()),tonumber(TLO.Me.Z())
 end
-local function combat() return num('Me.XTarget')>0 or num('Me.XTarget[1].ID')>0 or yes('Me.Combat') end
+local function combat() return num(TLO.Me.XTarget())>0 or num(TLO.Me.XTarget(1).ID())>0 or yes(TLO.Me.Combat()) end
 function M.stop(r)
     if r.campMovement=='nav' then r:command({},'/nav stop')
     elseif r.campMovement=='moveto' then r:command({},'/moveto off') end
@@ -22,7 +22,7 @@ local function coordinates(r,y,x,z,zone)
 end
 function M.capture(r)
     local y,x,z=position()
-    local zone=num('Zone.ID')
+    local zone=num(TLO.Zone.ID())
     if finite(y) and finite(x) and finite(z) and zone>0 then
         M.stop(r);r.pendingCamp=nil;r.campReturnPaused=nil;coordinates(r,y,x,z,zone)
         Campfire.queue(r,{y=y,x=x,z=z,zone=zone})
@@ -40,7 +40,7 @@ end
 local function apply(r,p)
     M.stop(r)
     publish(r,p)
-    if yes('AdvPath.Following') then r:command({},'/afollow off') end
+    if yes(TLO.AdvPath.Following()) then r:command({},'/afollow off') end
     if r.funcs.applycampanchor then r:call('applycampanchor',p.y,p.x,p.z,p.zone) end
     local msg=string.format('Camp anchor Y=%.3f X=%.3f Z=%.3f zone=%d',p.y,p.x,p.z,p.zone)
     r:log(msg);print('[AutoLua] '..msg)
@@ -48,17 +48,17 @@ local function apply(r,p)
 end
 function M.request(r,y,x,z,zone)
     y,x,z=tonumber(y),tonumber(x),tonumber(z)
-    if zone==nil then zone=num('Zone.ID') else zone=tonumber(zone) end
-    if not (finite(y) and finite(x) and finite(z) and zone and zone>0 and zone==num('Zone.ID')) then
+    if zone==nil then zone=num(TLO.Zone.ID()) else zone=tonumber(zone) end
+    if not (finite(y) and finite(x) and finite(z) and zone and zone>0 and zone==num(TLO.Zone.ID())) then
         print('[AutoLua] Usage: /autolua campcoords <Y> <X> <Z> [zone ID]; zone must match')
         return false
     end
     local p={y=y,x=x,z=z,zone=zone}
-    if combat() or yes('Me.Hovering') or yes('Me.Zoning') then
+    if combat() or yes(TLO.Me.Hovering()) or yes(TLO.Me.Zoning()) then
         -- Show the new group anchor and enable camp immediately, while
         -- initializing a missing monk anchor without resetting combat.
         -- Existing anchors and active pull state stay intact until safe.
-        if not yes('Me.Hovering') and not yes('Me.Zoning') then
+        if not yes(TLO.Me.Hovering()) and not yes(TLO.Me.Zoning()) then
             publish(r,p)
             if r.funcs.applycampanchor then r:call('applycampanchor',y,x,z,zone,true) end
         end
@@ -72,7 +72,7 @@ end
 function M.setReturn(r,enabled)
     if enabled then
         local zone=r:get({},'AutoCampZone')
-        if zone~=num('Zone.ID') or not finite(r:get({},'AutoCampY')) or
+        if zone~=num(TLO.Zone.ID()) or not finite(r:get({},'AutoCampY')) or
            not finite(r:get({},'AutoCampX')) or not finite(r:get({},'AutoCampZ')) then
             r:call('bind_togglevariable','ReturnToCamp','1')
             return
@@ -97,12 +97,12 @@ end
 -- Preserve a valid anchor when return movement is enabled or paused by the checkbox.
 -- In particular, the monk's pull camp may differ from its current position.
 function M.reloadAnchor(r)
-    if (r:get({},'ReturnToCamp')~=1 and not r.campReturnPaused) or yes('Me.Hovering') or yes('Me.Zoning') or yes('Me.Dead') then return end
+    if (r:get({},'ReturnToCamp')~=1 and not r.campReturnPaused) or yes(TLO.Me.Hovering()) or yes(TLO.Me.Zoning()) or yes(TLO.Me.Dead()) then return end
     local p
     if r.pendingCamp then p=r.pendingCamp
     elseif r.monk then p=r.monk.camp
     else p={y=r:get({},'AutoCampY'),x=r:get({},'AutoCampX'),z=r:get({},'AutoCampZ'),zone=r:get({},'AutoCampZone')} end
-    if p and finite(p.y) and finite(p.x) and finite(p.z) and p.zone and p.zone>0 and p.zone==num('Zone.ID') then
+    if p and finite(p.y) and finite(p.x) and finite(p.z) and p.zone and p.zone>0 and p.zone==num(TLO.Zone.ID()) then
         return {y=p.y,x=p.x,z=p.z,zone=p.zone,enabled=r:get({},'ReturnToCamp')}
     end
 end
@@ -119,16 +119,16 @@ function M.restoreReload(r,p)
         r:set({},'ReturnToCamp',0);r:set({},'changetoini',1)
     end
     local zone=tonumber(p.zone)
-    if not zone or zone<=0 or zone~=num('Zone.ID') or yes('Me.Hovering') or yes('Me.Zoning') or yes('Me.Dead') then
+    if not zone or zone<=0 or zone~=num(TLO.Zone.ID()) or yes(TLO.Me.Hovering()) or yes(TLO.Me.Zoning()) or yes(TLO.Me.Dead()) then
         r:log('Reload camp ignored: zone or character state changed');return
     end
     if M.request(r,p.y,p.x,p.z,zone) and p.enabled==0 then M.setReturn(r,false) end
 end
 function M.beforePulse(r)
-    if r.campMovement and (combat() or yes('Me.Zoning') or (r:get({},'ReturnToCamp') or 0)==0) then M.stop(r) end
-    if r.pendingCamp and not combat() and not yes('Me.Zoning') and not yes('Me.Hovering') then
+    if r.campMovement and (combat() or yes(TLO.Me.Zoning()) or (r:get({},'ReturnToCamp') or 0)==0) then M.stop(r) end
+    if r.pendingCamp and not combat() and not yes(TLO.Me.Zoning()) and not yes(TLO.Me.Hovering()) then
         local p=r.pendingCamp;r.pendingCamp=nil
-        if p.zone==num('Zone.ID') then apply(r,p)
+        if p.zone==num(TLO.Zone.ID()) then apply(r,p)
         elseif r:get({},'AutoCampZone')==p.zone then
             r:set({},'ReturnToCamp',0);r:set({},'changetoini',1)
         end
@@ -145,7 +145,7 @@ function M.status(r)
     r:log(msg);print('[AutoLua] '..msg)
 end
 function M.groupHere(r)
-    local y,x,z=position();local zone=num('Zone.ID')
+    local y,x,z=position();local zone=num(TLO.Zone.ID())
     if not (finite(y) and finite(x) and finite(z) and zone>0) then return end
     -- Apply locally even if Actors is unavailable. Use the same rounded
     -- coordinates on sender and peers; the peer-only command avoids a
@@ -158,14 +158,14 @@ end
 function M.returnTick(r)
     -- The monk owns its pull/return navigation state separately.
     if r.monk then return end
-    if r:get({},'ReturnToCamp')~=1 or r:get({},'AutoCampZone')~=num('Zone.ID') or
-        combat() or yes('Me.Hovering') or yes('Me.Zoning') then M.stop(r);return end
+    if r:get({},'ReturnToCamp')~=1 or r:get({},'AutoCampZone')~=num(TLO.Zone.ID()) or
+        combat() or yes(TLO.Me.Hovering()) or yes(TLO.Me.Zoning()) then M.stop(r);return end
     local follow=(r:get({},'FollowToonName') or 'NULL'):lower()
-    if (follow~='null' and follow~='nullnullnullnullnull' and follow~='') or yes('AdvPath.Following') then return end
+    if (follow~='null' and follow~='nullnullnullnullnull' and follow~='') or yes(TLO.AdvPath.Following()) then return end
     -- Stick left over from the macro's last encounter is not manual following.
     -- Never disable the saved camp because of ordinary combat movement.
-    if yes('Stick.Active') or read('Stick.Status')=='ON' then
-        local targetType=read('Target.Type')
+    if yes(TLO.Stick.Active()) or read(TLO.Stick.Status())=='ON' then
+        local targetType=read(TLO.Target.Type())
         if r.campStickOwned or targetType=='Corpse' or targetType=='NULL' then r:command({},'/stick off') end
         return
     end
@@ -176,23 +176,23 @@ function M.returnTick(r)
     local dist=math.sqrt((y-cy)^2+(x-cx)^2+(z-cz)^2)
     if r.campMovement then
         if dist<=5 then M.stop(r);return end
-        local active=r.campMovement=='nav' and yes('Navigation.Active') or r.campMovement=='moveto' and yes('MoveTo.Moving')
+        local active=r.campMovement=='nav' and yes(TLO.Navigation.Active()) or r.campMovement=='moveto' and yes(TLO.MoveTo.Moving())
         if active then return end
         r.campMovement=nil
     end
     -- Combat pursuit radius must not leave the group spread out after a fight.
     local returnRadius=math.min(20,r:get({},'AutoCampRadius') or 30)
     if dist<=returnRadius or dist>400 then return end
-    if yes('Navigation.Active') or yes('MoveTo.Moving') or yes('Me.Moving') then return end
-    if num('Me.Casting.ID')>0 then
-        if read('Me.Class.ShortName')=='BRD' and (r:get({},'castready') or 0)==0 then
+    if yes(TLO.Navigation.Active()) or yes(TLO.MoveTo.Moving()) or yes(TLO.Me.Moving()) then return end
+    if num(TLO.Me.Casting.ID())>0 then
+        if read(TLO.Me.Class.ShortName())=='BRD' and (r:get({},'castready') or 0)==0 then
             r:command({},'/stopcast')
         else return end
     end
     local now=mq.gettime();if now<(r.campNextMove or 0) then return end
     r.campNextMove=now+1500
-    if yes('Me.Sitting') then r:command({},'/stand');return end
-    if yes('Navigation.MeshLoaded') then
+    if yes(TLO.Me.Sitting()) then r:command({},'/stand');return end
+    if yes(TLO.Navigation.MeshLoaded()) then
         r:command({},string.format('/nav loc %.3f %.3f %.3f distance=5',cy,cx,cz))
         r.campMovement='nav'
     elseif math.abs(z-cz)<=5 then

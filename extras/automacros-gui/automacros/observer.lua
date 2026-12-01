@@ -1,32 +1,34 @@
 -- Native Actors snapshots. Fixed local TLO readers replace remote evaluation.
 -- Consumers retain the existing field layout and freshness/identity checks.
 local mq=require('mq')
+local tlo=require('automacros.tlo')
+local TLO=tlo.TLO
+local read=tlo.str
 local Bus=require('automacros.transport')
 local M={hpQuery='autolua-hp',assistQuery='autolua-assist',killQuery='autolua-kill',
     travelQuery='autolua-travel',questQuery='autolua-quests',warDefenseQuery='autolua-war-defense',
     clrDefenseQuery='autolua-clr-defense',brdDefenseQuery='autolua-brd-defense'}
 local sizes={[M.hpQuery]=4,[M.assistQuery]=6,[M.killQuery]=5,[M.travelQuery]=6,[M.questQuery]=4,
     [M.warDefenseQuery]=5,[M.clrDefenseQuery]=5,[M.brdDefenseQuery]=5}
-local function read(e) return mq.parse('${'..e..'}') or 'NULL' end
 function M.snapshot(r,q)
-    if not sizes[q] or read('Me.Zoning')=='TRUE' or read('Me.Hovering')=='TRUE' then return end
-    local id=read('Me.ID');local epoch=read('Time.MillisecondsSinceEpoch')
+    if not sizes[q] or read(TLO.Me.Zoning())=='TRUE' or read(TLO.Me.Hovering())=='TRUE' then return end
+    local id=read(TLO.Me.ID());local epoch=read(TLO.Time.MillisecondsSinceEpoch())
     if (tonumber(id) or 0)<=0 or not tonumber(epoch) then return end
     local fields
-    if q==M.hpQuery then fields={q,id,read('Me.PctHPs'),epoch}
-    elseif q==M.assistQuery then fields={q,id,read('Target.ID'),read('Me.Combat'),read('Me.XTarget'),epoch}
-    elseif q==M.killQuery then fields={q,id,read('Zone.ID'),tostring(r.killTarget or 0),epoch}
-    elseif q==M.travelQuery then fields={q,id,read('Zone.ID'),read('Me.XTarget'),read('Me.Invis'),epoch}
+    if q==M.hpQuery then fields={q,id,read(TLO.Me.PctHPs()),epoch}
+    elseif q==M.assistQuery then fields={q,id,read(TLO.Target.ID()),read(TLO.Me.Combat()),read(TLO.Me.XTarget()),epoch}
+    elseif q==M.killQuery then fields={q,id,read(TLO.Zone.ID()),tostring(r.killTarget or 0),epoch}
+    elseif q==M.travelQuery then fields={q,id,read(TLO.Zone.ID()),read(TLO.Me.XTarget()),read(TLO.Me.Invis()),epoch}
     elseif q==M.questQuery then fields={q,r.character,r.quests and r.quests.encoded or '?',epoch}
     elseif q==M.warDefenseQuery then
         local name=r:get({},'meleemit')
         local learned,ready='0','FALSE'
         if type(name)=='string' and name~='NULL' and name:match("^[%w '%-%.]+$") then
-            learned=read('Me.CombatAbility['..name..']');ready=read('Me.CombatAbilityReady['..name..']')
+            learned=read(TLO.Me.CombatAbility(name)());ready=read(TLO.Me.CombatAbilityReady(name)())
         end
         fields={q,id,learned,ready,epoch}
-    elseif q==M.clrDefenseQuery then fields={q,id,read('Me.AltAbilityReady[Burst of Life]'),read('Me.AltAbilityReady[Divine Arbitration]'),epoch}
-    elseif q==M.brdDefenseQuery then fields={q,id,read('Me.AltAbilityReady[Fierce Eye]'),read('Me.AltAbilityReady[Quick Time]'),epoch} end
+    elseif q==M.clrDefenseQuery then fields={q,id,read(TLO.Me.AltAbilityReady('Burst of Life')()),read(TLO.Me.AltAbilityReady('Divine Arbitration')()),epoch}
+    elseif q==M.brdDefenseQuery then fields={q,id,read(TLO.Me.AltAbilityReady('Fierce Eye')()),read(TLO.Me.AltAbilityReady('Quick Time')()),epoch} end
     return fields
 end
 function M.drop(r,key) if r.observations then r.observations[key]=nil end end
@@ -68,7 +70,7 @@ function M.read(r,key)
     local now=mq.gettime();refresh(r,key,o,now)
     if o.value and o.seenAt then
         local age=now-o.seenAt
-        local epoch,remoteEpoch=tonumber(read('Time.MillisecondsSinceEpoch')),tonumber(o.value[#o.value])
+        local epoch,remoteEpoch=tonumber(TLO.Time.MillisecondsSinceEpoch()),tonumber(o.value[#o.value])
         if epoch and remoteEpoch then
             local delta=epoch-remoteEpoch
             if delta < -2500 then return end

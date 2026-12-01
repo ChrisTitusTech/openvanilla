@@ -34,6 +34,7 @@ local shared=require('automacros.shared')
 local logic=require('automacros.'..class)
 local r=R.new(shared,logic,name)
 if mode=='reload' then r.reloadCamp=require('automacros.camp').decodeReload(campArg) or {} end
+r.contained=true
 r:register()
 local guiOK,gui=pcall(function() return require('automacros.gui').attach(r,class) end)
 if guiOK then

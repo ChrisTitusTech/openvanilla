@@ -1,10 +1,10 @@
 -- Level-aware, learned-only selection. No casts are initiated by cataloging.
 local mq=require('mq')
+local tlo=require('automacros.tlo')
+local TLO=tlo.TLO
+local read,num,yes=tlo.str,tlo.number,tlo.yes
 local data=require('automacros.ability_catalog_data')
 local M={data=data}
-local function read(e) return mq.parse('${'..e..'}') or 'NULL' end
-local function num(e) return tonumber(read(e)) or 0 end
-local function yes(e) return read(e)=='TRUE' end
 local function present(n) return n and n~='' and n~='NULL' end
 local function base(n) return tostring(n):gsub(' Rk%. I+$','') end
 local pairsWith={remedyheal2='remedyheal1',bigheal2='bigheal1',
@@ -48,18 +48,18 @@ function M.names(cls,key)
     return names
 end
 local function pick(r,cls,key)
-    local level=num('Me.Level')
+    local level=num(TLO.Me.Level())
     if cls=='clr' then
-        if key=='yaulpspell' and num('Me.AltAbility[489].ID')>0 then return end
-        if key=='aurabuff2' and num('Me.AltAbility[Spirit Mastery].ID')<=0 then return end
+        if key=='yaulpspell' and num(TLO.Me.AltAbility(489).ID())>0 then return end
+        if key=='aurabuff2' and num(TLO.Me.AltAbility('Spirit Mastery').ID())<=0 then return end
     end
-    local lookup=function(n) return num('Me.'..(cls=='war' and 'CombatAbility' or 'Book')..'['..n..']') end
+    local lookup=function(n) return num(TLO.Me[cls=='war' and 'CombatAbility' or 'Book'](n)()) end
     local gemOnly=cls~='war' and gemKeys[cls][key] and r:get({},'BringYourOwnSpells')==1 and
-        function(n) return num('Me.Gem['..n..']') end or nil
+        function(n) return num(TLO.Me.Gem(n)()) end or nil
     local exclusion=pairsWith[key] and base(r:get({},pairsWith[key])) or nil
     local disabled=cls=='war' and r.warrior and r.warrior.disabled or nil
     if cls=='brd' and key=='song1' then
-        if num('FindItem[Darkened Breath of Harmony].ID')>0 then
+        if num(TLO.FindItem('Darkened Breath of Harmony').ID())>0 then
             local arcane=M.choose(cls,'arcane',level,lookup,nil,gemOnly)
             if arcane then return arcane end
         end
@@ -103,9 +103,9 @@ local function derived(r,cls,key,name)
     elseif key=='stunnuke' then
         local cap=0
         for i=1,present(name) and 12 or 0 do
-            local prefix='Spell['..name..']'
-            if num(prefix..'.Attrib['..i..']')==21 then
-                cap=math.max(cap,num(prefix..'.Max['..i..']'))
+            local prefix=TLO.Spell(name)
+            if num(prefix.Attrib(i)())==21 then
+                cap=math.max(cap,num(prefix.Max(i)()))
             end
         end
         r:set({},'StunLevel',cap)
@@ -119,7 +119,7 @@ function M.select(r,cls,key)
     return name
 end
 local function gemLimit(r,cls,key)
-    local limit=num('Me.NumGems')
+    local limit=num(TLO.Me.NumGems())
     if cls=='clr' then
         -- Shared spellqueue needs the final gem for temporary buff/cure
         -- casts. Promised/Divine reserve additional gems only when learned.
@@ -134,9 +134,9 @@ end
 function M.mem(r,key,gem,cls)
     local name=r:get({},key)
     if not present(name) or gem<1 or gem>gemLimit(r,cls,key) or
-       r:get({},'BringYourOwnSpells')==1 or num('Me.Book['..name..']')<=0 then return false end
-    if read('Me.Gem['..gem..'].Name')~=name then r:call('memspells',name,gem) end
-    return num('Me.Gem['..name..']')>0
+       r:get({},'BringYourOwnSpells')==1 or num(TLO.Me.Book(name)())<=0 then return false end
+    if read(TLO.Me.Gem(gem).Name())~=name then r:call('memspells',name,gem) end
+    return num(TLO.Me.Gem(name)())>0
 end
 local function configuredGem(r,key)
     if key=='promheal' then return r:get({},'usepromheals')==1 or r:get({},'DivineBuffOn')==1 end
@@ -144,10 +144,10 @@ local function configuredGem(r,key)
     return true
 end
 local function idle()
-    return num('Me.XTarget')==0 and num('Me.XTarget[1].ID')==0 and read('Me.CombatState')~='COMBAT' and
-        not yes('Me.Combat') and not yes('Me.Moving') and not yes('Me.Invis') and
-        not yes('Me.Stunned') and not yes('Me.Hovering') and not yes('Me.Zoning') and
-        read('Me.State')~='FEIGN' and num('Me.Casting.ID')==0
+    return num(TLO.Me.XTarget())==0 and num(TLO.Me.XTarget(1).ID())==0 and read(TLO.Me.CombatState())~='COMBAT' and
+        not yes(TLO.Me.Combat()) and not yes(TLO.Me.Moving()) and not yes(TLO.Me.Invis()) and
+        not yes(TLO.Me.Stunned()) and not yes(TLO.Me.Hovering()) and not yes(TLO.Me.Zoning()) and
+        read(TLO.Me.State())~='FEIGN' and num(TLO.Me.Casting.ID())==0
 end
 -- Publish the resolved *learned* sustained defense. Actors observers can
 -- query one exact rank rather than repeatedly expanding every RankName
@@ -169,11 +169,11 @@ function M.complete(r,cls)
         r.warDefenseTLORegistered=type(mq.AddTopLevelObject)=='function' and
             mq.AddTopLevelObject('AutoLuaWarDefense',function(_) return 'string',M.warDefenseName(r) end) or false
     end
-    r.catalogProgress={level=num('Me.Level'),nextScan=mq.gettime()+60000,slots={}}
+    r.catalogProgress={level=num(TLO.Me.Level()),nextScan=mq.gettime()+60000,slots={}}
     for _,key in ipairs(keys[cls]) do
         local name=r:get({},key)
         if present(name) and cls~='war' and gemKeys[cls][key] and configuredGem(r,key) then
-            local gem=num('Me.Gem['..name..']')
+            local gem=num(TLO.Me.Gem(name)())
             if gem>0 then r.catalogProgress.slots[key]=gem end
         end
     end
@@ -184,12 +184,12 @@ function M.refresh(r,cls)
     M.inventoryTick(r,cls)
     local s=r.catalogProgress
     if not s or not idle() then return false end
-    local level,now=num('Me.Level'),mq.gettime()
+    local level,now=num(TLO.Me.Level()),mq.gettime()
     if level==s.level and now<s.nextScan and not s.pending then return false end
     if not s.pending then
         s.pending=1;s.level=level;s.nextScan=now+60000
-        if cls=='clr' and num('Me.NumGems')>1 then
-            r:set({},'spellmisc',num('Me.NumGems'));r:set({},'spellslots',num('Me.NumGems')-1)
+        if cls=='clr' and num(TLO.Me.NumGems())>1 then
+            r:set({},'spellmisc',num(TLO.Me.NumGems()));r:set({},'spellslots',num(TLO.Me.NumGems())-1)
         end
     end
     for i=s.pending,#keys[cls] do
@@ -198,23 +198,23 @@ function M.refresh(r,cls)
         local name=pick(r,cls,key)
         s.pending=i+1
         local needsGem=cls~='war' and gemKeys[cls][key] and configuredGem(r,key) and present(name) and
-            num('Me.Gem['..name..']')==0 and r:get({},'BringYourOwnSpells')~=1
+            num(TLO.Me.Gem(name)())==0 and r:get({},'BringYourOwnSpells')~=1
         if present(name) and (name~=old or needsGem) then
             local replace=true
             if cls~='war' and gemKeys[cls][key] and configuredGem(r,key) then
-                local gem=num('Me.Gem['..name..']')
+                local gem=num(TLO.Me.Gem(name)())
                 if gem==0 and r:get({},'BringYourOwnSpells')~=1 then
-                    local slot=present(old) and num('Me.Gem['..old..']') or 0
+                    local slot=present(old) and num(TLO.Me.Gem(old)()) or 0
                     local limit=gemLimit(r,cls,key)
                     if slot>limit then slot=0 end
                     if slot==0 then
                         for j=1,limit do
-                            if not present(read('Me.Gem['..j..'].Name')) then slot=j;break end
+                            if not present(read(TLO.Me.Gem(j).Name())) then slot=j;break end
                         end
                     end
                     if slot>0 then
                         r:call('memspells',name,slot)
-                        gem=num('Me.Gem['..name..']')
+                        gem=num(TLO.Me.Gem(name)())
                     end
                 end
                 replace=gem>0
@@ -283,7 +283,7 @@ end
 
 function M.inventoryTick(r,cls)
     if not idle() then return end
-    local now,level=mq.gettime(),num('Me.Level')
+    local now,level=mq.gettime(),num(TLO.Me.Level())
     local state=r.catalogInventoryScan
     if not state or (state.done and (state.level~=level or now>=state.nextScan)) then
         state={level=level,phase=1,index=1,next=now,book={},disc={},skills={},skillProgression={},aa={}}
@@ -293,21 +293,21 @@ function M.inventoryTick(r,cls)
     state.next=now+1000
     local phases={
         {name='book',limit=1280,batch=64,read=function(i)
-            local n=read('Me.Book['..i..'].Name')
+            local n=read(TLO.Me.Book(i).Name())
             if present(n) then return n,i end
         end},
         {name='disc',limit=400,batch=64,read=function(i)
-            local n=read('Me.CombatAbility['..i..'].Name')
+            local n=read(TLO.Me.CombatAbility(i).Name())
             if present(n) then return n,i end
         end},
         {name='skills',limit=100,batch=32,read=function(i)
-            local prefix='Skill['..i..']'
-            local n=read(prefix..'.Name')
+            local prefix=TLO.Skill(i)
+            local n=read(prefix.Name())
             if present(n) then
-                local value=num('Me.Skill['..i..']')
-                local minLevel=num(prefix..'.MinLevel['..cls:upper()..']')
+                local value=num(TLO.Me.Skill(i)())
+                local minLevel=num(prefix.MinLevel(cls:upper())())
                 if value>0 or (minLevel>0 and minLevel<=130) then
-                    state.skillProgression[n]={minLevel=minLevel,cap=num(prefix..'.SkillCap')}
+                    state.skillProgression[n]={minLevel=minLevel,cap=num(prefix.SkillCap())}
                 end
                 if value>0 then return n,value end
             end
@@ -315,9 +315,9 @@ function M.inventoryTick(r,cls)
     }
     local aa=require('automacros.aa_name_candidates')
     phases[4]={name='aa',limit=#aa,batch=24,read=function(i)
-        local n=aa[i];local id=num('Me.AltAbility['..n..'].ID')
-        if id>0 then return n,{id=id,rank=num('Me.AltAbility['..n..'].Rank'),
-            level=num('Me.AltAbility['..n..'].MinLevel'),maxRank=num('Me.AltAbility['..n..'].MaxRank')} end
+        local n=aa[i];local id=num(TLO.Me.AltAbility(n).ID())
+        if id>0 then return n,{id=id,rank=num(TLO.Me.AltAbility(n).Rank()),
+            level=num(TLO.Me.AltAbility(n).MinLevel()),maxRank=num(TLO.Me.AltAbility(n).MaxRank())} end
     end}
     local phase=phases[state.phase]
     for i=state.index,math.min(phase.limit,state.index+phase.batch-1) do

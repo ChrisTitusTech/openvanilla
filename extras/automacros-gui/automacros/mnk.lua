@@ -1,5 +1,8 @@
 -- AutoLua monk: one pull at a time, navigate back to an explicitly set camp.
 local mq = require('mq')
+local tlo=require('automacros.tlo')
+local TLO=tlo.TLO
+local read,num,yes=tlo.str,tlo.number,tlo.yes
 local Health = require('automacros.health')
 local Buffs = require('automacros.buffs')
 local shared = require('automacros.shared')
@@ -24,10 +27,7 @@ local settings = {
     {'PullRequireNamedDefense','int',1},
     {'MonkUseAbilities','int',1}, {'MonkAutoFD','int',1}, {'MonkEmergencyFDHP','int',50},
 }
-local function read(expr) return mq.parse('${'..expr..'}') end
-local function num(expr) return tonumber(read(expr)) or 0 end
-local function yes(expr) return read(expr)=='TRUE' end
-local function sitting() return yes('Me.Sitting') or read('Me.State')=='SIT' end
+local function sitting() return yes(TLO.Me.Sitting()) or read(TLO.Me.State())=='SIT' end
 local function cfg(r,key) return r:get({},key) end
 local function clamp(v,low,high) return math.max(low,math.min(high,v)) end
 local function command(r,line) r:command({},line) end
@@ -79,7 +79,7 @@ local function status(r,s,message)
     if s.status~=message then s.status=message;r:log('Monk: '..message) end
 end
 local function position(base)
-    local x,y,z=tonumber(read(base..'.X')),tonumber(read(base..'.Y')),tonumber(read(base..'.Z'))
+    local x,y,z=tonumber(base.X()),tonumber(base.Y()),tonumber(base.Z())
     if x and y and z then return {x=x,y=y,z=z} end
 end
 local function distance(a,b)
@@ -90,19 +90,19 @@ local function horizontalDistance(a,b)
     if not a or not b then return math.huge end
     return math.sqrt((a.x-b.x)^2+(a.y-b.y)^2)
 end
-local function spawn(id) return 'Spawn[id '..id..']' end
+local function spawn(id) return TLO.Spawn('id '..id) end
 local function npc(id)
     if not id or id<=0 then return false end
     local e=spawn(id)
-    return num(e..'.ID')==id and read(e..'.Type')=='NPC' and yes(e..'.Targetable') and not yes(e..'.Dead')
+    return num(e.ID())==id and read(e.Type())=='NPC' and yes(e.Targetable()) and not yes(e.Dead())
 end
 -- Some damage traps are exposed by the client as targetable NPCs.
 local function trap(id)
-    return tostring(read(spawn(id)..'.CleanName') or ''):lower():find('%f[%a]trap%f[%A]')~=nil
+    return tostring(read(spawn(id).CleanName()) or ''):lower():find('%f[%a]trap%f[%A]')~=nil
 end
-local function feigning() return yes('Me.Feigning') or read('Me.State')=='FEIGN' end
+local function feigning() return yes(TLO.Me.Feigning()) or read(TLO.Me.State())=='FEIGN' end
 local function dead() return Health.dead() end
-local function stunned() return yes('Me.Stunned') or read('Me.State')=='STUN' end
+local function stunned() return yes(TLO.Me.Stunned()) or read(TLO.Me.State())=='STUN' end
 local function followName(r)
     local name=cfg(r,'FollowToonName') or ''
     if name=='' or name:lower()=='null' or name:lower()=='nullnullnullnullnull' then return nil end
@@ -112,7 +112,7 @@ local function stopNav(r,s)
     if s.navOwned then
         -- A completed path no longer needs stopping. Allow cancellation of
         -- a just-requested path that has not appeared in Navigation.Active.
-        if yes('Navigation.Active') or now()-(s.navStarted or now())<1000 then
+        if yes(TLO.Navigation.Active()) or now()-(s.navStarted or now())<1000 then
             command(r,'/nav stop')
         end
         s.navOwned=false
@@ -121,20 +121,20 @@ end
 -- Keep the plugin disabled for the entire monk session. Remember the
 -- original runtime setting once, without changing the plugin's INI.
 local function suspendMelee(r,s)
-    if not yes('Plugin[MQ2Melee].IsLoaded') then return end
-    local enabled=read('Melee.Enable')
+    if not yes(TLO.Plugin('MQ2Melee').IsLoaded()) then return end
+    local enabled=read(TLO.Melee.Enable())
     if enabled~='TRUE' and enabled~='FALSE' then return end
     if s.meleeWasEnabled==nil then s.meleeWasEnabled=enabled=='TRUE' end
     if enabled=='TRUE' then
         -- Disabling the plugin alone does not release an existing stick or
         -- attack state. Clear only an engagement the plugin already owns.
-        if yes('Melee.Combat') then command(r,'/melee reset') end
+        if yes(TLO.Melee.Combat()) then command(r,'/melee reset') end
         command(r,'/melee off')
         r:log('Monk: MQ2Melee disabled while AutoLua is running')
     end
 end
 local function resumeMelee(r,s)
-    if s.meleeWasEnabled and yes('Plugin[MQ2Melee].IsLoaded') and not yes('Melee.Enable') then
+    if s.meleeWasEnabled and yes(TLO.Plugin('MQ2Melee').IsLoaded()) and not yes(TLO.Melee.Enable()) then
         command(r,'/melee on')
         r:log('Monk: previous MQ2Melee state restored')
     end
@@ -170,15 +170,15 @@ function M.pausereturntocamp(r)
     s.pullTagAt=nil;s.pullFadeCast=nil;s.pullFadeAt=nil;s.pullFadeEnded=nil;s.campPickupUntil=nil
 end
 local function rememberCamp(r,s)
-    local p=position('Me')
-    local zone=num('Zone.ID')
+    local p=position(TLO.Me)
+    local zone=num(TLO.Zone.ID())
     if not p or zone<=0 then
         invalidateCamp(r,s,'Cannot set camp: position unavailable')
         return
     end
     reset(r,s)
     p.zone=zone;s.camp=p;s.rejected={};s.lostPulls={}
-    if yes('AdvPath.Following') then command(r,'/afollow off') end
+    if yes(TLO.AdvPath.Following()) then command(r,'/afollow off') end
     r:set({},'FollowToonName','NULL')
     r:set({},'ChaseAssist',0)
     status(r,s,string.format('Camp set at %.1f, %.1f, %.1f',p.y,p.x,p.z))
@@ -195,16 +195,16 @@ function M.applycampanchor(r,y,x,z,zone,deferred)
     s.camp={x=x,y=y,z=z,zone=zone};s.rejected={};s.lostPulls={}
     status(r,s,string.format('Camp set at %.3f, %.3f, %.3f',y,x,z))
 end
-local function campDistance(s) return distance(position('Me'),s.camp) end
+local function campDistance(s) return distance(position(TLO.Me),s.camp) end
 -- NPCs can stop a few units beyond the camp boundary when the tank catches
 -- them. A small combat-only margin avoids leaving the tank fighting alone.
 local function combatCampRadius(r) return cfg(r,'AutoCampRadius')+20 end
 local function campCommand(s)
     return string.format('loc %.3f %.3f %.3f',s.camp.y,s.camp.x,s.camp.z)
 end
-local function pathExists(dest) return yes('Navigation.MeshLoaded') and yes('Navigation.PathExists['..dest..']') end
+local function pathExists(dest) return yes(TLO.Navigation.MeshLoaded()) and yes(TLO.Navigation.PathExists(dest)()) end
 local function startNav(r,s,dest,range)
-    if yes('Navigation.Active') and not s.navOwned then
+    if yes(TLO.Navigation.Active()) and not s.navOwned then
         status(r,s,'Waiting for manual navigation to finish')
         return false
     end
@@ -217,7 +217,7 @@ end
 local function returnHome(r,s,reason,waitMobId)
     stopNav(r,s);stopCombat(r,s)
     s.phase='returning';s.nextNav=0;s.waitMobId=waitMobId;s.returnDeadline=now()+120000
-    s.returnPos=position('Me');s.returnProgressAt=now()
+    s.returnPos=position(TLO.Me);s.returnProgressAt=now()
     s.action=nil;s.engageDeadline=nil;s.navApproachRange=nil
     s.campPickupUntil=nil
     status(r,s,'Returning to camp: '..reason)
@@ -225,17 +225,17 @@ end
 
 local function hostiles()
     local list,hate={},{byId={},max=0}
-    local count=num('Me.XTarget')
-    local slots=math.min(40,math.max(1,num('Me.XTargetSlots'),count))
+    local count=num(TLO.Me.XTarget())
+    local slots=math.min(40,math.max(1,num(TLO.Me.XTargetSlots()),count))
     local seen,occupied={},0
     for i=1,slots do
-        local e='Me.XTarget['..i..']'
-        local id=num(e..'.ID')
+        local e=TLO.Me.XTarget(i)
+        local id=num(e.ID())
         if id>0 then occupied=occupied+1 end
         -- Sparse slots and non-Auto-Hater roles are valid encounter NPCs.
         if not seen[id] and npc(id) and not trap(id) then
             seen[id]=true;list[#list+1]=id
-            local pct=num(e..'.PctAggro')
+            local pct=num(e.PctAggro())
             if pct>=0 and pct<=100 then hate.byId[id]=pct end
         end
         if count>0 and occupied>=count then break end
@@ -245,18 +245,18 @@ end
 local function assistTarget(r)
     local focus=Coord.remote(r)
     if focus then return focus end
-    local id=num('Me.GroupAssistTarget.ID')
-    local hp=num(spawn(id)..'.PctHPs')
+    local id=num(TLO.Me.GroupAssistTarget.ID())
+    local hp=num(spawn(id).PctHPs())
     if npc(id) and not trap(id) and hp<100 then return id end
 end
 local function aggroSnapshot(hate,assist)
-    local target,me=num('Target.ID'),num('Me.ID')
+    local target,me=num(TLO.Target.ID()),num(TLO.Me.ID())
     if target>0 and (hate.byId[target]~=nil or target==assist) then
-        local pct=num('Me.PctAggro')
+        local pct=num(TLO.Me.PctAggro())
         if pct>=0 and pct<=100 then
             hate.byId[target]=math.max(hate.byId[target] or 0,pct)
         end
-        local victim=num('Me.TargetOfTarget.ID')
+        local victim=num(TLO.Me.TargetOfTarget.ID())
         if victim>0 and me>0 then
             -- The actual target of our current NPC is more direct than
             -- a stale 100% aggro meter following a taunt or feign.
@@ -271,19 +271,19 @@ local function aggroSnapshot(hate,assist)
     return hate
 end
 local function groupTank(maxDistance)
-    local assigned=num('Group.MainTank.ID')
-    local me=num('Me.ID')
+    local assigned=num(TLO.Group.MainTank.ID())
+    local me=num(TLO.Me.ID())
     local fallback
-    for i=1,math.min(5,num('Group.Members')) do
-        local e='Group.Member['..i..']'
-        local id=num(e..'.ID')
-        if id>0 and id~=me and not yes(e..'.Offline') and not yes(e..'.OtherZone') and not yes(e..'.Hovering') and
-            read(e..'.Type')~='Corpse' and num(e..'.PctHPs')>0 then
-            local class=read(e..'.Class.ShortName')
-            local dist=tonumber(read(e..'.Distance')) or distance(position(spawn(id)),position('Me'))
+    for i=1,math.min(5,num(TLO.Group.Members())) do
+        local e=TLO.Group.Member(i)
+        local id=num(e.ID())
+        if id>0 and id~=me and not yes(e.Offline()) and not yes(e.OtherZone()) and not yes(e.Hovering()) and
+            read(e.Type())~='Corpse' and num(e.PctHPs())>0 then
+            local class=read(e.Class.ShortName())
+            local dist=tonumber(e.Distance()) or distance(position(spawn(id)),position(TLO.Me))
             if dist<=(maxDistance or 100) and (id==assigned or class=='WAR' or class=='PAL' or class=='SHD') then
-                local tank={id=id,hp=num(e..'.PctHPs'),endu=tonumber(read(e..'.PctEndurance')),
-                    fighting=yes(e..'.Aggressive') or yes(spawn(id)..'.Aggressive')}
+                local tank={id=id,hp=num(e.PctHPs()),endu=tonumber(e.PctEndurance()),
+                    fighting=yes(e.Aggressive()) or yes(spawn(id).Aggressive())}
                 if id==assigned then return tank end
                 fallback=fallback or tank
             end
@@ -292,28 +292,28 @@ local function groupTank(maxDistance)
     return fallback
 end
 local function hasGroupTank()
-    if num('Group.MainTank.ID')>0 then return true end
-    for i=1,math.min(5,num('Group.Members')) do
-        local class=read('Group.Member['..i..'].Class.ShortName')
+    if num(TLO.Group.MainTank.ID())>0 then return true end
+    for i=1,math.min(5,num(TLO.Group.Members())) do
+        local class=read(TLO.Group.Member(i).Class.ShortName())
         if class=='WAR' or class=='PAL' or class=='SHD' then return true end
     end
     return false
 end
 local function livingGroupTank()
-    local assigned=num('Group.MainTank.ID')
-    for i=1,math.min(5,num('Group.Members')) do
-        local e='Group.Member['..i..']';local class=read(e..'.Class.ShortName')
-        local id=num(e..'.ID')
+    local assigned=num(TLO.Group.MainTank.ID())
+    for i=1,math.min(5,num(TLO.Group.Members())) do
+        local e=TLO.Group.Member(i);local class=read(e.Class.ShortName())
+        local id=num(e.ID())
         if id>0 and (id==assigned or class=='WAR' or class=='PAL' or class=='SHD') and
-            num(e..'.PctHPs')>0 and not yes(e..'.Hovering') and read(e..'.Type')~='Corpse' and
-            not yes(e..'.Offline') and not yes(e..'.OtherZone') then return true end
+            num(e.PctHPs())>0 and not yes(e.Hovering()) and read(e.Type())~='Corpse' and
+            not yes(e.Offline()) and not yes(e.OtherZone()) then return true end
     end
     return false
 end
 local function combatTargetInCamp(r,s,id)
     local p=position(spawn(id))
     if cfg(r,'ReturnToCamp')~=1 then
-        return distance(p,position('Me'))<=combatCampRadius(r)
+        return distance(p,position(TLO.Me))<=combatCampRadius(r)
     end
     return distance(p,s.camp)<=cfg(r,'AutoCampRadius')+40
 end
@@ -324,30 +324,30 @@ local function tankHoldingCamp(r,s,hostile,assist,tank)
     -- target is visibly fighting the living tank at the camp.
     for _,id in ipairs(hostile) do
         if npc(id) and combatTargetInCamp(r,s,id) and
-            (tank.fighting or num(spawn(id)..'.TargetOfTarget.ID')==tank.id) then return true end
+            (tank.fighting or num(spawn(id).TargetOfTarget.ID())==tank.id) then return true end
     end
     return false
 end
 local function groupReady(r)
     if (Health.percent() or 0)<cfg(r,'PullMinHP') then return false,'Waiting for monk health' end
-    local endu=num('Me.PctEndurance')
+    local endu=num(TLO.Me.PctEndurance())
     if endu<cfg(r,'PullMinEndurance') then
         return false,string.format('Waiting for endurance (%d%% / %d%% required)',endu,cfg(r,'PullMinEndurance'))
     end
     local manaMin=cfg(r,'PullMinHealerMana')
     local tankEndMin=cfg(r,'PullMinTankEndurance')
-    for i=1,math.min(5,num('Group.Members')) do
-        local e='Group.Member['..i..']'
-        if yes(e..'.Mercenary') and num(e..'.ID')<=0 then
+    for i=1,math.min(5,num(TLO.Group.Members())) do
+        local e=TLO.Group.Member(i)
+        if yes(e.Mercenary()) and num(e.ID())<=0 then
             return false,'Waiting for group mercenary revival'
         end
-        if yes(e..'.Offline') or yes(e..'.OtherZone') or num(e..'.ID')<=0 then
+        if yes(e.Offline()) or yes(e.OtherZone()) or num(e.ID())<=0 then
             return false,'Waiting for group member to be present'
         end
-        local hp=num(e..'.PctHPs')
-        if not yes(e..'.Mercenary') then
+        local hp=num(e.PctHPs())
+        if not yes(e.Mercenary()) then
             local key='pullHealth'..i
-            Obs.ensure(r,key,read(e..'.Name'),Obs.hpQuery,num(e..'.ID'))
+            Obs.ensure(r,key,read(e.Name()),Obs.hpQuery,num(e.ID()))
             local snapshot=Obs.read(r,key)
             local peerHP=snapshot and tonumber(snapshot[3])
             -- Prefer the member's own health over the cached group display.
@@ -356,46 +356,47 @@ local function groupReady(r)
             if peerHP and peerHP>=0 and peerHP<=100 then hp=peerHP end
         end
         if hp<cfg(r,'PullMinHP') then return false,'Waiting for group health' end
-        if yes(e..'.Aggressive') then return false,'Waiting for group combat to finish' end
-        local class=read(e..'.Class.ShortName')
+        if yes(e.Aggressive()) then return false,'Waiting for group combat to finish' end
+        local class=read(e.Class.ShortName())
         if tankEndMin>0 and (class=='WAR' or class=='PAL' or class=='SHD') then
-            local tankEnd=tonumber(read(e..'.PctEndurance'))
+            local tankEnd=tonumber(e.PctEndurance())
             if tankEnd and tankEnd>=0 and tankEnd<tankEndMin then
                 return false,string.format('Waiting for tank endurance (%d%% / %d%% required)',tankEnd,tankEndMin)
             end
         end
-        if manaMin>0 and (class=='CLR' or class=='DRU' or class=='SHM') and num(e..'.PctMana')<manaMin then
+        if manaMin>0 and (class=='CLR' or class=='DRU' or class=='SHM') and num(e.PctMana())<manaMin then
             return false,'Waiting for healer mana'
         end
     end
     -- Keep new pulls clear of other players. The native spawn filter
     -- checks living PCs within 1000 units of the puller, excludes party
     -- members, and excludes self even if the monk is solo.
-    local me=num('Me.ID')
-    local players=me>0 and tonumber(read('SpawnCount[pc nogroup notid '..me..' radius 1000]'))
+    local me=num(TLO.Me.ID())
+    local players=me>0 and tonumber(TLO.SpawnCount('pc nogroup notid '..me..' radius 1000')())
     if not players then return false,'Waiting for nearby player check' end
     if players>0 then return false,'Waiting: non-party player within 1000 units' end
     return true
 end
 local function pullMethod(r)
-    local aa='Me.AltAbility[Distant Strike]'
-    local aaReady='Me.AltAbilityReady[Distant Strike]'
-    if yes(aaReady) then
-        local id=num(aa..'.ID')
-        local range=num(aa..'.Spell.MyRange')
-        if range<=0 then range=num(aa..'.Spell.Range') end
+    local aa=TLO.Me.AltAbility('Distant Strike')
+    -- Readiness is read again on every use; a stored TLO result would be stale.
+    local function aaReady() return TLO.Me.AltAbilityReady('Distant Strike')() end
+    if yes(aaReady()) then
+        local id=num(aa.ID())
+        local range=num(aa.Spell.MyRange())
+        if range<=0 then range=num(aa.Spell.Range()) end
         range=math.min(range,300)
         if id>0 and range>0 then
             return {name='Distant Strike',range=range,
-                command='/alt act '..id,ready=aaReady,castTime=num(aa..'.Spell.MyCastTime.Raw')}
+                command='/alt act '..id,ready=aaReady,castTime=num(aa.Spell.MyCastTime.Raw())}
         end
     end
 end
 local function canTag(r,id,method)
     if not method or not npc(id) then return false end
-    local dist=tonumber(read(spawn(id)..'.Distance3D'))
+    local dist=tonumber(spawn(id).Distance3D())
     return dist and dist>=0 and dist<=method.range
-        and yes(spawn(id)..'.LineOfSight')
+        and yes(spawn(id).LineOfSight())
 end
 -- On equal-distance candidates, prefer one that can be tagged immediately.
 -- Visibility never outranks distance.
@@ -405,12 +406,12 @@ end
 local function candidateReason(r,s,id)
     if not id or id<=0 then return 'missing spawn' end
     local e=spawn(id)
-    if num(e..'.ID')~=id or read(e..'.Type')~='NPC' then return 'not NPC' end
+    if num(e.ID())~=id or read(e.Type())~='NPC' then return 'not NPC' end
     if trap(id) then return 'trap' end
-    if not yes(e..'.Targetable') then return 'untargetable' end
-    if yes(e..'.Dead') then return 'dead' end
-    if num(e..'.Master.ID')>0 then return 'pet' end
-    if read(e..'.CanEngage')=='FALSE' then return 'encounter locked' end
+    if not yes(e.Targetable()) then return 'untargetable' end
+    if yes(e.Dead()) then return 'dead' end
+    if num(e.Master.ID())>0 then return 'pet' end
+    if read(e.CanEngage())=='FALSE' then return 'encounter locked' end
     local p=position(e)
     if not p then return 'unknown position' end
     if math.abs(p.z-s.camp.z)>cfg(r,'PullZRadius') then return 'vertical range' end
@@ -418,27 +419,27 @@ local function candidateReason(r,s,id)
     -- NPC HP is not always populated before targeting. Type/Dead, rather
     -- than an exact 100% HP reading, identify a living pull candidate.
     -- Unknown class (0) is possible; exclude known service classes.
-    local class=num(e..'.Class.ID')
+    local class=num(e.Class.ID())
     if class>16 then return 'service class' end
-    local name=tostring(read(e..'.CleanName') or ''):lower()
+    local name=tostring(read(e.CleanName()) or ''):lower()
     for _,excluded in ipairs(s.excludedNames or {}) do
         if name:find(excluded:lower(),1,true) then return 'excluded name' end
     end
 end
 local function eligible(r,s,id) return candidateReason(r,s,id)==nil end
 function M.namedPullReady(r,id,diagnostic)
-    if not diagnostic and (cfg(r,'PullRequireNamedDefense')~=1 or not yes(spawn(id)..'.Named')) then return true end
+    if not diagnostic and (cfg(r,'PullRequireNamedDefense')~=1 or not yes(spawn(id).Named())) then return true end
     local roles={WAR={key='namedWarDefense',query=Obs.warDefenseQuery,label='warrior sustained defense'},
         CLR={key='namedClrDefense',query=Obs.clrDefenseQuery,label='cleric emergency heal'},
         BRD={key='namedBrdDefense',query=Obs.brdDefenseQuery,label='bard group support'}}
     local checked={}
     local waitReason
-    for i=1,math.min(5,num('Group.Members')) do
-        local e='Group.Member['..i..']';local class=read(e..'.Class.ShortName');local role=roles[class]
-        local name=read(e..'.Name')
-        if role and not checked[class] and not yes(e..'.Mercenary') and name:match('^[%w_%-]+$') and name~='NULL' then
+    for i=1,math.min(5,num(TLO.Group.Members())) do
+        local e=TLO.Group.Member(i);local class=read(e.Class.ShortName());local role=roles[class]
+        local name=read(e.Name())
+        if role and not checked[class] and not yes(e.Mercenary()) and name:match('^[%w_%-]+$') and name~='NULL' then
             checked[class]=true
-            local memberId=num(e..'.ID')
+            local memberId=num(e.ID())
             Obs.ensure(r,role.key,name,role.query,memberId)
             local payload=Obs.read(r,role.key)
             local ready=false
@@ -480,7 +481,7 @@ local function scanIds(r,s)
         -- Keep compatibility with previous MQ Lua versions.
         local searchRadius=math.ceil(math.sqrt(radius^2+cfg(r,'PullZRadius')^2)+campDistance(s))
         local search='npc radius '..searchRadius
-        for i=1,num('SpawnCount['..search..']') do ids[#ids+1]=num('NearestSpawn['..i..','..search..'].ID') end
+        for i=1,num(TLO.SpawnCount(search)()) do ids[#ids+1]=num(TLO.NearestSpawn(i..','..search).ID()) end
     end
     return ids,radius
 end
@@ -488,7 +489,7 @@ local function crowdedTarget(id)
     local p=position(spawn(id))
     if not p then return false end
     local z=p.z==0 and 0.001 or p.z -- 'loc' treats zero Z as unspecified
-    return num(string.format('SpawnCount[npc loc %.3f %.3f %.3f radius 45 zradius 25]',p.x,p.y,z))>=3
+    return num(TLO.SpawnCount(string.format('npc loc %.3f %.3f %.3f radius 45 zradius 25',p.x,p.y,z))())>=3
 end
 local function selectTarget(r,s,method)
     local ids,radius=scanIds(r,s)
@@ -508,10 +509,10 @@ local function selectTarget(r,s,method)
             end
         end
         if not reason and crowdedTarget(id) then reason="crowded target" end
-        local dist=tonumber(read(spawn(id)..'.Distance3D'))
+        local dist=tonumber(spawn(id).Distance3D())
         local path
         if not reason then
-            path=canTag(r,id,method) and dist or num('Navigation.PathLength[id '..id..']')
+            path=canTag(r,id,method) and dist or num(TLO.Navigation.PathLength('id '..id)())
             if path<=0 then reason='no nav path'
             elseif path>maxPullPath then reason='path too long' end
         end
@@ -526,14 +527,14 @@ local function selectTarget(r,s,method)
         else
             rejected[reason]=(rejected[reason] or 0)+1
             if #samples<6 and id>0 then
-                samples[#samples+1]=string.format('%s (%d): %s',tostring(read(spawn(id)..'.CleanName')),id,reason)
+                samples[#samples+1]=string.format('%s (%d): %s',tostring(read(spawn(id).CleanName())),id,reason)
             end
         end
     end
     if best then
         local ready,reason=M.namedPullReady(r,best)
         if not ready then
-            s.scanSummary=reason..' ('..tostring(read(spawn(best)..'.CleanName'))..')'
+            s.scanSummary=reason..' ('..tostring(read(spawn(best).CleanName()))..')'
             return nil
         end
         s.scanSummary=string.format('Found %d NPCs; selected ID %d (path %.0f%s)',#ids,best,bestPath,
@@ -556,7 +557,7 @@ local function selectTarget(r,s,method)
 end
 local function setPullTarget(r,s,id,path)
     if s.rejectedReasons then s.rejectedReasons[id]=nil end
-    s.pullId=id;s.pullName=tostring(read(spawn(id)..'.CleanName'))
+    s.pullId=id;s.pullName=tostring(read(spawn(id).CleanName()))
     s.approachDistance=nil;s.approachProgressAt=now()
     s.deadline=now()+clamp(math.ceil((path or 0)/15)*1000+10000,15000,90000)
     s.pathLength=path;s.nextRescan=now()+1000;s.faceId=nil;s.navApproachRange=nil;s.nextCrowdCheck=nil
@@ -602,7 +603,7 @@ local function beginReacquire(r,s,id,reason)
         s.pullTagAt=nil;s.pullFadeAt=nil;s.pullFadeEnded=nil;s.pullFadeCast=nil
         s.reacquireAttempts=0
     end
-    s.pullId=id;s.pullName=tostring(read(spawn(id)..'.CleanName'))
+    s.pullId=id;s.pullName=tostring(read(spawn(id).CleanName()))
     s.waitMobId=id;s.phase='reacquire';s.reacquireDeadline=now()+45000
     s.action=nil;s.engageDeadline=nil;s.navApproachRange=nil
     s.nextCrowdCheck=nil;s.faceId=nil
@@ -611,18 +612,18 @@ end
 local function requestTag(r,s,method,t)
     stopNav(r,s)
     -- Do not fire on a previous target or while navigation is still stopping.
-    if num('Target.ID')~=s.pullId then
+    if num(TLO.Target.ID())~=s.pullId then
         command(r,'/squelch /target id '..s.pullId);status(r,s,'Targeting '..s.pullName);return
     end
     if stunned() then status(r,s,'Stunned; waiting before tagging');return end
-    if not yes('Me.Standing') then command(r,'/stand');status(r,s,'Standing to pull');return end
-    if yes('Navigation.Active') or yes('Me.Moving') then status(r,s,'Waiting for movement to stop before tagging');return end
-    if s.abilityPending or num('Me.Casting.ID')>0 then status(r,s,'Waiting for current ability before tagging');return end
-    if not yes(method.ready) then status(r,s,'Waiting for '..method.name..' readiness');return end
+    if not yes(TLO.Me.Standing()) then command(r,'/stand');status(r,s,'Standing to pull');return end
+    if yes(TLO.Navigation.Active()) or yes(TLO.Me.Moving()) then status(r,s,'Waiting for movement to stop before tagging');return end
+    if s.abilityPending or num(TLO.Me.Casting.ID())>0 then status(r,s,'Waiting for current ability before tagging');return end
+    if not yes(method.ready()) then status(r,s,'Waiting for '..method.name..' readiness');return end
     if not canTag(r,s.pullId,method) then return end
     if crowdedTarget(s.pullId) then rejectCrowded(r,s);return end
     if s.faceId~=s.pullId then command(r,'/face fast');s.faceId=s.pullId end
-    local ping=math.max(0,num('EverQuest.Ping'))
+    local ping=math.max(0,num(TLO.EverQuest.Ping()))
     local confirmWindow=math.max(300,3*ping)
     s.engageDeadline=s.engageDeadline or (t+5000)
     s.pullTagAt=t
@@ -633,19 +634,19 @@ local function requestTag(r,s,method,t)
     s.nextAction=t+math.max(500,method.castTime+confirmWindow)
     s.phase='awaitAggro'
     r:log(string.format('Monk pull request: %s target=%d distance=%.1f range=%.1f ready=TRUE command=%s',
-        method.name,s.pullId,num(spawn(s.pullId)..'.Distance3D'),method.range,method.command))
+        method.name,s.pullId,num(spawn(s.pullId).Distance3D()),method.range,method.command))
     status(r,s,'Requested '..method.name..' on '..s.pullName..'; waiting for activation')
 end
 local function observeAction(r,s,t)
     local a=s.action
     if not a or a.confirmed then return end
-    if read(a.ready)=='FALSE' or num('Me.Casting.ID')>0 then
+    if read(a.ready())=='FALSE' or num(TLO.Me.Casting.ID())>0 then
         a.confirmed=true;a.aggroGrace=t+2000
         r:log('Monk pull activation confirmed: '..a.name..' target='..s.pullId)
         status(r,s,'Activated '..a.name..'; waiting for aggro')
     elseif t>=a.confirmAt and not a.reported then
         a.reported=true
-        r:log('Monk pull activation not confirmed: '..a.name..' target='..s.pullId..' readiness='..tostring(read(a.ready)))
+        r:log('Monk pull activation not confirmed: '..a.name..' target='..s.pullId..' readiness='..tostring(read(a.ready())))
     end
 end
 
@@ -693,7 +694,7 @@ local function discoverAbilities(r,s)
     -- CombatAbility[n] returns the learned spell (whereas [name] returns
     -- its index). Enumerate once, not a full name/rank scan every pulse.
     for i=1,400 do
-        local name=read('Me.CombatAbility['..i..'].Name')
+        local name=read(TLO.Me.CombatAbility(i).Name())
         if present(name) then
             local base=baseName(name):lower()
             local rank=name:match(' Rk%. III$') and 3 or (name:match(' Rk%. II$') and 2 or 1)
@@ -708,15 +709,15 @@ local function discoverAbilities(r,s)
                 classified[base:lower()]=true
                 if not disc[family] then
                     local name=spell.name
-                    disc[family]={kind='disc',name=name,ready='Me.CombatAbilityReady['..name..']',
+                    disc[family]={kind='disc',name=name,ready=function() return TLO.Me.CombatAbilityReady(name)() end,
                         line=string.format('/doability %q',name),spell=name,
-                        cost=num('Spell['..name..'].EnduranceCost'),
-                        cast=num('Spell['..name..'].MyCastTime.Raw'),
-                        trigger=read('Spell['..name..'].Trigger[1].Name')}
+                        cost=num(TLO.Spell(name).EnduranceCost()),
+                        cast=num(TLO.Spell(name).MyCastTime.Raw()),
+                        trigger=read(TLO.Spell(name).Trigger(1).Name())}
                     if family=='recovery' or family=='combatRecovery' then
                         -- The recovery line's third effect is its endurance
                         -- activation cap (Dantea's Breather III is 29%).
-                        local cap=num('Spell['..name..'].Base[3]')
+                        local cap=num(TLO.Spell(name).Base(3)())
                         disc[family].enduCap=(cap>0 and cap<=100) and cap or 15
                     end
                     summary[#summary+1]=family..'='..name..(disc[family].enduCap and ' (endurance cap '..disc[family].enduCap..'%)' or '')
@@ -725,25 +726,25 @@ local function discoverAbilities(r,s)
         end
     end
     for _,name in ipairs(aaNames) do
-        local e='Me.AltAbility['..name..']'
-        local id=num(e..'.ID')
+        local e=TLO.Me.AltAbility(name)
+        local id=num(e.ID())
         if id>0 then
-            aa[name]={kind='aa',name=name,ready='Me.AltAbilityReady['..name..']',
-                line='/alt act '..id,spell=read(e..'.Spell.Name'),cast=num(e..'.Spell.MyCastTime.Raw'),
-                trigger=read(e..'.Spell.Trigger[1].Name')}
+            aa[name]={kind='aa',name=name,ready=function() return TLO.Me.AltAbilityReady(name)() end,
+                line='/alt act '..id,spell=read(e.Spell.Name()),cast=num(e.Spell.MyCastTime.Raw()),
+                trigger=read(e.Spell.Trigger(1).Name())}
             summary[#summary+1]='AA='..name
         end
     end
     for _,name in ipairs(skillNames) do
-        if num('Me.Skill['..name..']')>0 then
-            skill[name]={kind='skill',name=name,ready='Me.AbilityReady['..name..']',
+        if num(TLO.Me.Skill(name)())>0 then
+            skill[name]={kind='skill',name=name,ready=function() return TLO.Me.AbilityReady(name)() end,
                 line='/doability '..name,cast=0}
             summary[#summary+1]='skill='..name
         end
     end
     table.sort(summary)
     s.abilities={disc=disc,aa=aa,skill=skill};s.abilityRetry={};s.abilityPending=nil
-    s.abilityLevel=num('Me.Level');s.nextAbilityScan=now()+60000
+    s.abilityLevel=num(TLO.Me.Level());s.nextAbilityScan=now()+60000
     r:log('Monk abilities resolved: '..(#summary>0 and table.concat(summary,'; ') or 'no classified abilities learned'))
     local unclassified={}
     for base,entry in pairs(learned) do
@@ -755,17 +756,17 @@ local function discoverAbilities(r,s)
     end
 end
 local function discActive()
-    return num('Me.ActiveDisc.ID')>0 or present(read('Me.ActiveDisc.Name'))
+    return num(TLO.Me.ActiveDisc.ID())>0 or present(read(TLO.Me.ActiveDisc.Name()))
 end
 local function buffActive(name)
-    return present(name) and (num('Me.Buff['..name..'].ID')>0 or num('Me.Song['..name..'].ID')>0)
+    return present(name) and (num(TLO.Me.Buff(name).ID())>0 or num(TLO.Me.Song(name).ID())>0)
 end
 local function observeAbility(r,s,t)
     local p=s.abilityPending
     if not p then return end
     local a=p.ability
-    if read(a.ready)=='FALSE' or (a.kind=='disc' and read('Me.ActiveDisc.Name')==a.name) or
-       (a.cast>0 and num('Me.Casting.ID')>0) or (a.buff and (buffActive(a.spell) or buffActive(a.trigger))) then
+    if read(a.ready())=='FALSE' or (a.kind=='disc' and read(TLO.Me.ActiveDisc.Name())==a.name) or
+       (a.cast>0 and num(TLO.Me.Casting.ID())>0) or (a.buff and (buffActive(a.spell) or buffActive(a.trigger))) then
         s.abilityPending=nil;s.lastAbility=a.name
         r:log('Monk ability confirmed: '..a.name)
     elseif t>=p.deadline then
@@ -774,12 +775,12 @@ local function observeAbility(r,s,t)
     end
 end
 local function useAbility(r,s,a,options)
-    if not a or s.abilityPending or not yes(a.ready) or now()<(s.abilityRetry[a.name] or 0) then return false end
+    if not a or s.abilityPending or not yes(a.ready()) or now()<(s.abilityRetry[a.name] or 0) then return false end
     options=options or {}
-    if (a.cast or 0)>0 and (yes('Me.Moving') or options.instant) then return false end
-    if a.cost and a.cost>0 and num('Me.CurrentEndurance')<a.cost then return false end
-    if a.enduCap and num('Me.PctEndurance')>a.enduCap then return false end
-    if options.slot and discActive() and not (options.defensive and read('Spell['..a.spell..'].StacksWithDiscs')=='TRUE') then return false end
+    if (a.cast or 0)>0 and (yes(TLO.Me.Moving()) or options.instant) then return false end
+    if a.cost and a.cost>0 and num(TLO.Me.CurrentEndurance())<a.cost then return false end
+    if a.enduCap and num(TLO.Me.PctEndurance())>a.enduCap then return false end
+    if options.slot and discActive() and not (options.defensive and read(TLO.Spell(a.spell).StacksWithDiscs())=='TRUE') then return false end
     if options.buff and (buffActive(a.spell) or buffActive(a.trigger) or not Buffs.selfStacks(a.spell)) then return false end
     a.buff=options.buff
     command(r,a.line)
@@ -796,8 +797,8 @@ local function campPickup(r,s,hostile,assist,t)
     if s.phase~='waitingMob' or not s.camp or t>=(s.waitMobDeadline or 0) or
         campDistance(s)>math.min(12,cfg(r,'AutoCampRadius')) or cfg(r,'MonkUseAbilities')~=1 or
         not npc(id) or trap(id) or #hostile>=3 or (assist and assist~=id) or
-        not yes('Me.Standing') or stunned() or
-        num('Me.Casting.ID')>0 then return false end
+        not yes(TLO.Me.Standing()) or stunned() or
+        num(TLO.Me.Casting.ID())>0 then return false end
     local listed=false
     for _,other in ipairs(hostile) do
         if other==id then listed=true
@@ -806,21 +807,21 @@ local function campPickup(r,s,hostile,assist,t)
     if not listed then return false end
     if t<(s.campPickupUntil or 0) then return true end
     local a=s.abilities and s.abilities.aa['Moving Mountains']
-    if not a or s.abilityPending or not yes(a.ready) or t<(s.abilityRetry[a.name] or 0) then return false end
+    if not a or s.abilityPending or not yes(a.ready()) or t<(s.abilityRetry[a.name] or 0) then return false end
     local e=spawn(id)
-    local dist=tonumber(read(e..'.Distance3D'))
-    local melee=num(e..'.MaxRangeTo')
-    local range=num('Me.AltAbility[Moving Mountains].Spell.MyRange')
-    if range<=0 then range=num('Me.AltAbility[Moving Mountains].Spell.Range') end
+    local dist=tonumber(e.Distance3D())
+    local melee=num(e.MaxRangeTo())
+    local range=num(TLO.Me.AltAbility('Moving Mountains').Spell.MyRange())
+    if range<=0 then range=num(TLO.Me.AltAbility('Moving Mountains').Spell.Range()) end
     if not dist or melee<=0 or dist<=melee or range<=0 or dist>range or
-        not yes(e..'.LineOfSight') or read(e..'.CanEngage')=='FALSE' or crowdedTarget(id) then return false end
+        not yes(e.LineOfSight()) or read(e.CanEngage())=='FALSE' or crowdedTarget(id) then return false end
     -- Keep the pickup opportunity while the return movement settles.
-    if yes('Navigation.Active') or yes('Me.Moving') or yes('MoveTo.Moving') then return true end
-    if num('Target.ID')~=id then
+    if yes(TLO.Navigation.Active()) or yes(TLO.Me.Moving()) or yes(TLO.MoveTo.Moving()) then return true end
+    if num(TLO.Target.ID())~=id then
         command(r,'/squelch /target id '..id)
         return true
     end
-    if num('Target.Mezzed.SpellID')>0 then return false end
+    if num(TLO.Target.Mezzed.SpellID())>0 then return false end
     if useAbility(r,s,a) then
         s.campPickupUntil=now()+1500
         r:log(string.format('Monk camp pickup: Moving Mountains target=%d distance=%.1f range=%.1f',id,dist,range))
@@ -832,7 +833,7 @@ end
 -- only instant abilities are allowed while navigating.
 local function selfProtection(r,s,mode)
     if cfg(r,'MonkUseAbilities')~=1 or not s.abilities or s.abilityPending or
-       num('Me.Casting.ID')>0 or not yes('Me.Standing') or feigning() or yes('Me.Stunned') then return false end
+       num(TLO.Me.Casting.ID())>0 or not yes(TLO.Me.Standing()) or feigning() or yes(TLO.Me.Stunned()) then return false end
     local kit=s.abilities
     local hp=(Health.percent() or 0)
     local moving=mode=='pull'
@@ -841,11 +842,11 @@ local function selfProtection(r,s,mode)
         return useAbility(r,s,a,options)
     end
     if hp>0 and hp<=(moving and 75 or 70) and use(kit.skill.Mend) then return true end
-    if kit.aa['Purify Body'] and yes(kit.aa['Purify Body'].ready) then
-        local detrimental=num('Me.CountersDisease')+num('Me.CountersPoison')+num('Me.CountersCurse')+num('Me.CountersCorruption')>0
+    if kit.aa['Purify Body'] and yes(kit.aa['Purify Body'].ready()) then
+        local detrimental=num(TLO.Me.CountersDisease())+num(TLO.Me.CountersPoison())+num(TLO.Me.CountersCurse())+num(TLO.Me.CountersCorruption())>0
         if not detrimental then
             for _,effect in ipairs({'Dotted','Rooted','Snared','Slowed','Silenced'}) do
-                if num('Me.'..effect..'.ID')>0 then detrimental=true;break end
+                if num(TLO.Me[effect].ID())>0 then detrimental=true;break end
             end
         end
         if detrimental and use(kit.aa['Purify Body']) then return true end
@@ -864,11 +865,11 @@ end
 -- manually feigned or resume attacking before the hate has dropped.
 local function requestFeign(r,s,mode,reason)
     if cfg(r,'MonkAutoFD')~=1 or not s.abilities or now()<(s.nextFeign or 0) or
-       feigning() or yes('Me.Stunned') or not yes('Me.Standing') then return false end
+       feigning() or yes(TLO.Me.Stunned()) or not yes(TLO.Me.Standing()) then return false end
     s.fdRetry=s.fdRetry or {}
     local kit=s.abilities
     local function ready(a)
-        return a and yes(a.ready) and now()>=(s.fdRetry[a.name] or 0)
+        return a and yes(a.ready()) and now()>=(s.fdRetry[a.name] or 0)
     end
     local aa=kit.aa['Imitate Death']
     local skill=kit.skill['Feign Death']
@@ -877,23 +878,23 @@ local function requestFeign(r,s,mode,reason)
         r:logAction('monk-fd-unavailable','Monk emergency feign unavailable: '..reason)
         return false
     end
-    if num('Me.Casting.ID')>0 then
+    if num(TLO.Me.Casting.ID())>0 then
         -- Actual top hate or critical HP takes priority over a cast;
         -- even a previously observed cast may still be in progress.
         command(r,'/stopcast');s.abilityPending=nil
         s.nextFeign=now()+250
         return true
     end
-    local wasInvis=yes('Me.Invis')
+    local wasInvis=yes(TLO.Me.Invis())
     local ownedAttack,ownedStick=s.attackOwned,s.stickOwned
     stopNav(r,s);stopCombat(r,s)
     -- Native attack can still be on if the player initiated it manually.
-    if not ownedAttack and yes('Me.Combat') then command(r,'/squelch /attack off') end
-    if not ownedStick and yes('Stick.Active') then command(r,'/stick off') end
+    if not ownedAttack and yes(TLO.Me.Combat()) then command(r,'/squelch /attack off') end
+    if not ownedStick and yes(TLO.Stick.Active()) then command(r,'/stick off') end
     s.abilityPending=nil
     command(r,a.line)
     local t=now()
-    s.feign={mode=mode,stage='requested',name=a.name,deadline=t+math.max(750,(a.cast or 0)+500,3*num('EverQuest.Ping')),wasInvis=wasInvis}
+    s.feign={mode=mode,stage='requested',name=a.name,deadline=t+math.max(750,(a.cast or 0)+500,3*num(TLO.EverQuest.Ping())),wasInvis=wasInvis}
     s.feign.clearInvis=a.name=='Imitate Death' and not wasInvis
     status(r,s,'Emergency feign: '..a.name..' ('..reason..')')
     r:log('Monk FD request: '..a.name..' mode='..mode..' hp='..(Health.percent() or 0)..' reason='..reason)
@@ -951,7 +952,7 @@ local function handleFeign(r,s,hostile,hate,assist)
         elseif t>=p.deadline then
             s.fdRetry[p.name]=t+5000;s.feign=nil;s.nextNav=0
             r:log('Monk FD unconfirmed: '..p.name..'; will try alternate if ready')
-            if p.name=='Imitate Death' and not p.wasInvis and yes('Me.Invis') then command(r,'/makemevisible') end
+            if p.name=='Imitate Death' and not p.wasInvis and yes(TLO.Me.Invis()) then command(r,'/makemevisible') end
         end
         return true
     end
@@ -969,7 +970,7 @@ local function handleFeign(r,s,hostile,hate,assist)
             -- to heal, and confirm a requested Mend before recovering.
             if cfg(r,'MonkUseAbilities')==1 and s.abilities and hp>0 and
                 hp<=(p.mode=='pull' and 75 or 70) and not stunned() and
-                num('Me.Casting.ID')==0 and useAbility(r,s,s.abilities.skill.Mend) then return true end
+                num(TLO.Me.Casting.ID())==0 and useAbility(r,s,s.abilities.skill.Mend) then return true end
             if s.abilityPending and s.abilityPending.ability.name=='Mend' then return true end
             local healthy=hp>=math.max(60,cfg(r,'MonkEmergencyFDHP')+10)
             -- A puller with a complete hate reset can return to the healer
@@ -1001,7 +1002,7 @@ local function handleFeign(r,s,hostile,hate,assist)
             if not stunned() and t>=(p.nextStand or 0) then command(r,'/stand');p.nextStand=t+500 end
             return true
         end
-        if not yes('Me.Standing') or stunned() then return true end
+        if not yes(TLO.Me.Standing()) or stunned() then return true end
         s.feign=nil;s.nextFeign=0
         if requestFeign(r,s,p.mode,'previous feign failed under damage') then
             if s.feign then
@@ -1025,10 +1026,10 @@ local function handleFeign(r,s,hostile,hate,assist)
         if t>=(p.nextStand or 0) then command(r,'/stand');p.nextStand=t+1000 end
         return true
     end
-    if not yes('Me.Standing') then return true end
+    if not yes(TLO.Me.Standing()) then return true end
     -- Imitate Death supplies its own temporary invisibility. Remove only
     -- invisibility created by this automated escape, not a manual buff.
-    if (p.clearInvis or (p.name=='Imitate Death' and not p.wasInvis)) and yes('Me.Invis') then
+    if (p.clearInvis or (p.name=='Imitate Death' and not p.wasInvis)) and yes(TLO.Me.Invis()) then
         if t>=(p.nextVisible or 0) then command(r,'/makemevisible');p.nextVisible=t+1000 end
         return true
     end
@@ -1039,11 +1040,11 @@ end
 -- restricted to confirmed camp fights, not the pulling state machine.
 local function abilityTick(r,s,mode,hostile)
     if cfg(r,'MonkUseAbilities')~=1 or cfg(r,'UseMelee')~=1 or not s.abilities or
-       s.abilityPending or num('Me.Casting.ID')>0 or yes('Navigation.Active') or
-       not yes('Me.Standing') or yes('Me.Invis') or feigning() or stunned() then return false end
+       s.abilityPending or num(TLO.Me.Casting.ID())>0 or yes(TLO.Navigation.Active()) or
+       not yes(TLO.Me.Standing()) or yes(TLO.Me.Invis()) or feigning() or stunned() then return false end
     if selfProtection(r,s,mode) then return true end
     local kit=s.abilities
-    local hp,endu=(Health.percent() or 0),num('Me.PctEndurance')
+    local hp,endu=(Health.percent() or 0),num(TLO.Me.PctEndurance())
     local function d(key,options) return useAbility(r,s,kit.disc[key],options) end
     local function aa(name,options) return useAbility(r,s,kit.aa[name],options) end
     local function skill(name) return useAbility(r,s,kit.skill[name]) end
@@ -1061,21 +1062,21 @@ local function abilityTick(r,s,mode,hostile)
                aa("Swift Tails' Chant",buff) or d('wind',buff) or (endu<=25 and d('breaths'))) then return true end
             return false -- sit before spending time on incidental aura refreshes
         end
-        if not present(read('Me.Aura[1].Name')) and d('aura') then return true end
+        if not present(read(TLO.Me.Aura(1).Name())) and d('aura') then return true end
         return false
     end
     if mode~='combat' then return false end
     if endu<=25 and (d('combatRecovery',buff) or aa("Swift Tails' Chant",buff) or d('wind',buff)) then return true end
     local e=spawn(s.combatId)
-    local range=num('Target.MaxRangeTo')
-    local dist=tonumber(read(e..'.Distance3D'))
-    if range<=0 or not dist or dist>range*0.95 or not yes(e..'.LineOfSight') then return false end
-    local targetHP=num(e..'.PctHPs')
+    local range=num(TLO.Target.MaxRangeTo())
+    local dist=tonumber(e.Distance3D())
+    if range<=0 or not dist or dist>range*0.95 or not yes(e.LineOfSight()) then return false end
+    local targetHP=num(e.PctHPs())
     -- Shed hate before spending more endurance or starting damage burns.
-    if math.max(s.maxAggro or 0,num('Me.PctAggro'))>=80 and aa('Silent Strikes',buff) then return true end
+    if math.max(s.maxAggro or 0,num(TLO.Me.PctAggro()))>=80 and aa('Silent Strikes',buff) then return true end
     -- Count only live encounter NPCs physically inside the anchored camp.
     -- Extended targets still on the way or elsewhere in the zone are not adds.
-    local named=yes(e..'.Named')
+    local named=yes(e.Named())
     local inCamp,includesTarget=0,false
     for _,id in ipairs(hostile) do
         if id==s.combatId then includesTarget=true end
@@ -1092,8 +1093,8 @@ local function abilityTick(r,s,mode,hostile)
         if hard then return d(key,options) end
         local a=kit.disc[key]
         if not a or endu<=reserve or (once and s.normalUsed[key]) then return false end
-        local maxEnd=num('Me.MaxEndurance')
-        if maxEnd>0 and a.cost and a.cost>0 and num('Me.CurrentEndurance')-a.cost<maxEnd*reserve/100 then return false end
+        local maxEnd=num(TLO.Me.MaxEndurance())
+        if maxEnd>0 and a.cost and a.cost>0 and num(TLO.Me.CurrentEndurance())-a.cost<maxEnd*reserve/100 then return false end
         if d(key,options) then if once then s.normalUsed[key]=true end;return true end
         return false
     end
@@ -1105,7 +1106,7 @@ local function abilityTick(r,s,mode,hostile)
            d('stance') or d('balance') or d('technique') or (endu<85 and aa("Swift Tails' Chant",buff)) then return true end
         -- Single-target version only, and only with Speed Focus. Do not
         -- break mez or pull extra nearby mobs with Destructive Force.
-        if kit.disc.speed and read('Me.ActiveDisc.Name')==kit.disc.speed.name and aa('Focused Destructive Force',buff) then return true end
+        if kit.disc.speed and read(TLO.Me.ActiveDisc.Name())==kit.disc.speed.name and aa('Focused Destructive Force',buff) then return true end
     end
     if hard and hp>65 and d('storm',slot) then return true end
     -- Synergy and curse are valuable once per normal target; repeated
@@ -1113,7 +1114,7 @@ local function abilityTick(r,s,mode,hostile)
     if normalDisc('synergy',nil,true) or (targetHP>25 and (normalDisc('curse',nil,true) or aa('Two-Finger Wasp Touch'))) or
        (hard and (d('fists') or d('phantom') or d('fang') or d('sting'))) or normalDisc('precision') or normalDisc('shuriken') or
        (hp>=80 and targetHP>20 and aa('Five Point Palm')) then return true end
-    if num('Me.AltAbility[Intimidation].Rank')>1 and skill('Intimidation') then return true end
+    if num(TLO.Me.AltAbility('Intimidation').Rank())>1 and skill('Intimidation') then return true end
     return skill('Flying Kick') or skill('Round Kick') or skill('Kick') or
         (endu<25 and skill('Eagle Strike')) or skill('Tiger Claw') or skill('Dragon Punch') or skill('Tail Rake')
 end
@@ -1121,7 +1122,7 @@ end
 -- Basic camp combat uses the same attack and stick primitives as the
 -- bard/warrior; trained monk abilities are scheduled after engagement.
 local function engageCombat(r,s,hostile,assist)
-    if cfg(r,'UseMelee')~=1 or yes('Navigation.Active') or
+    if cfg(r,'UseMelee')~=1 or yes(TLO.Navigation.Active()) or
         (cfg(r,'ReturnToCamp')==1 and not s.camp) then return end
     if cfg(r,'ReturnToCamp')==1 and campDistance(s)>cfg(r,'AutoCampRadius')+40 then
         stopCombat(r,s);return
@@ -1129,9 +1130,9 @@ local function engageCombat(r,s,hostile,assist)
     local function valid(id)
         if not npc(id) or trap(id) then return false end
         local e=spawn(id)
-        local hp=num(e..'.PctHPs')
+        local hp=num(e.PctHPs())
         local threshold=cfg(r,'AutoAssistAt')
-        return read(e..'.CanEngage')~='FALSE' and yes(e..'.LineOfSight') and
+        return read(e.CanEngage())~='FALSE' and yes(e.LineOfSight()) and
             hp<=threshold and
             combatTargetInCamp(r,s,id)
     end
@@ -1145,7 +1146,7 @@ local function engageCombat(r,s,hostile,assist)
                 seen[candidateId] = true
                 candidates[#candidates + 1] = {
                     id = candidateId,
-                    hp = num(spawn(candidateId)..'.PctHPs'),
+                    hp = num(spawn(candidateId).PctHPs()),
                 }
             end
         end
@@ -1162,26 +1163,26 @@ local function engageCombat(r,s,hostile,assist)
         for _,candidate in ipairs(hostile) do
             local e=spawn(candidate)
             details[#details+1]=string.format('%d hp=%d campdist=%.0f los=%s',candidate,
-                num(e..'.PctHPs'),distance(position(e),s.camp),read(e..'.LineOfSight'))
+                num(e.PctHPs()),distance(position(e),s.camp),read(e.LineOfSight()))
             if #details>=5 then break end
         end
         r:logAction('monk-no-camp-target','Monk combat waiting: no eligible NPC inside camp (XTargets='..#hostile..') '..table.concat(details,'; '))
         return
     end
-    if num('Target.ID')~=id then
+    if num(TLO.Target.ID())~=id then
         command(r,'/squelch /target id '..id)
         r:logAction('monk-target:'..id,'Monk combat target request id='..id)
         return true
     end
     if stunned() then return true end
-    if not yes('Me.Standing') then command(r,'/stand');return true end
+    if not yes(TLO.Me.Standing()) then command(r,'/stand');return true end
     local t=now()
     s.combatId=id
-    local maxRange=num('Target.MaxRangeTo')
-    local targetDistance=tonumber(read(spawn(id)..'.Distance3D'))
-    local inRange=maxRange>0 and targetDistance and targetDistance<=maxRange*0.95 and yes(spawn(id)..'.LineOfSight')
+    local maxRange=num(TLO.Target.MaxRangeTo())
+    local targetDistance=tonumber(spawn(id).Distance3D())
+    local inRange=maxRange>0 and targetDistance and targetDistance<=maxRange*0.95 and yes(spawn(id).LineOfSight())
     local function approach()
-        if (not yes('Stick.Active') or read('Stick.Status')=='PAUSED') and yes('Plugin[MQ2MoveUtils].IsLoaded') and t>=(s.nextStick or 0) then
+        if (not yes(TLO.Stick.Active()) or read(TLO.Stick.Status())=='PAUSED') and yes(TLO.Plugin('MQ2MoveUtils').IsLoaded()) and t>=(s.nextStick or 0) then
             local range=maxRange*0.8
             if range>0 then
                 command(r,string.format('/stick %.1f moveback loose uw',range>29 and 25 or range))
@@ -1191,7 +1192,7 @@ local function engageCombat(r,s,hostile,assist)
         end
         return false
     end
-    if not yes('Me.Combat') then
+    if not yes(TLO.Me.Combat()) then
         -- Start movement before attack when the tank has caught a mob
         -- outside melee reach. Native attack otherwise immediately emits
         -- several out-of-range swings on every engagement.
@@ -1218,7 +1219,7 @@ local function maintainCombat(r,s,hostile,assist)
     for _,id in ipairs(hostile) do if id==s.combatId then listed=true;break end end
     local outsideCamp=cfg(r,'ReturnToCamp')==1 and
         (campDistance(s)>cfg(r,'AutoCampRadius')+40 or not combatTargetInCamp(r,s,s.combatId))
-    if outsideCamp or cfg(r,'UseMelee')~=1 or not listed or not npc(s.combatId) or num('Target.ID')~=s.combatId then
+    if outsideCamp or cfg(r,'UseMelee')~=1 or not listed or not npc(s.combatId) or num(TLO.Target.ID())~=s.combatId then
         stopCombat(r,s)
     end
 end
@@ -1227,7 +1228,7 @@ function M.classvarsetup(r)
     for _,f in ipairs(settings) do r:call('loadini','General',f[1],f[2],tostring(f[3])) end
     local encoded=cfg(r,'PullExcludeNames')
     if encoded=='__MIGRATE__' then
-        local legacy=r:expand({},'${Ini[${IniFileName},General,PullExcludeName,NULL]}')
+        local legacy=read(TLO.Ini(tostring(cfg(r,'IniFileName'))..',General,PullExcludeName,NULL')())
         legacy=legacy:match('^%s*(.-)%s*$')
         local names={}
         if legacy~='' and legacy:lower()~='null' then names[1]=legacy end
@@ -1243,7 +1244,7 @@ function M.setupspells(r)
     local s=state(r)
     suspendMelee(r,s)
     discoverAbilities(r,s)
-    if not yes('Plugin[MQ2Nav].IsLoaded') then command(r,'/plugin MQ2Nav load noauto') end
+    if not yes(TLO.Plugin('MQ2Nav').IsLoaded()) then command(r,'/plugin MQ2Nav load noauto') end
 end
 function M.inichanges(r)
     r:set({},'changetoini',0)
@@ -1300,7 +1301,7 @@ end
 function M.event_zoned(r,line)
     local s=state(r)
     if s.camp and (tostring(line):find('LOADING, PLEASE WAIT',1,true) or
-        s.camp.zone~=num('Zone.ID') or yes('Me.Zoning')) then
+        s.camp.zone~=num(TLO.Zone.ID()) or yes(TLO.Me.Zoning())) then
         invalidateCamp(r,s,'Zone changed; set a new camp')
     end
 end
@@ -1310,7 +1311,7 @@ function M.event_pullfadecast(r,line,name)
     local s=state(r)
     if s.pullId and s.pullTagAt and
         (s.phase=='awaitAggro' or s.phase=='returning' or s.phase=='waitingMob' or s.phase=='reacquire') and
-        tostring(name):lower()==tostring(s.pullName):lower() and num('Target.ID')==s.pullId then
+        tostring(name):lower()==tostring(s.pullName):lower() and num(TLO.Target.ID())==s.pullId then
         s.pullFadeCast=now()
     end
 end
@@ -1348,7 +1349,7 @@ function M.classmainloop(r)
     suspendMelee(r,s)
     Catalog.inventoryTick(r,'mnk')
     observeAbility(r,s,t)
-    if yes('Me.Zoning') or (s.camp and s.camp.zone~=num('Zone.ID')) or yes('Me.Hovering') then
+    if yes(TLO.Me.Zoning()) or (s.camp and s.camp.zone~=num(TLO.Zone.ID())) or yes(TLO.Me.Hovering()) then
         invalidateCamp(r,s,'Zone or respawn changed; set a new camp')
         return
     end
@@ -1357,7 +1358,7 @@ function M.classmainloop(r)
     local assist=assistTarget(r)
     hate=aggroSnapshot(hate,assist);s.maxAggro=hate.max
     if handleFeign(r,s,hostile,hate,assist) then return end
-    if yes('Me.Invis') or feigning() then
+    if yes(TLO.Me.Invis()) or feigning() then
         stopNav(r,s);stopCombat(r,s)
         s.pausedAt=s.pausedAt or t
         status(r,s,'Paused: invisible or feigned (pull state retained)')
@@ -1369,20 +1370,20 @@ function M.classmainloop(r)
         for _,key in ipairs({'deadline','engageDeadline','returnDeadline','waitMobDeadline','waitMobGrace','reacquireDeadline'}) do
             if s[key] then s[key]=s[key]+elapsed end
         end
-        s.pausedAt=nil;s.nextNav=0;s.returnProgressAt=t;s.returnPos=position('Me')
+        s.pausedAt=nil;s.nextNav=0;s.returnProgressAt=t;s.returnPos=position(TLO.Me)
     end
     if followName(r) then
         if s.camp then invalidateCamp(r,s,'Following; camp disabled') end
-        if not yes('Me.Combat') and #hostile==0 and num('Spawn[pc '..followName(r)..'].ID')>0 then r:call('followtoon') end
+        if not yes(TLO.Me.Combat()) and #hostile==0 and num(TLO.Spawn('pc '..followName(r)).ID())>0 then r:call('followtoon') end
         return
     end
     maintainCombat(r,s,hostile,assist)
-    local engaged=#hostile>0 or read('Me.CombatState')=='COMBAT' or yes('Me.Combat')
+    local engaged=#hostile>0 or read(TLO.Me.CombatState())=='COMBAT' or yes(TLO.Me.Combat())
     -- A dead owned mercenary retains a group slot with ID 0. Revive it
     -- when safely idle instead of blocking all subsequent pulls forever.
-    if not engaged and not assist and read('Mercenary.State')=='DEAD' and
-       not yes('Me.Moving') and not yes('Navigation.Active') and not yes('MoveTo.Moving') and
-       num('Me.Casting.ID')==0 and t>=(s.nextMercRevive or 0) then
+    if not engaged and not assist and read(TLO.Mercenary.State())=='DEAD' and
+       not yes(TLO.Me.Moving()) and not yes(TLO.Navigation.Active()) and not yes(TLO.MoveTo.Moving()) and
+       num(TLO.Me.Casting.ID())==0 and t>=(s.nextMercRevive or 0) then
         s.nextMercRevive=t+15000
         command(r,'/notify MMGW_ManageWnd MMGW_SuspendButton LeftMouseUp')
         r:log('Monk: Requested revival of own dead mercenary')
@@ -1395,16 +1396,16 @@ function M.classmainloop(r)
         end
         return
     end
-    if s.restOwned and not sitting() and yes('Me.Standing') and t>=(s.nextRestCommand or 0) then s.restOwned=nil end
+    if s.restOwned and not sitting() and yes(TLO.Me.Standing()) and t>=(s.nextRestCommand or 0) then s.restOwned=nil end
     if not s.camp and (cfg(r,'ReturnToCamp')==1 or not engaged and not assist) then
         -- Out-of-combat recovery is useful after a death or before camp is
         -- established, too. Do not require an active pull or camp to sit.
-        local endu=num('Me.PctEndurance')
+        local endu=num(TLO.Me.PctEndurance())
         if not engaged and not assist and endu<cfg(r,'PullMinEndurance') and
-           not yes('Me.Moving') and not yes('Navigation.Active') and not yes('MoveTo.Moving') and
-           not yes('Stick.Active') and num('Me.Casting.ID')==0 and not s.abilityPending then
+           not yes(TLO.Me.Moving()) and not yes(TLO.Navigation.Active()) and not yes(TLO.MoveTo.Moving()) and
+           not yes(TLO.Stick.Active()) and num(TLO.Me.Casting.ID())==0 and not s.abilityPending then
             status(r,s,string.format('Recovering endurance (%d%% / %d%%)',endu,cfg(r,'PullMinEndurance')))
-            if read('Me.CombatState')~='DEBUFFED' and yes('Me.Standing') and t>=(s.nextRestCommand or 0) then
+            if read(TLO.Me.CombatState())~='DEBUFFED' and yes(TLO.Me.Standing()) and t>=(s.nextRestCommand or 0) then
                 command(r,'/sit');s.restOwned=true;s.nextRestCommand=t+500
             end
         else status(r,s,'Set Group Camp Here first') end
@@ -1436,9 +1437,9 @@ function M.classmainloop(r)
     local hp=(Health.percent() or 0)
     local stuckReturn=false
     if s.phase=='returning' then
-        local pos=position('Me')
+        local pos=position(TLO.Me)
         if not s.returnPos or distance(pos,s.returnPos)>3 then s.returnPos=pos;s.returnProgressAt=t end
-        stuckReturn=s.navOwned and yes('Navigation.Active') and t-(s.returnProgressAt or t)>=3000
+        stuckReturn=s.navOwned and yes(TLO.Navigation.Active()) and t-(s.returnProgressAt or t)>=3000
         if stuckReturn then
             r:logAction('monk-return-stuck','Monk return stalled: hp='..hp..' campdist='..string.format('%.0f',campDistance(s)))
         end
@@ -1533,17 +1534,17 @@ function M.classmainloop(r)
                 -- geometry. Budget travel time before declaring it lost.
                 s.waitMobGrace=t+clamp(math.ceil((s.pathLength or 0)/15)*1000+8000,40000,60000)
                 s.waitMobDistance=distance(position(spawn(waitId)),s.camp);s.waitMobProgressAt=t
-                status(r,s,'Back at camp; waiting for '..tostring(read(spawn(waitId)..'.CleanName')))
+                status(r,s,'Back at camp; waiting for '..tostring(read(spawn(waitId).CleanName())))
             else
                 s.phase='idle';s.pullId=nil;s.pullName=nil;s.waitMobId=nil
                 status(r,s,'Back at camp')
             end
         elseif t>=(s.returnDeadline or math.huge) then
             invalidateCamp(r,s,'Return to camp timed out; set camp again')
-        elseif stuckReturn and t-(s.returnProgressAt or t)>=5000 and not yes('Me.Stunned') and num('Me.Rooted.ID')==0 then
+        elseif stuckReturn and t-(s.returnProgressAt or t)>=5000 and not yes(TLO.Me.Stunned()) and num(TLO.Me.Rooted.ID())==0 then
             stopNav(r,s);s.nextNav=0;s.returnProgressAt=t
             status(r,s,'Replanning stalled return to camp')
-        elseif t>=(s.nextNav or 0) and (not s.navOwned or (not yes('Navigation.Active') and t-(s.navStarted or 0)>1000)) then
+        elseif t>=(s.nextNav or 0) and (not s.navOwned or (not yes(TLO.Navigation.Active()) and t-(s.navStarted or 0)>1000)) then
             stopNav(r,s);s.nextNav=t+2000
             if not startNav(r,s,campCommand(s),8) then status(r,s,'Waiting for a navigable path back to camp') end
         end
@@ -1573,11 +1574,11 @@ function M.classmainloop(r)
             s.phase='idle';s.pullId=nil;s.pullName=nil;s.waitMobId=nil;s.nextPull=t+1500
             status(r,s,lost and 'Mob lost aggro before arriving; temporarily skipping' or 'Mob arrival wait complete')
         elseif campDistance(s)<=cfg(r,'AutoCampRadius') then
-            if not engaged and not assist and num('Me.PctEndurance')<cfg(r,'PullMinEndurance') and
-                not yes('Me.Moving') and not yes('Navigation.Active') and not yes('MoveTo.Moving') and
-                not yes('Stick.Active') and num('Me.Casting.ID')==0 and not s.abilityPending then
-                if not abilityTick(r,s,'idle',hostile) and read('Me.CombatState')~='DEBUFFED' and
-                    yes('Me.Standing') and t>=(s.nextRestCommand or 0) then
+            if not engaged and not assist and num(TLO.Me.PctEndurance())<cfg(r,'PullMinEndurance') and
+                not yes(TLO.Me.Moving()) and not yes(TLO.Navigation.Active()) and not yes(TLO.MoveTo.Moving()) and
+                not yes(TLO.Stick.Active()) and num(TLO.Me.Casting.ID())==0 and not s.abilityPending then
+                if not abilityTick(r,s,'idle',hostile) and read(TLO.Me.CombatState())~='DEBUFFED' and
+                    yes(TLO.Me.Standing()) and t>=(s.nextRestCommand or 0) then
                     command(r,'/sit');s.restOwned=true;s.nextRestCommand=t+500
                     r:logAction('monk-arrival-rest','Monk: Recovering endurance while awaiting incoming mob')
                 end
@@ -1596,7 +1597,7 @@ function M.classmainloop(r)
         local namedReady,namedReason=M.namedPullReady(r,s.pullId)
         if not namedReady then returnHome(r,s,namedReason);return end
         local method=pullMethod(r)
-        local dist=tonumber(read(spawn(s.pullId)..'.Distance3D'))
+        local dist=tonumber(spawn(s.pullId).Distance3D())
         if not dist then
             reject(r,s,'Pull target distance unavailable');return
         end
@@ -1612,13 +1613,13 @@ function M.classmainloop(r)
         if t>=(s.nextRescan or 0) then
             s.nextRescan=t+1000
             local id,path=selectTarget(r,s,method)
-            if id and id~=s.pullId and num(spawn(id)..'.Distance3D')<dist then
+            if id and id~=s.pullId and num(spawn(id).Distance3D())<dist then
                 stopNav(r,s);setPullTarget(r,s,id,path);return
             end
         end
         -- Give the closest mob a real LOS approach before skipping it.
         -- Stop as soon as it becomes taggable; never run past it to a farther mob.
-        if dist<=50 and not yes(spawn(s.pullId)..'.LineOfSight') then
+        if dist<=50 and not yes(spawn(s.pullId).LineOfSight()) then
             reject(r,s,'Pull target has blocked line of sight');return
         end
         if t>=(s.nextCrowdCheck or 0) then
@@ -1627,8 +1628,8 @@ function M.classmainloop(r)
         end
         if taggable then
             requestTag(r,s,method,t)
-        elseif not s.navOwned or (not yes('Navigation.Active') and t-(s.navStarted or 0)>1000) then
-            if yes('Navigation.Active') and not s.navOwned then status(r,s,'Waiting for navigation to stop');return end
+        elseif not s.navOwned or (not yes(TLO.Navigation.Active()) and t-(s.navStarted or 0)>1000) then
+            if yes(TLO.Navigation.Active()) and not s.navOwned then status(r,s,'Waiting for navigation to stop');return end
             local range=math.min(50,math.floor(method.range))
             if s.navOwned then
                 reject(r,s,'Navigation ended without a safe visible tag position');return
@@ -1640,7 +1641,7 @@ function M.classmainloop(r)
     end
     if s.phase=='awaitAggro' then
         observeAction(r,s,t)
-        if num('Me.Casting.ID')>0 and t<s.engageDeadline then return end
+        if num(TLO.Me.Casting.ID())>0 and t<s.engageDeadline then return end
         if #hostile>0 then
             returnHome(r,s,'Aggro confirmed',hostile[1]);return
         end
@@ -1662,7 +1663,7 @@ function M.classmainloop(r)
         requestTag(r,s,method,t)
         return
     end
-    local busyMovement=yes('Navigation.Active') or yes('MoveTo.Moving') or yes('Stick.Active') or yes('Me.Combat') or yes('Me.Moving')
+    local busyMovement=yes(TLO.Navigation.Active()) or yes(TLO.MoveTo.Moving()) or yes(TLO.Stick.Active()) or yes(TLO.Me.Combat()) or yes(TLO.Me.Moving())
     if engaged or assist then s.nextPull=t+1500 end
     if s.combatId then
         status(r,s,'Fighting extended target')
@@ -1684,23 +1685,23 @@ function M.classmainloop(r)
         abilityTick(r,s,'recovery',hostile)
         return
     end
-    if not busyMovement and num('Me.Casting.ID')==0 then
-        if not s.abilityPending and (s.abilityLevel~=num('Me.Level') or t>=(s.nextAbilityScan or 0)) then
+    if not busyMovement and num(TLO.Me.Casting.ID())==0 then
+        if not s.abilityPending and (s.abilityLevel~=num(TLO.Me.Level()) or t>=(s.nextAbilityScan or 0)) then
             discoverAbilities(r,s)
         end
         if s.abilityPending or abilityTick(r,s,'idle',hostile) then return end
     end
     -- Rest only when safely in camp and no cast, movement or encounter
     -- needs attention. Sitting permits fast out-of-combat regeneration.
-    if not busyMovement and num('Me.Casting.ID')==0 and not s.abilityPending then
-        local endu=num('Me.PctEndurance')
+    if not busyMovement and num(TLO.Me.Casting.ID())==0 and not s.abilityPending then
+        local endu=num(TLO.Me.PctEndurance())
         local health=(Health.percent() or 0)
         local endGoal,hpGoal=cfg(r,'PullMinEndurance'),cfg(r,'PullMinHP')
         if endu<endGoal or (health>0 and health<hpGoal) then
             local message=endu<endGoal and string.format('Recovering endurance (%d%% / %d%%)',endu,endGoal)
                 or string.format('Recovering health (%d%% / %d%%)',health,hpGoal)
             status(r,s,message)
-            if read('Me.CombatState')~='DEBUFFED' and yes('Me.Standing') and t>=(s.nextRestCommand or 0) then
+            if read(TLO.Me.CombatState())~='DEBUFFED' and yes(TLO.Me.Standing()) and t>=(s.nextRestCommand or 0) then
                 command(r,'/sit');s.restOwned=true;s.nextRestCommand=t+500
             end
             return
@@ -1714,26 +1715,26 @@ function M.classmainloop(r)
     end
     if cfg(r,'AutoPull')~=1 then status(r,s,'Camp active; auto pull off');return end
     if r.campfireHold then status(r,s,'Waiting for fellowship campfire creation');return end
-    if not yes('Navigation.MeshLoaded') then status(r,s,'Waiting for MQ2Nav zone mesh');return end
+    if not yes(TLO.Navigation.MeshLoaded()) then status(r,s,'Waiting for MQ2Nav zone mesh');return end
     if busyMovement then status(r,s,'Waiting for manual movement or attack to finish');return end
     if t<(s.abortPullUntil or 0) then status(r,s,'Waiting for accidental pull pack to reset');return end
     if t<s.nextPull then return end
-    if num('Me.Casting.ID')>0 then return end
+    if num(TLO.Me.Casting.ID())>0 then return end
     local ready,reason=groupReady(r)
     if not ready then status(r,s,reason);s.nextPull=t+1000;return end
     local method=pullMethod(r)
     if not method then status(r,s,'Waiting for Distant Strike');s.nextPull=t+1000;return end
     local id,path=selectTarget(r,s,method)
     if not id then status(r,s,s.scanSummary or 'No eligible reachable NPC in pull radius');s.nextPull=t+1000;return end
-    local selo=math.max(num("Me.BuffDuration[=Selo's Accelerando].Raw"),
-        num("Me.BuffDuration[=Selo's Accelerato].Raw"),num("Me.BuffDuration[=Selo's Sonata].Raw"))
+    local selo=math.max(num(TLO.Me.BuffDuration('=Selo\'s Accelerando').Raw()),
+        num(TLO.Me.BuffDuration('=Selo\'s Accelerato').Raw()),num(TLO.Me.BuffDuration('=Selo\'s Sonata').Raw()))
     if selo<30000 then
-        for i=1,math.min(5,num('Group.Members')) do
-            local e='Group.Member['..i..']'
-            if read(e..'.Class.ShortName')=='BRD' and num(e..'.ID')>0 and
-                not yes(e..'.Offline') and not yes(e..'.OtherZone') then
+        for i=1,math.min(5,num(TLO.Group.Members())) do
+            local e=TLO.Group.Member(i)
+            if read(e.Class.ShortName())=='BRD' and num(e.ID())>0 and
+                not yes(e.Offline()) and not yes(e.OtherZone()) then
                 if t>=(s.nextSeloRequest or 0) then
-                    require('automacros.transport').send(r,read(e..'.Name'),{kind='control',op='pullselo'})
+                    require('automacros.transport').send(r,read(e.Name()),{kind='control',op='pullselo'})
                     s.nextSeloRequest=t+5000
                 end
                 status(r,s,'Waiting for bard Selo refresh before pulling');return
@@ -1754,7 +1755,7 @@ function M.main(r)
         r:pump()
         if cfg(r,'changetoini')==1 then r:call('inichanges') end
         r:call('classmainloop')
-        if yes('Me.Hovering') then r:call('deathsub') end
+        if yes(TLO.Me.Hovering()) then r:call('deathsub') end
         mq.delay(100)
     end
 end

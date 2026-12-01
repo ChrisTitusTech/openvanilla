@@ -1,9 +1,11 @@
 -- Selo's Sonata is an instant AA trigger; its resulting speed buff has a different name.
 local mq=require('mq')
+local tlo=require('automacros.tlo')
+local TLO=tlo.TLO
+local read,num=tlo.str,tlo.number
 local Coord=require('automacros.coordination')
 local Buffs=require('automacros.buffs')
 local M={}
-local function read(r,e) return mq.parse('${'..e..'}') or 'NULL' end
 
 -- Locally installed spell data: rank I (12712) triggers group 108042,
 -- rank II (49586) triggers group 1408042. Trigger lookup by spell group
@@ -14,13 +16,13 @@ local seloNames={
 }
 
 local function effects(r)
-    local rank=read(r,'Me.AltAbility[3704].Spell.Name')
+    local rank=read(TLO.Me.AltAbility(3704).Spell.Name())
     if r.seloEffects and r.seloRank==rank then return r.seloEffects end
     local names={}
     local function add(n) if n and n~='' and n~='NULL' then names[n]=true end end
     add(seloNames[rank])
-    add(read(r,'Me.AltAbility[3704].Spell.Trigger.Name'))
-    for i=1,12 do add(read(r,'Me.AltAbility[3704].Spell.Trigger['..i..'].Name')) end
+    add(read(TLO.Me.AltAbility(3704).Spell.Trigger.Name()))
+    for i=1,12 do add(read(TLO.Me.AltAbility(3704).Spell.Trigger(i).Name())) end
     if not next(names) then
         add("Selo's Accelerando")
         add("Selo's Accelerato")
@@ -34,11 +36,11 @@ end
 function M.selo(r)
     local now=mq.gettime()
     if now<(r.seloNext or 0) or (r:get({},'castready') or 0)>0 then return false end
-    if read(r,'Me.Invis')=='TRUE' or read(r,'Me.State')=='FEIGN' or
-       (tonumber(read(r,'Me.Casting.ID')) or 0)>0 then return false end
+    if read(TLO.Me.Invis())=='TRUE' or read(TLO.Me.State())=='FEIGN' or
+       (tonumber(TLO.Me.Casting.ID()) or 0)>0 then return false end
     local remaining,active=0,nil
     for effect in pairs(effects(r)) do
-        local ms=tonumber(read(r,'Me.BuffDuration[='..effect..'].Raw')) or 0
+        local ms=tonumber(TLO.Me.BuffDuration('='..effect).Raw()) or 0
         if ms>remaining then remaining,active=ms,effect end
     end
     local pullRefresh=now<(r.pullSeloUntil or 0)
@@ -52,7 +54,7 @@ function M.selo(r)
         end
         return false
     end
-    if read(r,"Me.AltAbilityReady[Selo's Sonata]")~='TRUE' and read(r,'Me.AltAbilityReady[3704]')~='TRUE' then
+    if read(TLO.Me.AltAbilityReady('Selo\'s Sonata')())~='TRUE' and read(TLO.Me.AltAbilityReady(3704)())~='TRUE' then
         r.seloNext=now+1000
         return false
     end
@@ -64,13 +66,12 @@ function M.selo(r)
     r:log('Selo refresh requested remaining_ms='..remaining..' retry_ms=15000')
     return true
 end
-local function num(r,e) return tonumber(read(r,e)) or 0 end
 local function known(r,spell)
-    return spell and spell~='NULL' and spell~='' and num(r,'Me.Gem['..spell..']')>0 and
-        num(r,'Me.GemTimer['..spell..'].Raw')==0 and num(r,'Me.CurrentMana')>=num(r,'Spell['..spell..'].Mana')
+    return spell and spell~='NULL' and spell~='' and num(TLO.Me.Gem(spell)())>0 and
+        num(TLO.Me.GemTimer(spell).Raw())==0 and num(TLO.Me.CurrentMana())>=num(TLO.Spell(spell).Mana())
 end
 local function castTime(r,spell)
-    local ms=num(r,'Spell['..spell..'].MyCastTime.Raw')
+    local ms=num(TLO.Spell(spell).MyCastTime.Raw())
     return ms>0 and ms or 3000
 end
 local function queue(r,spell,reason,remaining)
@@ -82,34 +83,34 @@ end
 -- A non-mana melee class reports 0% mana. Only actual mana pools
 -- qualify, and Crescendo also restores health and endurance.
 local function groupNeedsRecovery(r)
-    local count=math.min(5,num(r,'Group.Members'))
+    local count=math.min(5,num(TLO.Group.Members()))
     if count<=0 then return false end
     for i=1,count do
-        local e='Group.Member['..i..']'
-        local hp=tonumber(read(r,e..'.PctHPs'))
-        if num(r,e..'.ID')>0 and hp and hp>0 and read(r,e..'.Offline')~='TRUE' and read(r,e..'.OtherZone')~='TRUE' then
-            local mana=tonumber(read(r,e..'.PctMana'))
-            local endu=tonumber(read(r,e..'.PctEndurance'))
-            if hp<85 or (num(r,e..'.MaxMana')>0 and mana and mana<80) or
-               (num(r,e..'.MaxEndurance')>0 and endu and endu<80) then return true end
+        local e=TLO.Group.Member(i)
+        local hp=tonumber(e.PctHPs())
+        if num(e.ID())>0 and hp and hp>0 and read(e.Offline())~='TRUE' and read(e.OtherZone())~='TRUE' then
+            local mana=tonumber(e.PctMana())
+            local endu=tonumber(e.PctEndurance())
+            if hp<85 or (num(e.MaxMana())>0 and mana and mana<80) or
+               (num(e.MaxEndurance())>0 and endu and endu<80) then return true end
         end
     end
-    return num(r,'Me.PctHPs')<85 or num(r,'Me.PctEndurance')<80
+    return num(TLO.Me.PctHPs())<85 or num(TLO.Me.PctEndurance())<80
 end
 local function encounter(r,maxRange)
-    local count=num(r,'Me.XTarget')
+    local count=num(TLO.Me.XTarget())
     if count<=0 then return 0,false,{} end
-    local slots=math.min(40,math.max(1,count,num(r,'Me.XTargetSlots')))
+    local slots=math.min(40,math.max(1,count,num(TLO.Me.XTargetSlots())))
     local seen,n,named,occupied={},0,false,0
     local radius=maxRange or (r:get({},'AutoCampRadius') or 60)+20
     for i=1,slots do
-        local id=num(r,'Me.XTarget['..i..'].ID')
+        local id=num(TLO.Me.XTarget(i).ID())
         if id>0 then occupied=occupied+1 end
-        local e='Spawn[id '..id..']'
-        if id>0 and not seen[id] and read(r,e..'.Type')=='NPC' and
-            read(r,e..'.Dead')~='TRUE' and num(r,e..'.Distance')<=radius then
+        local e=TLO.Spawn('id '..id)
+        if id>0 and not seen[id] and read(e.Type())=='NPC' and
+            read(e.Dead())~='TRUE' and num(e.Distance())<=radius then
             seen[id]=true;n=n+1
-            if read(r,e..'.Named')=='TRUE' then named=true end
+            if read(e.Named())=='TRUE' then named=true end
         end
         if occupied>=count then break end
     end
@@ -121,15 +122,15 @@ local function burstReason(r)
     local n,named=encounter(r)
     if named then return 'named-group-burst' end
     if n>=3 then return 'three-plus-group-burst' end
-    if num(r,'Me.PctEndurance')<=50 then return nil end
-    for i=1,math.min(5,num(r,'Group.Members')) do
-        local e='Group.Member['..i..']'
-        local class=read(r,e..'.Class.ShortName')
-        if (class=='MNK' or class=='WAR') and num(r,e..'.ID')>0 and
-            num(r,e..'.PctHPs')>0 and read(r,e..'.Offline')~='TRUE' and
-            read(r,e..'.OtherZone')~='TRUE' and read(r,e..'.Hovering')~='TRUE' and
-            read(r,e..'.Type')~='Corpse' and num(r,e..'.MaxEndurance')>0 then
-            local endu=tonumber(read(r,e..'.PctEndurance'))
+    if num(TLO.Me.PctEndurance())<=50 then return nil end
+    for i=1,math.min(5,num(TLO.Group.Members())) do
+        local e=TLO.Group.Member(i)
+        local class=read(e.Class.ShortName())
+        if (class=='MNK' or class=='WAR') and num(e.ID())>0 and
+            num(e.PctHPs())>0 and read(e.Offline())~='TRUE' and
+            read(e.OtherZone())~='TRUE' and read(e.Hovering())~='TRUE' and
+            read(e.Type())~='Corpse' and num(e.MaxEndurance())>0 then
+            local endu=tonumber(e.PctEndurance())
             if endu and endu>=0 and endu<80 then
                 return class=='MNK' and 'monk-endurance-burst' or 'warrior-endurance-burst'
             end
@@ -137,18 +138,18 @@ local function burstReason(r)
     end
 end
 local function releaseSong(r)
-    if num(r,'Me.Casting.ID')>0 then
-        r:command({},'/stopcast');mq.delay(500,function() return num(r,'Me.Casting.ID')==0 end)
+    if num(TLO.Me.Casting.ID())>0 then
+        r:command({},'/stopcast');mq.delay(500,function() return num(TLO.Me.Casting.ID())==0 end)
     end
-    return num(r,'Me.Casting.ID')==0
+    return num(TLO.Me.Casting.ID())==0
 end
 local function aa(r,name,id,target,slack,reason)
     local now=mq.gettime()
     r.bardAANext=r.bardAANext or {}
     if now<(r.bardAANext[name] or 0) or
-        (read(r,'Me.AltAbilityReady['..name..']')~='TRUE' and read(r,'Me.AltAbilityReady['..id..']')~='TRUE') then return false end
+        (read(TLO.Me.AltAbilityReady(name)())~='TRUE' and read(TLO.Me.AltAbilityReady(id)())~='TRUE') then return false end
     if not target and not Buffs.aaAllowed(id) then return false end
-    local cast=num(r,'Me.AltAbility['..id..'].Spell.MyCastTime.Raw')
+    local cast=num(TLO.Me.AltAbility(id).Spell.MyCastTime.Raw())
     if slack<cast+1500 then return false end
     r.bardAANext[name]=now+3000
     -- castready has expired; stop only the held/repeating song before an AA.
@@ -158,10 +159,10 @@ local function aa(r,name,id,target,slack,reason)
     return true
 end
 function M.defense(r)
-    if (r:get({},'castready') or 0)>0 or read(r,'Me.Invis')=='TRUE' or
-        read(r,'Me.Stunned')=='TRUE' or read(r,'Me.State')=='STUN' or read(r,'Me.State')=='FEIGN' then return false end
-    local hp=num(r,'Me.PctHPs')
-    if num(r,'Me.XTarget[1].ID')>0 and hp>0 and hp<=70 then
+    if (r:get({},'castready') or 0)>0 or read(TLO.Me.Invis())=='TRUE' or
+        read(TLO.Me.Stunned())=='TRUE' or read(TLO.Me.State())=='STUN' or read(TLO.Me.State())=='FEIGN' then return false end
+    local hp=num(TLO.Me.PctHPs())
+    if num(TLO.Me.XTarget(1).ID())>0 and hp>0 and hp<=70 then
         return aa(r,'Shield of Notes',361,nil,math.huge,'low-health-defense')
     end
     return false
@@ -170,18 +171,18 @@ end
 -- sleep the kill target and nearby unengaged NPCs, then be broken by melee.
 local function mezCap(r,spell)
     if not spell or spell=='NULL' then return 0 end
-    local effects=num(r,'Spell['..spell..'].NumEffects')
+    local effects=num(TLO.Spell(spell).NumEffects())
     for i=1,effects>0 and math.min(40,effects) or 12 do
-        if num(r,'Spell['..spell..'].Attrib['..i..']')==31 then
-            local cap=num(r,'Spell['..spell..'].Max['..i..']')
+        if num(TLO.Spell(spell).Attrib(i)())==31 then
+            local cap=num(TLO.Spell(spell).Max(i)())
             if cap>0 then return cap end
         end
     end
     return 0
 end
 local function spellRange(r,e)
-    local range=num(r,e..'.MyRange')
-    return range>0 and range or num(r,e..'.Range')
+    local range=num(e.MyRange())
+    return range>0 and range or num(e.Range())
 end
 -- A spellbook-backed control catalog: actual learned rank and effect
 -- strength determine selection, never character level alone.
@@ -205,10 +206,10 @@ local controlLines={
         'Wave of Somnolence','Wave of Torpor','Wave of Quietude','Wave of the Conductor','Wave of Dreams','Wave of Slumber'}},
 }
 local function slowScore(r,rank)
-    local prefix='Spell['..rank..']'
-    local score=num(r,prefix..'.SlowPct')
-    for i=1,math.min(12,num(r,prefix..'.NumEffects')) do
-        score=math.max(score,num(r,prefix..'.Trigger['..i..'].SlowPct'))
+    local prefix=TLO.Spell(rank)
+    local score=num(prefix.SlowPct())
+    for i=1,math.min(12,num(prefix.NumEffects())) do
+        score=math.max(score,num(prefix.Trigger(i).SlowPct()))
     end
     return score
 end
@@ -217,7 +218,7 @@ local function catalog(r,key)
     local candidates={}
     for _,name in ipairs(spec.names) do
         for _,rank in ipairs({name..' Rk. III',name..' Rk. II',name}) do
-            local book=num(r,'Me.Book['..rank..']')
+            local book=num(TLO.Me.Book(rank)())
             if book>0 then
                 local score=spec.mez and mezCap(r,rank) or slowScore(r,rank)
                 candidates[#candidates+1]={name=rank,score=score,book=book,order=#candidates+1}
@@ -250,21 +251,21 @@ function M.configureControl(r,key,refresh)
     local old=r:get({},spec.var)
     local gem=refresh and r.bardControlSlots[key] or r:get({},'spellgem')
     if refresh and not r.bardControlSlots[key] then
-        gem=num(r,'Me.Gem['..tostring(old)..']')
+        gem=num(TLO.Me.Gem(tostring(old))())
         if gem<=0 then
             gem=nil
-            for i=1,num(r,'Me.NumGems') do
-                if read(r,'Me.Gem['..i..'].Name')=='NULL' then gem=i;break end
+            for i=1,num(TLO.Me.NumGems()) do
+                if read(TLO.Me.Gem(i).Name())=='NULL' then gem=i;break end
             end
         end
     end
     for _,choice in ipairs(candidates) do
         local rank=choice.name
-        local actual=num(r,'Me.Gem['..rank..']')
-        if r:get({},'BringYourOwnSpells')~=1 and gem and gem>0 and gem<=num(r,'Me.NumGems') and
+        local actual=num(TLO.Me.Gem(rank)())
+        if r:get({},'BringYourOwnSpells')~=1 and gem and gem>0 and gem<=num(TLO.Me.NumGems()) and
             (actual<=0 or (not refresh and actual~=gem)) then
             r:call('memspells',rank,gem)
-            actual=num(r,'Me.Gem['..rank..']')
+            actual=num(TLO.Me.Gem(rank)())
         end
         if actual>0 then
             r:set({},spec.var,rank);r.bardControlSlots[key]=actual
@@ -272,7 +273,7 @@ function M.configureControl(r,key,refresh)
             if not refresh or old~=rank then
                 local label=key=='mez' and 'single-target mez' or key
                 r:log('Bard '..label..'='..rank..' gem='..actual..' '..(spec.mez and 'level_cap=' or 'slow_pct=')..
-                    choice.score..' range='..spellRange(r,'Spell['..rank..']'))
+                    choice.score..' range='..spellRange(r,TLO.Spell(rank)))
             end
             return old~=rank
         end
@@ -283,8 +284,8 @@ function M.configureControl(r,key,refresh)
 end
 function M.configureMez(r) return M.configureControl(r,'mez',false) end
 local function catalogAA(r)
-    local id=num(r,'Me.AltAbility[Dirge of the Sleepwalker].ID')
-    local spell=read(r,'Me.AltAbility[Dirge of the Sleepwalker].Spell.Name')
+    local id=num(TLO.Me.AltAbility('Dirge of the Sleepwalker').ID())
+    local spell=read(TLO.Me.AltAbility('Dirge of the Sleepwalker').Spell.Name())
     local signature=id..':'..spell
     if r.bardAACatalog~=signature then
         r.bardAACatalog=signature
@@ -298,13 +299,13 @@ function M.scanControlCatalog(r)
 end
 function M.controlSetupComplete(r)
     catalog(r,'areaMez');catalogAA(r)
-    r.bardControlLevel=num(r,'Me.Level');r.bardNextControlScan=mq.gettime()+60000
+    r.bardControlLevel=num(TLO.Me.Level());r.bardNextControlScan=mq.gettime()+60000
 end
 function M.refreshControl(r)
-    local now,level=mq.gettime(),num(r,'Me.Level')
+    local now,level=mq.gettime(),num(TLO.Me.Level())
     if level==r.bardControlLevel and now<(r.bardNextControlScan or 0) then return false end
-    if read(r,'Me.CombatState')=='COMBAT' or num(r,'Me.XTarget')>0 or read(r,'Me.Invis')=='TRUE' or
-        read(r,'Me.Moving')=='TRUE' or read(r,'Me.Stunned')=='TRUE' or read(r,'Me.State')=='FEIGN' then return false end
+    if read(TLO.Me.CombatState())=='COMBAT' or num(TLO.Me.XTarget())>0 or read(TLO.Me.Invis())=='TRUE' or
+        read(TLO.Me.Moving())=='TRUE' or read(TLO.Me.Stunned())=='TRUE' or read(TLO.Me.State())=='FEIGN' then return false end
     r.bardControlLevel=level;r.bardNextControlScan=now+60000
     local changed=false
     for _,key in ipairs({'mez','slow','areaSlow'}) do
@@ -314,38 +315,38 @@ function M.refreshControl(r)
     return changed
 end
 local function stopMelee(r)
-    if read(r,'Me.Combat')=='TRUE' then r:command({},'/squelch /attack off') end
-    if read(r,'Stick.Active')=='TRUE' or read(r,'Stick.Status')=='ON' then r:command({},'/stick off') end
+    if read(TLO.Me.Combat())=='TRUE' then r:command({},'/squelch /attack off') end
+    if read(TLO.Stick.Active())=='TRUE' or read(TLO.Stick.Status())=='ON' then r:command({},'/stick off') end
 end
 local function enemies(r,remote)
-    local count=num(r,'Me.XTarget');local list,seen={},{}
+    local count=num(TLO.Me.XTarget());local list,seen={},{}
     local function add(id,source)
-        local e='Spawn[id '..id..']'
-        if id<=0 or seen[id] or read(r,e..'.Type')~='NPC' or read(r,e..'.Dead')=='TRUE' or
-            read(r,e..'.Targetable')=='FALSE' or read(r,e..'.CanEngage')=='FALSE' or
-            read(r,e..'.Master.Type')=='PC' then return end
-        local hp,dist=num(r,e..'.PctHPs'),tonumber(read(r,e..'.Distance3D')) or num(r,e..'.Distance')
+        local e=TLO.Spawn('id '..id)
+        if id<=0 or seen[id] or read(e.Type())~='NPC' or read(e.Dead())=='TRUE' or
+            read(e.Targetable())=='FALSE' or read(e.CanEngage())=='FALSE' or
+            read(e.Master.Type())=='PC' then return end
+        local hp,dist=num(e.PctHPs()),tonumber(e.Distance3D()) or num(e.Distance())
         if dist<=150 then
-            seen[id]=true;list[#list+1]={id=id,hp=hp,dist=dist,named=read(r,e..'.Named')=='TRUE',
-                los=read(r,e..'.LineOfSight')=='TRUE',level=num(r,e..'.Level'),
-                name=read(r,e..'.CleanName'),animation=tonumber(read(r,e..'.Animation')),source=source}
+            seen[id]=true;list[#list+1]={id=id,hp=hp,dist=dist,named=read(e.Named())=='TRUE',
+                los=read(e.LineOfSight())=='TRUE',level=num(e.Level()),
+                name=read(e.CleanName()),animation=tonumber(e.Animation()),source=source}
         end
     end
     if count>0 then
-        for i=1,math.min(40,math.max(count,num(r,'Me.XTargetSlots'),1)) do
-            add(num(r,'Me.XTarget['..i..'].ID'),'xtarget')
+        for i=1,math.min(40,math.max(count,num(TLO.Me.XTargetSlots()),1)) do
+            add(num(TLO.Me.XTarget(i).ID()),'xtarget')
         end
     end
     if remote then add(remote,'tank-focus') end
     -- Hostiles attacking another group member may not have hit the bard's
     -- XTarget yet. Count only NPCs with a confirmed party victim; do not
     -- scan neutral mobs or another group's encounter into the CC list.
-    local group={[num(r,'Me.ID')]=true}
+    local group={[num(TLO.Me.ID())]=true}
     local active=count>0 or remote~=nil
-    for i=1,math.min(5,num(r,'Group.Members')) do
-        local g='Group.Member['..i..']';local id=num(r,g..'.ID')
+    for i=1,math.min(5,num(TLO.Group.Members())) do
+        local g=TLO.Group.Member(i);local id=num(g.ID())
         if id>0 then group[id]=true end
-        if read(r,g..'.Aggressive')=='TRUE' then active=true end
+        if read(g.Aggressive())=='TRUE' then active=true end
     end
     group[0]=nil
     if active then
@@ -353,13 +354,13 @@ local function enemies(r,remote)
         if now>=(r.bardNextGroupScan or 0) then
             r.bardNextGroupScan=now+500;r.bardGroupScan={}
             local search='npc targetable playerstate 4 radius 150 zradius 50'
-            for i=1,math.min(80,num(r,'SpawnCount['..search..']')) do
-                local id=num(r,'NearestSpawn['..i..','..search..'].ID')
+            for i=1,math.min(80,num(TLO.SpawnCount(search)())) do
+                local id=num(TLO.NearestSpawn(i..','..search).ID())
                 if id>0 then r.bardGroupScan[#r.bardGroupScan+1]=id end
             end
         end
         for _,id in ipairs(r.bardGroupScan or {}) do
-            if group[num(r,'Spawn[id '..id..'].TargetOfTarget.ID')] then add(id,'party-victim') end
+            if group[num(TLO.Spawn('id '..id).TargetOfTarget.ID())] then add(id,'party-victim') end
         end
         -- A successful mez can temporarily remove that mob's victim or
         -- XTarget. Retain known sleeping adds while the group is fighting.
@@ -383,7 +384,7 @@ function M.updateFocus(r)
     local chosen
     if remote then
         for _,m in ipairs(list) do if m.id==remote then chosen=m;break end end
-    else chosen=Coord.choose(list,r.bardFocus or num(r,'Me.GroupAssistTarget.ID')) end
+    else chosen=Coord.choose(list,r.bardFocus or num(TLO.Me.GroupAssistTarget.ID())) end
     local id=chosen and chosen.id
     if id~=r.bardFocus then
         stopMelee(r);r.bardFocus=id;r:log('Bard kill focus id='..tostring(id or 0))
@@ -392,10 +393,10 @@ function M.updateFocus(r)
     return chosen,list
 end
 local function buffRemaining(r,kind,spell)
-    local member=kind=='mez' and 'Target.Mezzed' or 'Target.Slowed'
-    if num(r,member..'.SpellID')>0 then return math.max(1000,num(r,member..'.Duration.Raw')) end
-    if spell and num(r,'Target.Buff['..spell..'].SpellID')>0 then
-        return math.max(1000,num(r,'Target.Buff['..spell..'].Duration.Raw'))
+    local member=kind=='mez' and TLO.Target.Mezzed or TLO.Target.Slowed
+    if num(member.SpellID())>0 then return math.max(1000,num(member.Duration.Raw())) end
+    if spell and num(TLO.Target.Buff(spell).SpellID())>0 then
+        return math.max(1000,num(TLO.Target.Buff(spell).Duration.Raw()))
     end
     return 0
 end
@@ -424,7 +425,7 @@ function M.slowFailure(r) immune(r,'slow') end
 function M.mezBroken(r,name,breaker)
     local function normalized(n) return tostring(n or ''):lower():gsub('_',' '):match('^%s*(.-)%s*$') end
     for id,e in pairs(r.bardControl or {}) do
-        if normalized(e.name or read(r,'Spawn[id '..id..'].CleanName'))==normalized(name) then
+        if normalized(e.name or read(TLO.Spawn('id '..id).CleanName()))==normalized(name) then
             e.mezUntil=nil;e.mezExpires=nil;e.nextTry=nil;e.brokenAt=mq.gettime()
             r:log('Bard mez broken id='..id..' by='..tostring(breaker)..'; rechecking')
         end
@@ -440,19 +441,19 @@ function M.areaSlowChoice(r,focus,list)
     if #list<3 or r:get({},'UseSlow')~=1 or now<(r.bardAreaNext or 0) then return end
     local spell=r:get({},'aeslowsong')
     if not known(r,spell) then return end
-    local e='Spell['..spell..']'
-    local delivery=read(r,e..'.TargetType')
-    local radius=num(r,e..'.AERange')
-    if (delivery~='PB AE' and delivery~='Caster PB NPC') or radius<=0 or num(r,e..'.SlowPct')<=0 then return end
+    local e=TLO.Spell(spell)
+    local delivery=read(e.TargetType())
+    local radius=num(e.AERange())
+    if (delivery~='PB AE' and delivery~='Caster PB NPC') or radius<=0 or num(e.SlowPct())<=0 then return end
     local byId={}
     for _,m in ipairs(list) do byId[m.id]=m end
     -- The cushion accounts for movement during the client cast request.
     local search='npc targetable radius '..math.ceil(radius+2)
-    local count=num(r,'SpawnCount['..search..']')
+    local count=num(TLO.SpawnCount(search)())
     if count<3 or count>40 then return end
     local due,seen={},{}
     for i=1,count do
-        local id=num(r,'NearestSpawn['..i..','..search..'].ID')
+        local id=num(TLO.NearestSpawn(i..','..search).ID())
         local m=byId[id];local control=r.bardControl[id] or {}
         if id<=0 or seen[id] or not m or not m.los or not awakeAnimations[m.animation] or
             now<(control.mezExpires or 0) or now<(control.mezUntil or 0) then return end
@@ -483,11 +484,11 @@ local function processAreaSlow(r,list,now)
     if not live or not e then p.index=p.index+1;p.selected=nil;return true end
     if p.selected~=id then
         stopMelee(r)
-        if num(r,'Target.ID')~=id then r:command({},'/squelch /target id '..id) end
+        if num(TLO.Target.ID())~=id then r:command({},'/squelch /target id '..id) end
         p.selected=id;p.checkUntil=now+1500
         return true
     end
-    local duration=num(r,'Target.ID')==id and buffRemaining(r,'slow',p.spell) or 0
+    local duration=num(TLO.Target.ID())==id and buffRemaining(r,'slow',p.spell) or 0
     if duration>0 then
         rememberControl(e,'slow',duration,now)
         r:log('Bard area slow confirmed id='..id..' duration_ms='..duration)
@@ -501,7 +502,7 @@ local function processAreaSlow(r,list,now)
 end
 function M.control(r,focus,list)
     local now=mq.gettime()
-    if read(r,'Me.Invis')=='TRUE' or read(r,'Me.Stunned')=='TRUE' or read(r,'Me.State')=='FEIGN' then
+    if read(TLO.Me.Invis())=='TRUE' or read(TLO.Me.Stunned())=='TRUE' or read(TLO.Me.State())=='FEIGN' then
         return r.bardCC~=nil or r.bardArea~=nil
     end
     if r.bardArea and processAreaSlow(r,list,now) then return true end
@@ -516,7 +517,7 @@ function M.control(r,focus,list)
         local e=r.bardControl[p.id]
         if p.issued then
             if (r:get({},'castready') or 0)>0 or now<p.verifyAt then return true end
-            local duration=num(r,'Target.ID')==p.id and buffRemaining(r,p.kind,p.spell) or 0
+            local duration=num(TLO.Target.ID())==p.id and buffRemaining(r,p.kind,p.spell) or 0
             if duration>0 then
                 rememberControl(e,p.kind,duration,now)
                 r:log('Bard '..p.kind..' confirmed id='..p.id..' duration_ms='..duration)
@@ -538,7 +539,7 @@ function M.control(r,focus,list)
             return true
         end
         if now>=p.deadline then e.nextTry=now+2000;r.bardCC=nil;return false end
-        if num(r,'Target.ID')~=p.id then return true end
+        if num(TLO.Target.ID())~=p.id then return true end
         if (r:get({},'castready') or 0)>0 then return true end
         if p.kind=='mez' and e.brokenAt and now-e.brokenAt<500 then return true end
         local duration=buffRemaining(r,p.kind,p.spell)
@@ -559,35 +560,35 @@ function M.control(r,focus,list)
         r:log('Bard CC request kind='..p.kind..' id='..p.id..' ability='..tostring(p.spell or p.aa))
         return true
     end
-    if read(r,'Me.Standing')~='TRUE' then return false end
+    if read(TLO.Me.Standing())~='TRUE' then return false end
     local castingFor=r:get({},'castready') or 0
     if castingFor>0 and (#list<3 or castingFor<=12) then return false end
     local mez=r:get({},'mezsong');local slow=r:get({},'slowsong')
     if r.mezCapSpell~=mez then r.mezCapSpell=mez;r.mezCap=mezCap(r,mez) end
-    local cap=r.mezCap or 0;local dirge=num(r,'Me.AltAbility[Dirge of the Sleepwalker].ID')
+    local cap=r.mezCap or 0;local dirge=num(TLO.Me.AltAbility('Dirge of the Sleepwalker').ID())
     local function candidate(m)
         local e=r.bardControl[m.id] or {};r.bardControl[m.id]=e;e.name=m.name or e.name
         if not m.los or now<(e.nextTry or 0) then return nil end
         local isAdd=not focus or focus.id~=m.id
         e.mezPossible=false
         if isAdd and r:get({},'UseMez')==1 and not e.immune then
-            local range=spellRange(r,'Spell['..tostring(mez)..']')
+            local range=spellRange(r,TLO.Spell(tostring(mez)))
             local levelOK=cap==0 or m.level<=cap
-            local gem=num(r,'Me.Gem['..tostring(mez)..']')
+            local gem=num(TLO.Me.Gem(tostring(mez))())
             local songPossible=levelOK and gem>0 and range>0 and m.dist<=range
             local aaPossible=false
             if dirge>0 then
-                local aaSpell=read(r,'Me.AltAbility[Dirge of the Sleepwalker].Spell.Name')
+                local aaSpell=read(TLO.Me.AltAbility('Dirge of the Sleepwalker').Spell.Name())
                 if r.mezAACapSpell~=aaSpell then r.mezAACapSpell=aaSpell;r.mezAACap=mezCap(r,aaSpell) end
                 local aaCap=r.mezAACap or 0
-                local aaRange=spellRange(r,'Me.AltAbility[Dirge of the Sleepwalker].Spell')
+                local aaRange=spellRange(r,TLO.Me.AltAbility('Dirge of the Sleepwalker').Spell)
                 aaPossible=(aaCap==0 or m.level<=aaCap) and aaRange>0 and m.dist<=aaRange
             end
             e.mezPossible=songPossible or aaPossible
             if now<(e.mezUntil or 0) then return nil end
             if now>=(e.mezRetryAt or 0) then
                 -- Prefer the short cast AA if its own cap reaches this mob.
-                if aaPossible and read(r,'Me.AltAbilityReady[Dirge of the Sleepwalker]')=='TRUE' and
+                if aaPossible and read(TLO.Me.AltAbilityReady('Dirge of the Sleepwalker')())=='TRUE' and
                     now>=((r.bardAANext or {})['Dirge of the Sleepwalker'] or 0) then
                     return {id=m.id,kind='mez',aa=dirge}
                 end
@@ -601,7 +602,7 @@ function M.control(r,focus,list)
             end
         end
         if r:get({},'UseSlow')==1 and not e.slowImmune and now>=(e.slowUntil or 0) and known(r,slow) and
-            m.dist<=spellRange(r,'Spell['..slow..']') then
+            m.dist<=spellRange(r,TLO.Spell(slow)) then
             return {id=m.id,kind='slow',spell=slow}
         end
     end
@@ -641,7 +642,7 @@ function M.control(r,focus,list)
     end
     nextAction.deadline=now+2000;r.bardCC=nextAction
     if not focus or nextAction.id~=focus.id then stopMelee(r) end
-    if num(r,'Target.ID')~=nextAction.id then
+    if num(TLO.Target.ID())~=nextAction.id then
         r:command({},'/squelch /target id '..nextAction.id)
         return true
     end
@@ -649,22 +650,22 @@ function M.control(r,focus,list)
 end
 function M.engageFocus(r,focus)
     if not focus then stopMelee(r);return false end
-    if num(r,'Target.ID')~=focus.id then
+    if num(TLO.Target.ID())~=focus.id then
         stopMelee(r);r:command({},'/squelch /target id '..focus.id);return true
     end
     local range=(r:get({},'AutoCampRadius') or 60)+20
     if r:get({},'UseMelee')==1 and focus.los and focus.dist<=range and focus.hp<=(r:get({},'AutoAssistAt') or 100) then
-        if read(r,'Me.Combat')~='TRUE' then r:command({},'/squelch /attack on');return true end
-        if read(r,'Stick.Status')=='OFF' then
-            local stick=num(r,'Target.MaxRangeTo')*0.8
+        if read(TLO.Me.Combat())~='TRUE' then r:command({},'/squelch /attack on');return true end
+        if read(TLO.Stick.Status())=='OFF' then
+            local stick=num(TLO.Target.MaxRangeTo())*0.8
             if stick>0 then r:command({},'/stick '..math.min(stick,25)..' moveback loose uw') end
         end
     end
     return false
 end
 function M.urgent(r)
-    if (r:get({},'castready') or 0)>0 or read(r,'Me.Invis')=='TRUE' or
-        read(r,'Me.Stunned')=='TRUE' or read(r,'Me.State')=='STUN' or read(r,'Me.State')=='FEIGN' then return false end
+    if (r:get({},'castready') or 0)>0 or read(TLO.Me.Invis())=='TRUE' or
+        read(TLO.Me.Stunned())=='TRUE' or read(TLO.Me.State())=='STUN' or read(TLO.Me.State())=='FEIGN' then return false end
     local n,named=encounter(r,200)
     if n>=3 or named then
         local reason=named and 'incoming-named' or 'incoming-three-plus'
@@ -679,7 +680,7 @@ local function burn(r,slack)
     local n,named,seen=encounter(r)
     if not named and n<3 then return false end
     local reason=named and 'named' or 'three-plus-mobs'
-    local id=num(r,'Target.ID')
+    local id=num(TLO.Target.ID())
     local target=seen[id] and id or nil
     -- Group support first increases damage and healing before the encounter
     -- gets dangerous. Targeted damage AAs require an actual encounter NPC.
@@ -691,15 +692,15 @@ local function burn(r,slack)
     local epic=r:get({},'epicsword')
     local now=mq.gettime()
     r.bardAANext=r.bardAANext or {}
-    if epic and epic~='NULL' and num(r,'FindItem['..epic..'].ID')>0 and
-        read(r,'Me.ItemReady['..epic..']')=='TRUE' and
-        now>=(r.bardAANext[epic] or 0) and slack>num(r,'FindItem['..epic..'].CastTime.Raw')+1500 then
+    if epic and epic~='NULL' and num(TLO.FindItem(epic).ID())>0 and
+        read(TLO.Me.ItemReady(epic)())=='TRUE' and
+        now>=(r.bardAANext[epic] or 0) and slack>num(TLO.FindItem(epic).CastTime.Raw())+1500 then
         r.bardAANext[epic]=now+3000
         if not releaseSong(r) then return false end
         r:log('Bard burn item='..epic..' reason='..reason)
         r:call('itemnow',epic);return true
     end
-    if target and num(r,'Me.PctEndurance')>20 and read(r,'Me.CombatAbilityReady[Thousand Blades]')=='TRUE' and
+    if target and num(TLO.Me.PctEndurance())>20 and read(TLO.Me.CombatAbilityReady('Thousand Blades')())=='TRUE' and
         now>=(r.bardAANext['Thousand Blades'] or 0) and slack>1500 then
         r.bardAANext['Thousand Blades']=now+3000
         if not releaseSong(r) then return false end
@@ -714,11 +715,11 @@ end
 function M.scheduleCombat(r,downtime)
     if (r:get({},'castready') or 0)>0 then return false end
     local now=mq.gettime()
-    if read(r,'Me.Stunned')=='TRUE' or read(r,'Me.State')=='STUN' then return false end
-    if downtime and read(r,'Me.Sitting')=='TRUE' then
+    if read(TLO.Me.Stunned())=='TRUE' or read(TLO.Me.State())=='STUN' then return false end
+    if downtime and read(TLO.Me.Sitting())=='TRUE' then
         -- The legacy sitcheck only stands on movement or combat; when
         -- recovery completes at camp, stand so core support can resume.
-        if num(r,'Me.PctHPs')>=90 and num(r,'Me.PctMana')>80 and num(r,'Me.PctEndurance')>80
+        if num(TLO.Me.PctHPs())>=90 and num(TLO.Me.PctMana())>80 and num(TLO.Me.PctEndurance())>80
             and now>=(r.bardStandAt or 0) then
             r.bardStandAt=now+500
             r:set({},'enablesit',0)
@@ -728,14 +729,14 @@ function M.scheduleCombat(r,downtime)
         end
         return false
     end
-    if downtime and read(r,'Me.Standing')~='TRUE' then return false end
+    if downtime and read(TLO.Me.Standing())~='TRUE' then return false end
     if not downtime and M.defense(r) then return true end
     r.songAttempts=r.songAttempts or {}
     local slow=r:get({},'slowsong')
-    local targetId=num(r,'Target.ID')
-    local targetValid=targetId>0 and read(r,'Target.Type')=='NPC' and num(r,'Target.Distance')<150
+    local targetId=num(TLO.Target.ID())
+    local targetValid=targetId>0 and read(TLO.Target.Type())=='NPC' and num(TLO.Target.Distance())<150
     local slowEligible=not r.bardFocus and not downtime and targetValid and r:get({},'UseSlow')==1 and known(r,slow) and
-        num(r,'Target.Buff['..slow..'].SpellID')==0 and not Buffs.targetBlocked(slow)
+        num(TLO.Target.Buff(slow).SpellID())==0 and not Buffs.targetBlocked(slow)
     local slowDue=slowEligible and now>=(r.songAttempts[slow] or 0)
     local newSlow=slowEligible and r.slowTarget~=targetId
     if newSlow then
@@ -750,8 +751,8 @@ function M.scheduleCombat(r,downtime)
     local coreSlack=math.huge
     for _,entry in ipairs(order) do
         local spell=r:get({},entry[1])
-        if spell and spell~='NULL' and num(r,'Me.Gem['..spell..']')>0 then
-            local remaining=num(r,'Me.BuffDuration['..spell..'].Raw')
+        if spell and spell~='NULL' and num(TLO.Me.Gem(spell)())>0 then
+            local remaining=num(TLO.Me.BuffDuration(spell).Raw())
             local time=castTime(r,spell)
             local slack=remaining-time
             -- If a missing spell's last attempt has not had time to land,
@@ -776,7 +777,7 @@ function M.scheduleCombat(r,downtime)
     -- touching targets or spending periodic combat-only bursts.
     if downtime then
         local regen=r:get({},'regensong')
-        if known(r,regen) and now>=(r.songAttempts[regen] or 0) and num(r,'Me.PctMana')>80 and groupNeedsRecovery(r) then
+        if known(r,regen) and now>=(r.songAttempts[regen] or 0) and num(TLO.Me.PctMana())>80 and groupNeedsRecovery(r) then
             if coreSlack>castTime(r,regen)+750 then
                 queue(r,regen,'downtime-regen',0);return true
             elseif earliestCore then
@@ -788,7 +789,7 @@ function M.scheduleCombat(r,downtime)
     if burn(r,coreSlack) then return true end
     local burst=r:get({},'bmsong')
     if known(r,burst) and (r:get({},'bmsongtimer') or 0)==0 and coreSlack>castTime(r,burst)+750 and
-        num(r,'Me.CurrentEndurance')>=num(r,'Spell['..burst..'].EnduranceCost') then
+        num(TLO.Me.CurrentEndurance())>=num(TLO.Spell(burst).EnduranceCost()) then
         local reason=burstReason(r)
         if reason then
             queue(r,burst,reason,0)
@@ -811,11 +812,11 @@ function M.scheduleCombat(r,downtime)
         end
     end
     local item=r:get({},'darksword')
-    if item and item~='NULL' and num(r,'FindItem['..item..'].ID')>0 and
-       read(r,'Me.ItemReady['..item..']')=='TRUE' and (r:get({},'darkswordtimer') or 0)==0 and
+    if item and item~='NULL' and num(TLO.FindItem(item).ID())>0 and
+       read(TLO.Me.ItemReady(item)())=='TRUE' and (r:get({},'darkswordtimer') or 0)==0 and
        Buffs.songAllowed("Item Benefit: Doben's Spry Sonata Rk. II") and
-       num(r,"Me.BuffDuration[Item Benefit: Doben's Spry Sonata Rk. II].Raw")<4000 and
-       coreSlack>math.max(4000,num(r,'FindItem['..item..'].CastTime.Raw')+1500) then
+       num(TLO.Me.BuffDuration('Item Benefit: Doben\'s Spry Sonata Rk. II').Raw())<4000 and
+       coreSlack>math.max(4000,num(TLO.FindItem(item).CastTime.Raw())+1500) then
         r:set({},'darkswordtimer','15s')
         r:log('Song item request='..item..' reason=core-buffs-have-time')
         r:call('itemnow',item)
@@ -824,14 +825,14 @@ function M.scheduleCombat(r,downtime)
     return false
 end
 function M.beforeSong(r,spell)
-    local gem=tonumber(read(r,'Me.Gem['..spell..']')) or 0
+    local gem=tonumber(TLO.Me.Gem(spell)()) or 0
     local source='self'
-    local remaining=read(r,'Me.BuffDuration['..spell..'].Raw')
+    local remaining=read(TLO.Me.BuffDuration(spell).Raw())
     if spell==r:get({},'slowsong') or spell==r:get({},'mezsong') then
         source='target'
-        remaining=read(r,'Target.Buff['..spell..'].Duration.Raw')
+        remaining=read(TLO.Target.Buff(spell).Duration.Raw())
     end
-    local time=read(r,'Spell['..spell..'].MyCastTime.Raw')
+    local time=read(TLO.Spell(spell).MyCastTime.Raw())
     r:log('Song request='..spell..' gem='..gem..' remaining_ms='..remaining..' cast_time_ms='..time..' source='..source)
 end
 return M

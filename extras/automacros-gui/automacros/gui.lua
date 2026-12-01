@@ -1,6 +1,8 @@
 -- AutoLua config window. ImGui callbacks only read state and enqueue changes;
 -- commands and INI writes execute on the normal Lua runtime coroutine.
 local mq = require('mq')
+local tlo = require('automacros.tlo')
+local TLO = tlo.TLO
 local Quests = require('automacros.quests')
 local Camp = require('automacros.camp')
 local G = {}
@@ -91,7 +93,7 @@ function G:apply(key, value)
                 local other=key=='usepromheals' and 'DivineBuff' or 'promheal'
                 local gem=key=='usepromheals' and 'promgem' or 'divinegem'
                 local slots=r:get({},'spellslots')
-                local occupied=r:number({},'${Me.Gem[${'..other..'}]}')
+                local occupied=tlo.num(TLO.Me.Gem(tlo.text(r:get({},other)))())
                 r:set({},gem,occupied==slots and slots-1 or slots)
                 r:set({},key,wanted)
             elseif key=='NoCures' then
@@ -143,7 +145,7 @@ function G:apply(key, value)
     elseif key=='newTank' and self.class=='clr' then
         r:dispatch('newtank')
     elseif key=='quietTarget' and self.class=='clr' then
-        local id=r:number({},'${Spawn[id ${Target.ID} group].ID}')
+        local id=tlo.num(TLO.Spawn('id '..tlo.str(TLO.Target.ID())..' group').ID())
         if id<=0 then
             self.message='Select a group member for Quiet Miracle.'
             return
