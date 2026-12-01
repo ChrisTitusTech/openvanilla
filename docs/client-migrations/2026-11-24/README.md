@@ -3,7 +3,8 @@
 Status: incomplete. These files are analysis evidence, not a supported client
 update. Three companion DLL offsets have been corrected in fork-owned patch
 `tools/linux/patches/eqlib/0003-nov24-companion-offsets.patch`. Executable offsets,
-member layouts, version guards, and game binaries remain unchanged. No runtime
+player/character layouts, version guards, and game binaries remain unchanged.
+Item layouts are migrated as described below. No runtime
 compatibility result is claimed.
 
 ## Inputs
@@ -139,3 +140,23 @@ is inside this function and was rejected.
 Static checks include complete functions assembled from chained unwind ranges,
 not only the first unwind fragment. Details and code fingerprints are in
 `companion-offset-evidence.json`. Runtime checks remain pending.
+
+## Item layout corrections
+
+All 36 ItemBase members were reconstructed from the matched deserializer,
+member-access routines, virtual tables, and constructor initialization. The
+new base is `0x110` bytes and ItemClient is `0x128` bytes. Its deleting
+destructor explicitly passes `0x128` to sized delete at `0x1401F70F9`; the
+shared factory allocates `0x138`, including the 16-byte ownership header.
+
+ItemDefinition's HousepetFileName buffer grew to 64 bytes. The baseline
+deserializer passes length `0x20` at `0x1406CE21E`; the target passes `0x40`
+at `0x1406D42AE`, after taking the same member address `+0x5D8`. Trailing
+fields move by `0x20`, and the target allocation is `0x6A8`.
+
+The changes are carried in `0004-nov24-item-layout.patch`. An x64 MSVC ABI
+compile passed 46 assertions covering every ItemBase member, the three class
+sizes, derived ItemClient members, and the expanded ItemDefinition buffer.
+The compile is static layout validation; live inventory behavior is pending.
+See `item-layout-evidence.json`. Existing local export annotations were
+preserved and are not included as new changes in this patch.

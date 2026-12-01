@@ -1,0 +1,250 @@
+{
+  "status": "static-layout-migrated-runtime-pending",
+  "ItemBase_size": "0x110",
+  "ItemClient_size": "0x128",
+  "ItemClient_size_site": "0x1401f70f9",
+  "shared_factory_allocation": "0x138",
+  "shared_factory_size_site": "0x1402cfe88",
+  "fields": [
+    {
+      "declaration": "bool                  bItemNeedsUpdate;",
+      "old_offset": "0x40",
+      "new_offset": "0x8",
+      "evidence": "constructor and matched member accesses"
+    },
+    {
+      "declaration": "unsigned int          NewArmorID;",
+      "old_offset": "0x4c",
+      "new_offset": "0xc",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "int                   StackCount;",
+      "old_offset": "0xc",
+      "new_offset": "0x10",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "ItemGlobalIndex       GlobalIndex;",
+      "old_offset": "0x18",
+      "new_offset": "0x14",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "int                   ActorTag1;",
+      "old_offset": "0x9c",
+      "new_offset": "0x20",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "int                   NoDropFlag;",
+      "old_offset": "0xf8",
+      "new_offset": "0x24",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "int                   MerchantQuantity;",
+      "old_offset": "0xfc",
+      "new_offset": "0x28",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "int                   Luck;",
+      "old_offset": "0x48",
+      "new_offset": "0x2c",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "int                   Open;",
+      "old_offset": "0x104",
+      "new_offset": "0x30",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "int                   Charges;",
+      "old_offset": "0x60",
+      "new_offset": "0x34",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "int                   ID;",
+      "old_offset": "0x24",
+      "new_offset": "0x38",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "int64_t               Price;",
+      "old_offset": "0xf0",
+      "new_offset": "0x40",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "ItemDefinition*       ItemDef;",
+      "old_offset": "0xd0",
+      "new_offset": "0x48",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "bool                  bRankDisabled;",
+      "old_offset": "0x38",
+      "new_offset": "0x50",
+      "evidence": "constructor and matched member accesses"
+    },
+    {
+      "declaration": "unsigned int          Tint;",
+      "old_offset": "0xa0",
+      "new_offset": "0x54",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "SoeUtil::String       SaveString;",
+      "old_offset": "0x78",
+      "new_offset": "0x58",
+      "evidence": "constructor and matched member accesses"
+    },
+    {
+      "declaration": "int                   ArmorType;",
+      "old_offset": "0x58",
+      "new_offset": "0x70",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "int                   NoteStatus;",
+      "old_offset": "0x50",
+      "new_offset": "0x74",
+      "evidence": "constructor and matched member accesses"
+    },
+    {
+      "declaration": "int                   OrnamentationIcon;",
+      "old_offset": "0x10",
+      "new_offset": "0x78",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "int64_t               DontKnow;",
+      "old_offset": "0x30",
+      "new_offset": "0x80",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "int                   Power;",
+      "old_offset": "0x3c",
+      "new_offset": "0x88",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "int                   ScriptIndex;",
+      "old_offset": "0x28",
+      "new_offset": "0x8c",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "ItemEvolutionDataPtr  pEvolutionData;",
+      "old_offset": "0x68",
+      "new_offset": "0x90",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "EqItemGuid            ItemGUID;",
+      "old_offset": "0xd9",
+      "new_offset": "0xa0",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "int64_t               MerchantSlot;",
+      "old_offset": "0x90",
+      "new_offset": "0xb8",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "unsigned int          ItemHash;",
+      "old_offset": "0x54",
+      "new_offset": "0xc0",
+      "evidence": "constructor and matched member accesses"
+    },
+    {
+      "declaration": "unsigned int          RespawnTime;",
+      "old_offset": "0x44",
+      "new_offset": "0xc4",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "int                   RealEstateID;",
+      "old_offset": "0x8",
+      "new_offset": "0xc8",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "int                   AugFlag;",
+      "old_offset": "0x14",
+      "new_offset": "0xcc",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "bool                  bDisableAugTexture;",
+      "old_offset": "0xa4",
+      "new_offset": "0xd0",
+      "evidence": "constructor and matched member accesses"
+    },
+    {
+      "declaration": "int                   ActorTag2;",
+      "old_offset": "0x100",
+      "new_offset": "0xd4",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "ItemContainer         Contents;",
+      "old_offset": "0xa8",
+      "new_offset": "0xd8",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "bool                  bConvertable;",
+      "old_offset": "0x5c",
+      "new_offset": "0x100",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "bool                  bCopied;",
+      "old_offset": "0xd8",
+      "new_offset": "0x101",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "unsigned int          LastCastTime;",
+      "old_offset": "0x98",
+      "new_offset": "0x104",
+      "evidence": "paired CFG typed member access"
+    },
+    {
+      "declaration": "bool                  bCollected;",
+      "old_offset": "0x2c",
+      "new_offset": "0x108",
+      "evidence": "paired CFG typed member access"
+    }
+  ],
+  "ItemDefinition": {
+    "size": "0x6a8",
+    "size_site": "0x140230394",
+    "HousepetFileName_length": 64,
+    "buffer_site": "0x1406d42a7",
+    "length_site": "0x1406d42ae",
+    "baseline_length": 32,
+    "baseline_length_site": "0x1406ce21e",
+    "trailing_field_shift": "0x20"
+  },
+  "compiler_validation": {
+    "status": "passed",
+    "target": "x86_64-pc-windows-msvc",
+    "compiler": "clang-cl 23",
+    "assertions": 46,
+    "checks": [
+      "All 36 ItemBase member offsets",
+      "ItemBase/ItemClient/ItemDefinition sizes",
+      "Derived ItemClient member offsets",
+      "Expanded HousepetFileName length and trailing fields"
+    ],
+    "artifact": "build/client-migration-2026-11-24/verify-item-layout.cpp",
+    "runtime": "pending"
+  }
+}
