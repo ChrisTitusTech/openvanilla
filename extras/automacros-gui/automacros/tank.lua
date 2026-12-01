@@ -385,7 +385,7 @@ local function priorityAA(r,s,id,name,hp,critical)
                     r:log('Priority emergency item tank='..name..' hp='..hp..' item='..item..
                         ' fallback=Divine Arbitration unavailable')
                     r:call('itemnow',item)
-                    local confirmed=num(e.Timer())>0 or read(TLO.Me.ItemReady(item)())=='FALSE'
+                    local confirmed=num(TLO.FindItem('='..item).Timer())>0 or read(TLO.Me.ItemReady(item)())=='FALSE'
                     r:log('Cleric epic '..(confirmed and 'activation confirmed' or 'activation not confirmed')..' item='..item)
                     if not confirmed then r.tankEpicNext=mq.gettime()+3000 end
                     return true

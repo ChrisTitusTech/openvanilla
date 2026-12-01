@@ -12,8 +12,20 @@ local missing = setmetatable({}, {
     __index = function(self) return self end,
     __call = function(self, ...) if select('#', ...) > 0 then return self end end,
 })
+-- Built-in objects exist for the life of the client and are lazy, so they are
+-- looked up once. Plugin objects can disappear and are resolved on each use.
+local builtin = {}
+for name in ([[Me Target Group Spawn Spell Window Zone Cursor FindItem FindItemCount SpawnCount NearestSpawn
+    Raid Mercenary Pet Corpse Task Skill Alert Plugin Macro EverQuest Time Ini If Select Bool]]):gmatch('%S+') do
+    builtin[name] = true
+end
 M.TLO = setmetatable({}, {
-    __index = function(_, name) return mq.TLO[name] or missing end,
+    __index = function(self, name)
+        local object = mq.TLO[name]
+        if object == nil then return missing end
+        if builtin[name] then rawset(self, name, object) end
+        return object
+    end,
 })
 
 -- Window.Child yields the integer 0 instead of a window when the child does

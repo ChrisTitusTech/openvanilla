@@ -24,10 +24,11 @@ local function text(v)
     return tostring(v)
 end
 local function number(v)
+    local n = tonumber(v)
+    if n then return n end
     local s = text(v):lower()
     if s == 'true' then return 1 end
-    if s == 'false' or s == 'null' then return 0 end
-    return tonumber(v) or 0
+    return 0
 end
 local function duration(v)
     local s = trim(v):lower()
@@ -206,6 +207,7 @@ function R:call(name,...)
         local ok,err=xpcall(f,debug.traceback,self,...)
         if ok then result=err
         else
+            self.activeCast=nil
             local now=mq.gettime()
             if now>=(self.nextErrorReport or 0) then
                 self.nextErrorReport=now+30000
