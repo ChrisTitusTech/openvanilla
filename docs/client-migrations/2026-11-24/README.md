@@ -1,11 +1,12 @@
 # November 24, 2026 client migration investigation
 
-Status: source port applied; runtime compatibility is not yet established.
-All 654 executable addresses and the guarded client version are updated.
-The complete isolated core/plugin build and 735 ABI assertions pass. Two
-unused legacy player byte names remain unidentified and are preserved as
-unknown storage. Runtime attachment and in-game acceptance are in progress.
-The active `build/linux-x64` binaries have not been replaced.
+Status: the November 24 port is built and validated through in-world startup.
+The normal `build/linux-x64` installation is updated, including the loader,
+core, bundled plugins, 19 external plugins and Nav mesh generator. All 654
+executable addresses, 26 runtime patch sites and the guarded client version
+are updated. The full builds, 735 ABI assertions and 38 Linux checks pass.
+Two unused legacy player byte names remain unidentified and are retained as
+unknown storage. The runtime acceptance and limits are recorded below.
 
 ## Inputs
 
@@ -290,10 +291,10 @@ changed methods. See `address-identity-evidence.json`.
 
 The initial `offset-candidates.json` is retained as investigation history.
 Its candidate-unverified labels have not been rewritten; the later acceptance
-record above supersedes those labels for this source migration. Acceptance
-is static. A complete rebuild and live attachment against this address set
-are still required. The two unidentified player byte names remain documented
-as a source API limitation.
+record above supersedes those labels for this source migration. These are
+static address proofs; the later runtime acceptance tests exercised the
+production binaries through login and world entry. The two unidentified
+player byte names remain documented as a source API limitation.
 
 ## Collection container identifier
 
@@ -331,9 +332,9 @@ failure behavior remain enabled. The source scan found no other absolute
 client code/data addresses outside the offset headers, apart from these
 sites and the unchanged preferred image-base constants.
 
-See `runtime-patch-evidence.json`. The isolated build and startup check are
-being repeated after this correction. The earlier successful injection is
-not evidence of successful core initialization or AutoLogin.
+See `runtime-patch-evidence.json`. Repeated startup checks now pass these
+sites and complete core initialization and AutoLogin, as recorded in the
+runtime acceptance below.
 
 ## Login globals and server-call ABI
 
@@ -354,8 +355,8 @@ its native constructor and has not moved.
 
 See `companion-global-evidence.json`. The complete isolated build, nine
 build/patch checks, and all 735 ABI assertions pass after both corrections.
-Runtime acceptance continues; neither injection nor a successful build
-alone proves login or in-game compatibility.
+The subsequent runtime checks completed login and world entry; see the
+acceptance below for the exercised operations and remaining limits.
 
 ## Collection Depot window registration
 
@@ -366,3 +367,41 @@ the verified common interface. It does not invent a derived depot layout.
 The screen manager discovers the live window pointer, so no absolute data
 address is needed. The isolated full build and nine patch/build checks pass;
 the filename-case scan reports zero problems.
+
+## Runtime acceptance and installed build
+
+The final check used the actual production binaries from
+`build/linux-x64/bin/release`, copied into an isolated settings directory.
+SHA-256 fingerprints of the 37 production loader/DLL artifacts staged for
+that check are in `runtime-acceptance.json`. The normal `mq-launch` path now
+uses the rebuilt installation. The temporary game client camped to desktop
+cleanly; the normal production loader was restarted afterward. User settings
+were preserved, and test Lua startup files remain only in the ignored
+isolated build.
+
+The check completed MacroQuest initialization, AutoLogin, character
+selection and world entry with ChatWnd, Lua, Map, Nav, Cast, DPSAdv and
+GroupInfo loaded. Read-only queries resolved the player level/class, HP and
+endurance, zone/spawn list, 32 occupied inventory slots, named equipment, a
+32-slot bag with 21 contents, six active long buffs, combat-ability/spell
+lookups, Find Item's new Collection Depot button, Zone Guide and the new
+Collection Depot window. The untracked-window warning is gone.
+
+The first diagnostic's null results were checked individually: the primary
+slot and first buff slot are empty; other items and buffs resolve. The bank
+window's XML name is BigBankWnd. Its Collection Depot child is absent because
+the active Freq_di28889 custom bank XML lacks that control; the patched
+default bank XML contains it. This is a custom-skin asset limitation, not
+evidence of a stale pointer. The skin was not changed.
+
+`verify-runtime.lua` is a reusable read-only diagnostic: copy it into the
+active Lua directory, load MQ2Lua, and run `/lua run verify-runtime` while
+in game. It writes `migration-observed.txt` there and does not move, cast,
+transfer items, camp, or send chat to other players.
+
+This acceptance does not exercise navigation movement, combat, spell casting,
+item transfers or multiboxing. Nav loaded without a mesh for this zone. The
+test log also contains an optional Crashpad database initialization error
+despite reporting being disabled; no game exception occurred in the accepted
+runs. The two unused byte names and BackgroundDrawType's gap-based inference
+remain explicitly documented rather than being presented as native proofs.
