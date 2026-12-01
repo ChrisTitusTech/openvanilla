@@ -754,3 +754,16 @@ static_assert(eqlib::eItemContainerCollectionDepot == 46);
 static_assert(eqlib::eNumItemContainers == 47);
 static_assert(offsetof(eqlib::EverQuestinfo, LastTellFromList) == 0xfa2);
 static_assert(offsetof(eqlib::EverQuestinfo, LastTellFromIndex) == 0x1c24);
+
+static_assert(offsetof(eqlib::LoginClient, selectedServer) == 0x160);
+static_assert(offsetof(eqlib::LoginClient, joinedServerID) == 0x168);
+static_assert(offsetof(eqlib::LoginClient, displayDeviceIndex) == 0x16c);
+static_assert(sizeof(eqlib::LoginClient::displayDeviceIndex) == 4);
+static_assert(offsetof(eqlib::LoginClient, ServerList) == 0x178);
+static_assert(offsetof(eqlib::LoginClient, QuickConnectServer) == 0x1b0);
+static_assert(offsetof(eqlib::LoginClient, isLoggedIn) == 0x170);
+static_assert(sizeof(eqlib::LoginClient::isLoggedIn) == 1);
+static_assert(offsetof(eqlib::LoginClient, connectionTerminated) == 0x171);
+static_assert(sizeof(eqlib::LoginClient::connectionTerminated) == 1);
+static_assert(offsetof(eqlib::LoginClient, Unknown0x172) == 0x172);
+static_assert(sizeof(eqlib::LoginClient::Unknown0x172) == 6);

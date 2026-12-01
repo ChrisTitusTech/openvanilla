@@ -1,0 +1,451 @@
+{
+  "image": "/home/titus/.steam/steam/steamapps/common/Everquest F2P/eqmain.dll",
+  "sha256": "5a4a339612e109639bf4607da6a2469d73a6d089e302871771e8891da4e3bf64",
+  "findings": [
+    {
+      "field": "LoginClient+0x168",
+      "current_header": "int displayDeviceIndex",
+      "actual": "ID from successful OnJoinServer callback, used to find selectedServer and copied to QuickConnectServer. Selected/last joined server ID.",
+      "confidence": "high"
+    },
+    {
+      "field": "LoginClient+0x16c",
+      "current_header": "bool isLoggingIn",
+      "actual": "Full int display device index: native getter FC50 reads DWORD and caller CA1B writes it to EQLogin.ActiveDeviceIndex+698.",
+      "confidence": "high"
+    },
+    {
+      "binding": "LoginServerAPI::JoinServer",
+      "ABI": "Fifth arg read at entry RSP+28 (adjusted RSP+C0 after 98 bytes of stack growth)",
+      "behavior": "Three native callers pass requested serverID==LoginClient+168; one explicitly passes false. Defaultfalse is ABI-defined but not semantically equivalent to all server selection paths.",
+      "recommendation": "Use the native equality expression in AutoLogin caller. Keep arbitrary low-level bool mode explicit/unknown until broader semantics established.",
+      "confidence": "high for expression; meaning beyond equality not established"
+    },
+    {
+      "field": "LoginClient+0x170",
+      "current_header": "uint32_t unknown1",
+      "actual": "A byte set from OnPlayerLogin success Boolean (vtable slot4 ->13CB0, store13CE1), reset before new account/session login, and tested before periodic GetServerList. +171 is a separate byte flag set on connection termination; +174 has no direct native access found.",
+      "recommendation": "Use bool isLoggedIn at170 and separately opaque flag171/padding172..177, or retain opaque region instead of unsupported uint32 semantic type.",
+      "confidence": "high for byte width and login-success role"
+    }
+  ],
+  "evidence": {
+    "constructor_this": {
+      "range": [
+        "0x18000d020",
+        "0x18000d058"
+      ],
+      "disassembly": [
+        "18000d020:     \tmovq\t%rbx, 0x10(%rsp)",
+        "18000d025:     \tmovq\t%rbp, 0x18(%rsp)",
+        "18000d02a:     \tmovq\t%rsi, 0x20(%rsp)",
+        "18000d02f:     \tmovq\t%rcx, 0x8(%rsp)",
+        "18000d034:     \tpushq\t%rdi",
+        "18000d035:     \tpushq\t%r14",
+        "18000d037:     \tpushq\t%r15",
+        "18000d039:     \tsubq\t$0x20, %rsp",
+        "18000d03d:     \tmovq\t%rdx, %rsi",
+        "18000d040:     \tmovq\t%rcx, %rbx",
+        "18000d043:     \tleaq\t0x11b5ee(%rip), %rax    # 0x180128638",
+        "18000d04a:     \tmovq\t%rax, (%rcx)",
+        "18000d04d:     \tleaq\t0x11b694(%rip), %rax    # 0x1801286e8",
+        "18000d054:     \tmovq\t%rax, 0x8(%rcx)"
+      ]
+    },
+    "constructor_return": {
+      "range": [
+        "0x18000d5a8",
+        "0x18000d5c4"
+      ],
+      "disassembly": [
+        "18000d5a8:     \tmovq\t%rbx, %rax",
+        "18000d5ab:     \tmovq\t0x48(%rsp), %rbx",
+        "18000d5b0:     \tmovq\t0x50(%rsp), %rbp",
+        "18000d5b5:     \tmovq\t0x58(%rsp), %rsi",
+        "18000d5ba:     \taddq\t$0x20, %rsp",
+        "18000d5be:     \tpopq\t%r15",
+        "18000d5c0:     \tpopq\t%r14",
+        "18000d5c2:     \tpopq\t%rdi",
+        "18000d5c3:     \tretq"
+      ]
+    },
+    "allocate_and_publish": {
+      "range": [
+        "0x18000c79e",
+        "0x18000c7cb"
+      ],
+      "disassembly": [
+        "18000c79e:     \tmovl\t$0x508, %ecx            # imm = 0x508",
+        "18000c7a3:     \tcallq\t0x1800e12c4 <new_dll_main+0xd4c24>",
+        "18000c7a8:     \ttestq\t%rax, %rax",
+        "18000c7ab:     \tje\t0x18000c7ba <new_dll_main+0x11a>",
+        "18000c7ad:     \tmovq\t%rdi, %rdx",
+        "18000c7b0:     \tmovq\t%rax, %rcx",
+        "18000c7b3:     \tcallq\t0x18000d020 <new_dll_main+0x980>",
+        "18000c7b8:     \tjmp\t0x18000c7bd <new_dll_main+0x11d>",
+        "18000c7ba:     \tmovq\t%r15, %rax",
+        "18000c7bd:     \tmovq\t%rax, 0x16fd2c(%rip)    # 0x18017c4f0",
+        "18000c7c4:     \tmovq\t%rsi, 0x480(%rax)"
+      ]
+    },
+    "constructor_sentinels": {
+      "range": [
+        "0x18000d51b",
+        "0x18000d52f"
+      ],
+      "disassembly": [
+        "18000d51b:     \tmovq\t%rbp, 0x160(%rbx)",
+        "18000d522:     \tmovl\t%r15d, 0x168(%rbx)",
+        "18000d529:     \tmovl\t%ebp, 0x16c(%rbx)"
+      ]
+    },
+    "on_join_callback_arguments": {
+      "range": [
+        "0x180013760",
+        "0x1800137a0"
+      ],
+      "disassembly": [
+        "180013760:     \tmovq\t%rbx, 0x10(%rsp)",
+        "180013765:     \tmovq\t%rbp, 0x18(%rsp)",
+        "18001376a:     \tmovq\t%r9, 0x20(%rsp)",
+        "18001376f:     \tpushq\t%rsi",
+        "180013770:     \tpushq\t%rdi",
+        "180013771:     \tpushq\t%r14",
+        "180013773:     \tsubq\t$0x70, %rsp",
+        "180013777:     \tmovq\t%r9, %rsi",
+        "18001377a:     \tmovl\t%r8d, %r14d",
+        "18001377d:     \tmovzbl\t%dl, %ebp",
+        "180013780:     \tmovq\t%rcx, %rbx",
+        "180013783:     \tmovb\t$0x0, 0x4f3(%rcx)",
+        "18001378a:     \tmovq\t0x168d67(%rip), %rcx    # 0x18017c4f8",
+        "180013791:     \tcallq\t0x18001aa00 <new_dll_main+0xe360>",
+        "180013796:     \tmovq\t%rax, %r11",
+        "180013799:     \tmovl\t0xb0(%rsp), %edi"
+      ]
+    },
+    "on_join_callback_selection": {
+      "range": [
+        "0x1800137e5",
+        "0x1800138e1"
+      ],
+      "disassembly": [
+        "1800137e5:     \ttestb\t%bpl, %bpl",
+        "1800137e8:     \tje\t0x1800139b4 <new_dll_main+0x7314>",
+        "1800137ee:     \tmovq\t0x180(%rbx), %rcx",
+        "1800137f5:     \tmovq\t%rcx, 0x190(%rbx)",
+        "1800137fc:     \tmovq\t$0x0, 0x1a0(%rbx)",
+        "180013807:     \ttestq\t%rcx, %rcx",
+        "18001380a:     \tje\t0x1800138b4 <new_dll_main+0x7214>",
+        "180013810:     \tmovq\t0x8(%rcx), %rax",
+        "180013814:     \tmovq\t%rax, 0x198(%rbx)",
+        "18001381b:     \tnopl\t(%rax,%rax)",
+        "180013820:     \tmovq\t(%rcx), %r8",
+        "180013823:     \txorl\t%ecx, %ecx",
+        "180013825:     \tmovq\t0x190(%rbx), %rdx",
+        "18001382c:     \ttestq\t%rdx, %rdx",
+        "18001382f:     \tje\t0x18001386b <new_dll_main+0x71cb>",
+        "180013831:     \tmovq\t0x8(%rdx), %rax",
+        "180013835:     \ttestq\t%rax, %rax",
+        "180013838:     \tcmovneq\t%rax, %rcx",
+        "18001383c:     \tmovq\t%rdx, 0x1a0(%rbx)",
+        "180013843:     \tmovq\t0x8(%rdx), %rax",
+        "180013847:     \tmovq\t%rax, 0x190(%rbx)",
+        "18001384e:     \ttestq\t%rax, %rax",
+        "180013851:     \tje\t0x180013860 <new_dll_main+0x71c0>",
+        "180013853:     \tmovq\t0x8(%rax), %rdx",
+        "180013857:     \tmovq\t%rdx, 0x198(%rbx)",
+        "18001385e:     \tjmp\t0x180013897 <new_dll_main+0x71f7>",
+        "180013860:     \txorl\t%edx, %edx",
+        "180013862:     \tmovq\t%rdx, 0x198(%rbx)",
+        "180013869:     \tjmp\t0x180013897 <new_dll_main+0x71f7>",
+        "18001386b:     \tmovq\t0x198(%rbx), %rdx",
+        "180013872:     \ttestq\t%rdx, %rdx",
+        "180013875:     \tje\t0x180013897 <new_dll_main+0x71f7>",
+        "180013877:     \tmovq\t%rdx, %rcx",
+        "18001387a:     \tmovq\t%rdx, 0x190(%rbx)",
+        "180013881:     \tmovq\t0x10(%rdx), %rax",
+        "180013885:     \tmovq\t%rax, 0x1a0(%rbx)",
+        "18001388c:     \tmovq\t0x8(%rdx), %rax",
+        "180013890:     \tmovq\t%rax, 0x198(%rbx)",
+        "180013897:     \ttestq\t%r8, %r8",
+        "18001389a:     \tje\t0x1800138a1 <new_dll_main+0x7201>",
+        "18001389c:     \tcmpl\t%edi, (%r8)",
+        "18001389f:     \tje\t0x1800138ab <new_dll_main+0x720b>",
+        "1800138a1:     \ttestq\t%rcx, %rcx",
+        "1800138a4:     \tje\t0x1800138bf <new_dll_main+0x721f>",
+        "1800138a6:     \tjmp\t0x180013820 <new_dll_main+0x7180>",
+        "1800138ab:     \tmovq\t%r8, 0x160(%rbx)",
+        "1800138b2:     \tjmp\t0x1800138bf <new_dll_main+0x721f>",
+        "1800138b4:     \tmovq\t$0x0, 0x198(%rbx)",
+        "1800138bf:     \tmovl\t%edi, 0x168(%rbx)",
+        "1800138c5:     \tmovq\t0x160(%rbx), %rdx",
+        "1800138cc:     \ttestq\t%rdx, %rdx",
+        "1800138cf:     \tje\t0x1800139a3 <new_dll_main+0x7303>",
+        "1800138d5:     \tleaq\t0x1b0(%rbx), %rcx",
+        "1800138dc:     \tcallq\t0x18000de40 <new_dll_main+0x17a0>"
+      ]
+    },
+    "conditional_caller_1": {
+      "range": [
+        "0x18002ffc5",
+        "0x180030022"
+      ],
+      "disassembly": [
+        "18002ffc5:     \tmovq\t0x14c524(%rip), %r8     # 0x18017c4f0",
+        "18002ffcc:     \tjmp\t0x18002ffd1 <new_dll_main+0x23931>",
+        "18002ffce:     \txorl\t%r13d, %r13d",
+        "18002ffd1:     \tmovq\t0x14c508(%rip), %rcx    # 0x18017c4e0",
+        "18002ffd8:     \ttestq\t%rcx, %rcx",
+        "18002ffdb:     \tje\t0x18002ffe6 <new_dll_main+0x23946>",
+        "18002ffdd:     \tcmpl\t$0x1, 0x200(%rcx)",
+        "18002ffe4:     \tja\t0x18002fffc <new_dll_main+0x2395c>",
+        "18002ffe6:     \tmovq\t%r8, %rcx",
+        "18002ffe9:     \tcallq\t0x18000e440 <new_dll_main+0x1da0>",
+        "18002ffee:     \tmovq\t0x14c4fb(%rip), %r8     # 0x18017c4f0",
+        "18002fff5:     \tmovq\t0x14c4e4(%rip), %rcx    # 0x18017c4e0",
+        "18002fffc:     \ttestq\t%rcx, %rcx",
+        "18002ffff:     \tje\t0x180030023 <new_dll_main+0x23983>",
+        "180030001:     \tmovq\t(%rbx), %rax",
+        "180030004:     \tmovl\t(%rax), %edx",
+        "180030006:     \tcmpl\t0x168(%r8), %edx",
+        "18003000d:     \tsete\t%al",
+        "180030010:     \tmovb\t%al, 0x20(%rsp)",
+        "180030014:     \tmovl\t$0x1e, %r9d",
+        "18003001a:     \txorl\t%r8d, %r8d",
+        "18003001d:     \tcallq\t0x180018060 <new_dll_main+0xb9c0>"
+      ]
+    },
+    "conditional_caller_2": {
+      "range": [
+        "0x180037cf3",
+        "0x180037d17"
+      ],
+      "disassembly": [
+        "180037cf3:     \tmovl\t(%rbx), %edx",
+        "180037cf5:     \tmovq\t0x1447f4(%rip), %rax    # 0x18017c4f0",
+        "180037cfc:     \tcmpl\t0x168(%rax), %edx",
+        "180037d02:     \tsete\t%al",
+        "180037d05:     \tmovb\t%al, 0x20(%rsp)",
+        "180037d09:     \tmovl\t$0x1e, %r9d",
+        "180037d0f:     \txorl\t%r8d, %r8d",
+        "180037d12:     \tcallq\t0x180018060 <new_dll_main+0xb9c0>"
+      ]
+    },
+    "conditional_caller_3": {
+      "range": [
+        "0x180037faa",
+        "0x180037fce"
+      ],
+      "disassembly": [
+        "180037faa:     \tmovl\t(%rbx), %edx",
+        "180037fac:     \tmovq\t0x14453d(%rip), %rax    # 0x18017c4f0",
+        "180037fb3:     \tcmpl\t0x168(%rax), %edx",
+        "180037fb9:     \tsete\t%al",
+        "180037fbc:     \tmovb\t%al, 0x20(%rsp)",
+        "180037fc0:     \tmovl\t$0x1e, %r9d",
+        "180037fc6:     \txorl\t%r8d, %r8d",
+        "180037fc9:     \tcallq\t0x180018060 <new_dll_main+0xb9c0>"
+      ]
+    },
+    "explicit_false_caller": {
+      "range": [
+        "0x180036782",
+        "0x1800367e5"
+      ],
+      "disassembly": [
+        "180036782:     \txorl\t%esi, %esi",
+        "180036784:     \tmovl\t%esi, 0x140(%rcx)",
+        "18003678a:     \tmovq\t0x145d67(%rip), %rcx    # 0x18017c4f8",
+        "180036791:     \tcallq\t0x18001b390 <new_dll_main+0xecf0>",
+        "180036796:     \ttestb\t%bl, %bl",
+        "180036798:     \tje\t0x1800367f5 <new_dll_main+0x2a155>",
+        "18003679a:     \tmovq\t0x145d3f(%rip), %rcx    # 0x18017c4e0",
+        "1800367a1:     \ttestq\t%rcx, %rcx",
+        "1800367a4:     \tje\t0x1800367af <new_dll_main+0x2a10f>",
+        "1800367a6:     \tcmpl\t$0x1, 0x200(%rcx)",
+        "1800367ad:     \tja\t0x1800367c2 <new_dll_main+0x2a122>",
+        "1800367af:     \tmovq\t0x145d3a(%rip), %rcx    # 0x18017c4f0",
+        "1800367b6:     \tcallq\t0x18000e440 <new_dll_main+0x1da0>",
+        "1800367bb:     \tmovq\t0x145d1e(%rip), %rcx    # 0x18017c4e0",
+        "1800367c2:     \ttestq\t%rcx, %rcx",
+        "1800367c5:     \tje\t0x18003685a <new_dll_main+0x2a1ba>",
+        "1800367cb:     \tmovb\t%sil, 0x20(%rsp)",
+        "1800367d0:     \tmovl\t$0x1e, %r9d",
+        "1800367d6:     \txorl\t%r8d, %r8d",
+        "1800367d9:     \tmovl\t0x90(%rsp), %edx",
+        "1800367e0:     \tcallq\t0x180018060 <new_dll_main+0xb9c0>"
+      ]
+    },
+    "argument_use": {
+      "range": [
+        "0x180018060",
+        "0x18001810b"
+      ],
+      "disassembly": [
+        "180018060:     \tmovq\t%rbx, 0x8(%rsp)",
+        "180018065:     \tmovq\t%rbp, 0x18(%rsp)",
+        "18001806a:     \tpushq\t%rsi",
+        "18001806b:     \tpushq\t%rdi",
+        "18001806c:     \tpushq\t%r14",
+        "18001806e:     \tsubq\t$0x80, %rsp",
+        "180018075:     \tmovl\t%r9d, %edi",
+        "180018078:     \tmovq\t%r8, %rsi",
+        "18001807b:     \tmovl\t%edx, %ebx",
+        "18001807d:     \tmovq\t%rcx, %rbp",
+        "180018080:     \tleaq\t0x117971(%rip), %r14    # 0x18012f9f8",
+        "180018087:     \tmovq\t%r14, 0x28(%rsp)",
+        "18001808c:     \tleaq\t0x17cf15(%rip), %rax    # 0x180194fa8",
+        "180018093:     \tmovq\t%rax, 0x30(%rsp)",
+        "180018098:     \txorl\t%eax, %eax",
+        "18001809a:     \tmovq\t%rax, 0x38(%rsp)",
+        "18001809f:     \tleaq\t0x28(%rsp), %rcx",
+        "1800180a4:     \tcallq\t0x18004c160 <new_dll_main+0x3fac0>",
+        "1800180a9:     \tleaq\t0x20(%rsp), %rdx",
+        "1800180ae:     \tleaq\t0xa8(%rsp), %rcx",
+        "1800180b6:     \tcallq\t0x180060b80 <new_dll_main+0x544e0>",
+        "1800180bb:     \tleaq\t0x40(%rsp), %rcx",
+        "1800180c0:     \tcallq\t0x180021720 <new_dll_main+0x15080>",
+        "1800180c5:     \tnop",
+        "1800180c6:     \tmovl\t%ebx, 0x58(%rsp)",
+        "1800180ca:     \tmovq\t0x30(%rsp), %rdx",
+        "1800180cf:     \tleaq\t0x60(%rsp), %rcx",
+        "1800180d4:     \tcallq\t0x180063f90 <new_dll_main+0x578f0>",
+        "1800180d9:     \tmovl\t0xa8(%rsp), %eax",
+        "1800180e0:     \tmovl\t%eax, 0x68(%rsp)",
+        "1800180e4:     \tmovl\t0x20(%rsp), %eax",
+        "1800180e8:     \tmovl\t%eax, 0x6c(%rsp)",
+        "1800180ec:     \tmovzbl\t0xc0(%rsp), %eax",
+        "1800180f4:     \tmovb\t%al, 0x70(%rsp)",
+        "1800180f8:     \tmovl\t%edi, %r9d",
+        "1800180fb:     \tmovq\t%rsi, %r8",
+        "1800180fe:     \tleaq\t0x40(%rsp), %rdx",
+        "180018103:     \tmovq\t%rbp, %rcx",
+        "180018106:     \tcallq\t0x180019340 <new_dll_main+0xcca0>"
+      ]
+    },
+    "get_display_index": {
+      "range": [
+        "0x18000fc50",
+        "0x18000fc57"
+      ],
+      "disassembly": [
+        "18000fc50:     \tmovl\t0x16c(%rcx), %eax",
+        "18000fc56:     \tretq"
+      ]
+    },
+    "copy_display_index_to_eqlogin": {
+      "range": [
+        "0x18000ca0f",
+        "0x18000ca21"
+      ],
+      "disassembly": [
+        "18000ca0f:     \tmovq\t0x16fada(%rip), %rcx    # 0x18017c4f0",
+        "18000ca16:     \tcallq\t0x18000fc50 <new_dll_main+0x35b0>",
+        "18000ca1b:     \tmovl\t%eax, 0x698(%rdi)"
+      ]
+    },
+    "login_flag_ctor": {
+      "range": [
+        "0x18000d4e6",
+        "0x18000d4ee"
+      ],
+      "disassembly": [
+        "18000d4e6:     \tmovw\t$0x0, 0x170(%rbx)"
+      ]
+    },
+    "login_success_flag": {
+      "range": [
+        "0x180013cb0",
+        "0x180013d05"
+      ],
+      "disassembly": [
+        "180013cb0:     \tmovq\t%rbx, 0x8(%rsp)",
+        "180013cb5:     \tmovq\t%rbp, 0x10(%rsp)",
+        "180013cba:     \tmovq\t%r9, 0x20(%rsp)",
+        "180013cbf:     \tpushq\t%rsi",
+        "180013cc0:     \tpushq\t%rdi",
+        "180013cc1:     \tpushq\t%r14",
+        "180013cc3:     \tsubq\t$0x30, %rsp",
+        "180013cc7:     \tmovq\t%r9, %rdi",
+        "180013cca:     \tmovl\t%r8d, %r14d",
+        "180013ccd:     \tmovzbl\t%dl, %ebp",
+        "180013cd0:     \tmovq\t%rcx, %rbx",
+        "180013cd3:     \tmovq\t0x16881e(%rip), %rax    # 0x18017c4f8",
+        "180013cda:     \tmovb\t$0x1, 0x90(%rax)",
+        "180013ce1:     \tmovb\t%dl, 0x170(%rcx)",
+        "180013ce7:     \tmovq\t0x70(%rsp), %rsi",
+        "180013cec:     \tmovl\t0x4(%rsi), %eax",
+        "180013cef:     \tmovl\t%eax, 0x158(%rcx)",
+        "180013cf5:     \tleaq\t0x8(%rsi), %rdx",
+        "180013cf9:     \taddq\t$0x150, %rcx            # imm = 0x150",
+        "180013d00:     \tcallq\t0x180063f40 <new_dll_main+0x578a0>"
+      ]
+    },
+    "login_flag_reset": {
+      "range": [
+        "0x18000e538",
+        "0x18000e55f"
+      ],
+      "disassembly": [
+        "18000e538:     \tmovl\t$0x1e, %r9d",
+        "18000e53e:     \txorl\t%r8d, %r8d",
+        "18000e541:     \tmovq\t%rax, %rdx",
+        "18000e544:     \tmovq\t0x16df95(%rip), %rcx    # 0x18017c4e0",
+        "18000e54b:     \tcallq\t0x180019670 <new_dll_main+0xcfd0>",
+        "18000e550:     \tmovb\t$0x0, 0x170(%rbx)",
+        "18000e557:     \taddq\t$0x30, %rsp",
+        "18000e55b:     \tpopq\t%rdi",
+        "18000e55c:     \tpopq\t%rsi",
+        "18000e55d:     \tpopq\t%rbx",
+        "18000e55e:     \tretq"
+      ]
+    },
+    "periodic_server_list": {
+      "range": [
+        "0x1800124d4",
+        "0x180012515"
+      ],
+      "disassembly": [
+        "1800124d4:     \tcmpb\t$0x0, 0x170(%rsi)",
+        "1800124db:     \tje\t0x180012515 <new_dll_main+0x5e75>",
+        "1800124dd:     \tmovq\t0x16a024(%rip), %rcx    # 0x18017c508",
+        "1800124e4:     \tmovq\t%rcx, %rax",
+        "1800124e7:     \tsubq\t0x490(%rsi), %rax",
+        "1800124ee:     \tcmpq\t0x498(%rsi), %rax",
+        "1800124f5:     \tjle\t0x180012515 <new_dll_main+0x5e75>",
+        "1800124f7:     \tmovq\t%rcx, 0x490(%rsi)",
+        "1800124fe:     \tmovq\t0x169fdb(%rip), %rcx    # 0x18017c4e0",
+        "180012505:     \ttestq\t%rcx, %rcx",
+        "180012508:     \tje\t0x180012515 <new_dll_main+0x5e75>",
+        "18001250a:     \txorl\t%edx, %edx",
+        "18001250c:     \tleal\t0x78(%rdx), %r8d",
+        "180012510:     \tcallq\t0x180017c70 <new_dll_main+0xb5d0>"
+      ]
+    },
+    "set_display_index": {
+      "range": [
+        "0x180015000",
+        "0x180015008"
+      ],
+      "disassembly": [
+        "180015000:     \tmovl\t%edx, 0x16c(%rcx)",
+        "180015006:     \tretq",
+        "180015007:     \tint3"
+      ]
+    }
+  },
+  "timeout": "All four native JoinServer callers use R9D=0x1E (30 seconds). Default10 is an arbitrary API timeout, not a native default; explicit30 mirrors server-selection UI.",
+  "reviewed_source_commit": "61d0c33d",
+  "resolution": {
+    "patch": "0018-nov24-login-client-server-state.patch",
+    "fields": {
+      "0x168": "int joinedServerID",
+      "0x16c": "int displayDeviceIndex",
+      "0x170": "bool isLoggedIn",
+      "0x171": "bool connectionTerminated",
+      "0x172": "6 opaque bytes"
+    },
+    "autologin": "JoinServer(serverID, nullptr, 30, client && client->joinedServerID == serverID)",
+    "runtime": "Deferred while user plays. No live client/plugin/loader operations authorized during the freeze."
+  }
+}
