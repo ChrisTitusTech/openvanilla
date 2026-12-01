@@ -1,15 +1,15 @@
 # November 24, 2026 client migration investigation
 
-Status: the normal November 24 installation is rebuilt and smoke-tested.
-The full all-target build, 38 Linux checks, 747 ABI assertions and filename-case
-scan pass. The latest installed binaries completed AutoLogin, world entry,
-live data checks and clean camp/exit using isolated settings. The normal
-production loader is restored. See `installed-acceptance.json`.
+Status: the normal installation includes the native review-feedback fixes.
+All four reported issues were present in the earlier port: character-select
+packing, the STML binding, the expansion level, and the Options binding stub.
+The full normal build, 44 Linux checks, 793 ABI assertions and filename-case
+scan pass. The separate test build has been removed; native evidence and
+historical validation records remain here. See `feedback-evidence.json`.
 
-The historical records below describe the earlier audit and play-session
-freeze. Two unused player byte names and one window word remain unidentified;
-the cached matching-server branch has native evidence but no deliberate
-runtime test. Windows testing remains outstanding.
+These latest layout/function fixes have native-code and compile evidence;
+they have not yet been exercised in a new in-game session. Windows testing
+remains outstanding.
 
 ## Inputs
 
@@ -476,3 +476,38 @@ observations are in `installed-acceptance.json`.
 This completes installation of the candidate held during active play. The
 matching cached-server branch remains statically verified rather than
 runtime-exercised, and the native Windows build is still untested.
+
+## Reported patch feedback
+
+All points were valid and had not been addressed by the previous runtime
+smoke test. That test did not exercise every character-select entry, this
+STML method, expansion bounds, or direct Options binding access.
+
+- Character-select records now use natural alignment: `0x170` bytes, with
+  updated member offsets. Native array indexing, construction and destruction
+  independently use that stride; the old packed `0x165` record was incorrect.
+- CStmlWnd::CalculateHSBRange now targets `0x1405FCF30`. The former address
+  returned a rectangle and was not a horizontal-scroll-range method. The
+  abbreviated address in the feedback is clarified by the adjacent vertical
+  routine and native horizontal field accesses.
+- MQ_EXPANSION_LEVEL now selects Favors of Fortune (33), not Shattering of
+  Ro (32). The expansion enum and name were already present.
+- COptionsWnd now models its binding array at `+0x7A0`: 532 normal-command
+  entries of 16 bytes. The native constructor/destructor agree on both
+  values, and sized deletion confirms `sizeof(COptionsWnd) == 0x2978`.
+  Unmapped fields remain opaque.
+- KeyboardAssignmentData and Options size trailers are corrected. Bank and
+  Zone Guide trailers now include their known tail alignment.
+
+`0019-nov24-review-feedback.patch` carries these fixes. The patch applicator
+now recognizes overlapping follow-up patches using disposable copies,
+preflights pending changes before touching sources, and preserves unrelated
+edits. Both clean installation and repeat application reproduce the source
+exactly; regression checks cover existing installs, conflicts, paths with
+spaces and scratch directories inside another Git repository. The upstream
+draft contains only native source changes, not the Linux patch tooling.
+
+The old isolated runtime directory `build/client-migration-2026-11-24/build`
+was removed at the user's request. Runtime logs were archived separately; the
+tracked native investigation and pre-patch executable backup were preserved.
+Desktop launchers continue to use the normal installation.

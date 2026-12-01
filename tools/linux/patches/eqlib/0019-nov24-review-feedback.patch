@@ -1,0 +1,173 @@
+--- a/include/eqlib/game/EverQuest.h
++++ b/include/eqlib/game/EverQuest.h
+@@ -662,9 +662,7 @@
+ }
+ 
+ 
+-constexpr size_t CharSelectInfo_size = 0x165; // @sizeof(CharSelectInfo) :: 2026-11-12 (live) @ 0x140224D3F
+-
+-#pragma pack(push, 1)
++constexpr size_t CharSelectInfo_size = 0x170; // @sizeof(CharSelectInfo) :: 2026-11-24 (live) @ 0x14022ADAA
+ 
+ struct [[offsetcomments]] CharSelectInfo
+ {
+@@ -672,42 +670,40 @@
+ /*0x040*/ int             Class;
+ /*0x044*/ int             Race;
+ /*0x048*/ BYTE            Level;
+-/*0x049*/ int             Class2;
+-/*0x04d*/ int             Race2;
+-/*0x051*/ int             CurZoneID;
+-/*0x055*/ BYTE            Sex;
+-/*0x056*/ BYTE            Face;
+-/*0x057*/ ArmorProperties ArmProp[9];
+-/*0x10b*/ DWORD           Tint[9];
+-/*0x12f*/ char            TextureType;
+-/*0x130*/ char            ArmorMaterial;
+-/*0x131*/ char            ArmorVariation;
+-/*0x132*/ char            HeadType;
+-/*0x133*/ int             TattooIndex;
+-/*0x137*/ int             FacialAttachmentIndex;
+-/*0x13b*/ int             Deity;
+-/*0x13f*/ int             PrimActor;
+-/*0x143*/ int             SecdActor;
+-/*0x147*/ BYTE            HairColor;
+-/*0x148*/ BYTE            BeardColor;
+-/*0x149*/ BYTE            LeftEye;
+-/*0x14a*/ BYTE            RightEye;
+-/*0x14b*/ BYTE            Hair;
+-/*0x14c*/ BYTE            Beard;
+-/*0x14d*/ bool            bCanGoHome;
+-/*0x14e*/ bool            bCanTutorial;
+-/*0x14f*/ int             ParentId;
+-/*0x153*/ bool            bTooHighLevel;
+-/*0x154*/ bool            bPreFTP;
+-/*0x155*/ int             LastLogin;
+-/*0x159*/ bool            bUseable;
+-/*0x161*/ uint16_t        HeroicType;
+-/*0x15b*/ bool            bShrouded;
+-/*0x15c*/ int64_t         Unknown0x15d;
+-/*0x165*/
+-};
+-
+-#pragma pack(pop)
++/*0x04c*/ int             Class2;
++/*0x050*/ int             Race2;
++/*0x054*/ int             CurZoneID;
++/*0x058*/ BYTE            Sex;
++/*0x059*/ BYTE            Face;
++/*0x05c*/ ArmorProperties ArmProp[9];
++/*0x110*/ DWORD           Tint[9];
++/*0x134*/ char            TextureType;
++/*0x135*/ char            ArmorMaterial;
++/*0x136*/ char            ArmorVariation;
++/*0x137*/ char            HeadType;
++/*0x138*/ int             TattooIndex;
++/*0x13c*/ int             FacialAttachmentIndex;
++/*0x140*/ int             Deity;
++/*0x144*/ int             PrimActor;
++/*0x148*/ int             SecdActor;
++/*0x14c*/ BYTE            HairColor;
++/*0x14d*/ BYTE            BeardColor;
++/*0x14e*/ BYTE            LeftEye;
++/*0x14f*/ BYTE            RightEye;
++/*0x150*/ BYTE            Hair;
++/*0x151*/ BYTE            Beard;
++/*0x152*/ bool            bCanGoHome;
++/*0x153*/ bool            bCanTutorial;
++/*0x154*/ int             ParentId;
++/*0x158*/ bool            bTooHighLevel;
++/*0x159*/ bool            bPreFTP;
++/*0x15c*/ int             LastLogin;
++/*0x160*/ bool            bUseable;
++/*0x162*/ uint16_t        HeroicType;
++/*0x164*/ bool            bShrouded;
++/*0x168*/ int64_t         Unknown0x168;
++/*0x170*/
++};
+ 
+ SIZE_CHECK(CharSelectInfo, CharSelectInfo_size)
+ 
+--- a/include/eqlib/BuildType.h
++++ b/include/eqlib/BuildType.h
+@@ -33,7 +33,7 @@
+ #include "eqlib/game/Expansions.h"
+ 
+ // Defines the expansion level of this build.
+-#define MQ_EXPANSION_LEVEL EXPANSION_LEVEL_SOR
++#define MQ_EXPANSION_LEVEL EXPANSION_LEVEL_FOF
+ 
+ 
+ //----------------------------------------------------------------------------
+--- a/include/eqlib/offsets/eqgame.h
++++ b/include/eqlib/offsets/eqgame.h
+@@ -549,7 +549,7 @@
+ 
+ // CStmlWnd
+ #define CStmlWnd__AppendSTML_x                                     0x1405FC090
+-#define CStmlWnd__CalculateHSBRange_x                              0x1405D8BA0
++#define CStmlWnd__CalculateHSBRange_x                              0x1405FCF30
+ #define CStmlWnd__CalculateVSBRange_x                              0x1405FCFB0
+ #define CStmlWnd__FastForwardToEndOfTag_x                          0x1405FDA40
+ #define CStmlWnd__ForceParseNow_x                                  0x1405FDAE0
+--- a/include/eqlib/game/UI.h
++++ b/include/eqlib/game/UI.h
+@@ -2036,7 +2036,7 @@
+ /*0x22c8*/ UILabelComponent       sharedBankLabelComponent;                    // BNK_SharedBankLabel
+ /*0x2368*/ UILabelComponent       bankerNameComponent;                         // BNK_BankerName
+ /*0x2408*/ int                    BankSize;
+-/*0x240c*/
++/*0x2410*/ // Includes tail alignment.
+ 
+ 	CBankWnd(CXWnd*, CXStr);
+ 	virtual ~CBankWnd();
+@@ -5639,15 +5639,18 @@
+ {
+ /*0x00*/ CXStr Description;
+ /*0x08*/ int nAssignmentNumber;
+-/*0x0c*/
+-};
++/*0x10*/
++};
++
++SIZE_CHECK(KeyboardAssignmentData, 0x10);
+ 
+ inline namespace deprecated {
+ 	using EQKBASSIGN DEPRECATE("Use KeyboardAssignmentData instead of EQKBASSIGN") = KeyboardAssignmentData;
+ 	using PEQKBASSIGN DEPRECATE("Use KeyboardAssignmentData* instead of PEQKBASSIGN") = KeyboardAssignmentData*;
+ }
+ 
+-// size 0x904 3-10-2004
++constexpr size_t COptionsWnd_size = 0x2978; // @sizeof(COptionsWnd) :: 2026-11-24 (live) @ 0x1404C5FF7
++
+ class [[offsetcomments]] COptionsWnd : public CSidlScreenWnd, public PopDialogHandler, public WndEventHandler
+ {
+ public:
+@@ -5690,11 +5693,13 @@
+ 	//----------------------------------------------------------------------------
+ 	// data members
+ 
+-	// this is incorrect and needs to be updated
+-/*0x2e0*/ KeyboardAssignmentData   Binds[0xA1];
+-/*0xcf0*/
+-/*0x904*/
+-};
++/*0x02e0*/ alignas(8) uint8_t       Unknown0x2e0[0x4c0];
++/*0x07a0*/ KeyboardAssignmentData   Binds[nNormalEQMappableCommands];
++/*0x28e0*/ uint8_t                  Unknown0x28e0[0x98];
++/*0x2978*/
++};
++
++SIZE_CHECK(COptionsWnd, COptionsWnd_size);
+ 
+ inline namespace deprecated {
+ 	using EQOPTIONSWINDOW DEPRECATE("Use COptionsWnd instead of EQOPTIONSWINDOW") = COptionsWnd;
+@@ -6943,7 +6948,7 @@
+ /*0xfbf9*/ bool              includeBindZoneInPath;
+ /*0xfbfa*/ bool              autoFindActivePath;
+ /*0xfbfb*/ bool              findActivePath;
+-/*0xfbfc*/
++/*0xfc00*/ // Includes tail alignment.
+ 
+ 	EQLIB_OBJECT static ZoneGuideManagerClient& Instance();
+ };
