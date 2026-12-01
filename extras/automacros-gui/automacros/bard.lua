@@ -5,6 +5,7 @@ local TLO=tlo.TLO
 local read,num=tlo.str,tlo.number
 local Coord=require('automacros.coordination')
 local Buffs=require('automacros.buffs')
+local Safety=require('automacros.bard_safety')
 local M={}
 
 -- Locally installed spell data: rank I (12712) triggers group 108042,
@@ -588,6 +589,7 @@ function M.control(r,focus,list)
         local e=r.bardControl[m.id] or {};r.bardControl[m.id]=e;e.name=m.name or e.name
         if not m.los or now<(e.nextTry or 0) then return nil end
         local isAdd=not focus or focus.id~=m.id
+        if r.bardPullHeld and (not isAdd or not Safety.inCamp(r,m.id)) then return nil end
         e.mezPossible=false
         if isAdd and r:get({},'UseMez')==1 and not e.immune then
             local range=spellRange(r,TLO.Spell(tostring(mez)))
@@ -619,7 +621,7 @@ function M.control(r,focus,list)
                 e.mezDiagnostic=detail;r:log('Bard mez deferred id='..m.id..' '..detail..'; checking slow')
             end
         end
-        if r:get({},'UseSlow')==1 and not e.slowImmune and now>=(e.slowUntil or 0) and known(r,slow) and
+        if not r.bardPullHeld and r:get({},'UseSlow')==1 and not e.slowImmune and now>=(e.slowUntil or 0) and known(r,slow) and
             m.dist<=spellRange(r,TLO.Spell(slow)) then
             return {id=m.id,kind='slow',spell=slow}
         end
@@ -635,7 +637,7 @@ function M.control(r,focus,list)
     end
     nextAction=nextAction or fallback
     if not nextAction and focus then nextAction=candidate(focus) end
-    if castingFor==0 and (not nextAction or nextAction.kind~='mez') then
+    if not r.bardPullHeld and castingFor==0 and (not nextAction or nextAction.kind~='mez') then
         local area=M.areaSlowChoice(r,focus,list)
         if area then
             stopMelee(r)

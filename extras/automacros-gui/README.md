@@ -146,6 +146,20 @@ Bladed Song, Song of Stone, the epic and Thousand Blades on named or
 three-plus nearby hostile NPCs. Only one burn action is attempted per
 safe inter-song slot so core song deadlines remain protected.
 
+During a pull, the bard stops repeating songs, normal song refreshes,
+slow, melee and burns until each unsecured mob is inside the saved camp
+radius and targeting the living group tank. This also applies when automatic
+camp movement is paused. Fresh monk Actors snapshots cover incoming pulls
+before they appear on the bard's extended targets. Emergency mez remains
+available for adds already inside camp.
+
+An NPC confirmed to be attacking the bard triggers Fading Memories (AA 212)
+when ready and affordable. The bard stops attack, stick and casting first,
+waits for invisibility confirmation, and throttles retries. Once the tank
+secures the pull, it removes only its own escape invisibility and resumes
+songs. Manual invisibility remains untouched. Shield of Notes remains the
+fallback when fade is unavailable.
+
 Run the offline tests and restart the bard while the group is idle.
 
 ## Cleric defensive AA priority
