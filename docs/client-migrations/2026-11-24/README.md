@@ -356,3 +356,13 @@ See `companion-global-evidence.json`. The complete isolated build, nine
 build/patch checks, and all 735 ABI assertions pass after both corrections.
 Runtime acceptance continues; neither injection nor a successful build
 alone proves login or in-game compatibility.
+
+## Collection Depot window registration
+
+The first successful in-world startup reported CollectionDepotWnd as
+untracked. `0017-nov24-collection-depot-window.patch` adds its exported
+ForeignPointer and screen-manager registration, using CSidlScreenWnd for
+the verified common interface. It does not invent a derived depot layout.
+The screen manager discovers the live window pointer, so no absolute data
+address is needed. The isolated full build and nine patch/build checks pass;
+the filename-case scan reports zero problems.
