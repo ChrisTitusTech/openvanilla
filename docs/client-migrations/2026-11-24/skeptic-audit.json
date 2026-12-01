@@ -1,0 +1,193 @@
+{
+  "code_commit": "183ae28b845aa81e0c22e5047063e44bc675e2ca",
+  "review": "Independent skeptic and primary native audit, followed by skeptic recheck of fixes",
+  "confirmed_findings_fixed": [
+    "LoginClient joined server ID and display index offsets/types",
+    "Separate byte login-success and connection-termination flags",
+    "AutoLogin native cached-server comparison and 30-second timeout",
+    "Inspector raw/unverified presentation instead of guessed enum semantics",
+    "Crashpad disabled preference bypass",
+    "Lua diagnostic hardcoded buff slot limit"
+  ],
+  "validation": {
+    "full_isolated_all_target_build": "passed; exit0",
+    "linux_tests": 38,
+    "msvc_x64_abi_assertions": 747,
+    "filename_case_problems": 0,
+    "source_addresses_matching_accepted_native_record": 654,
+    "runtime_patch_native_byte_sequences_matching": 26,
+    "declared_vtable_prefixes_reviewed": 7,
+    "vtable_mapped_function_conflicts": 0,
+    "rtti_tables_in_each_image": 209,
+    "native_input_hashes_unchanged": 4,
+    "pre_audit_applied_patch_upgrade_fixture": "passed; original0009 retained and0018 applies reversibly",
+    "whitespace": "passed with cr-at-eol to preserve existing CrashHandler.cpp CRLF"
+  },
+  "live_session_protection": {
+    "normal_installation_build": "interrupted on user instruction; not a passing build/deployment",
+    "frozen_installed_binaries": 43,
+    "changed_during_final_isolated_build": 0,
+    "game_processes_remained_running": 4,
+    "game_commands_injected": false,
+    "clients_or_loader_restarted": false,
+    "plugins_reloaded": false
+  },
+  "runtime_acceptance": "Latest candidate not runtime-tested or promoted while user is playing. Historical acceptance is in runtime-acceptance.json and applies only to its recorded binaries. Native matching-server branch remains unexercised at runtime.",
+  "limits": [
+    "Two unused player legacy byte names remain unidentified.",
+    "Window+148 semantic legacy name is unverified; inspector exposes only raw data.",
+    "Vtable instruction shapes and ABI assertions do not prove all method semantics.",
+    "Navigation, combat, spell casts, item transfers and multibox behavior of this latest candidate have not been exercised.",
+    "Custom bank skin lacks native Collection Depot button XML."
+  ],
+  "candidate_binary_fingerprints": {
+    "MacroQuest.exe": {
+      "size": 5896704,
+      "sha256": "a5d151b54c985f87bdb588b51d40c7ca499351e5ac08f7594f0b8dc0bfc8f423"
+    },
+    "MQ2Main.dll": {
+      "size": 9207808,
+      "sha256": "f574d1110b1998d4d8594b1ecffa5b291fdbb06d00681f4dfa7fe4a9c18653f9"
+    },
+    "imgui-64.dll": {
+      "size": 6164480,
+      "sha256": "dd8d0c71c198b402990c0c570de1cd17640274cec35657bf840c62a5853d1b6f"
+    },
+    "eqlib.dll": {
+      "size": 2516992,
+      "sha256": "3df3cb11008ced12878c6684b134a0b8232a9b8f790be70e14bb36363a1ef47a"
+    },
+    "plugins/MQ2CustomBinds.dll": {
+      "size": 1035776,
+      "sha256": "7b9cdfb1fca9cd6a20b5caaa68d9b6e4e0ef022ef20b9dc39c028a0d4234cf8c"
+    },
+    "plugins/MQ2Relocate.dll": {
+      "size": 1019392,
+      "sha256": "9031572a22fcd3f0de108e51e66f91c9b2251e711b34d7ff9c9b442c48a56106"
+    },
+    "plugins/MQItemColor.dll": {
+      "size": 1019904,
+      "sha256": "faa409e7d130e39e075bff297c4ee8ee43f211f77b4433ad71bdf5d2227f2807"
+    },
+    "plugins/MQ2DanNet.dll": {
+      "size": 2584576,
+      "sha256": "68a491e65e0b81cba4af4179ee64f167d994e1a028029c0afe388a5c5392c501"
+    },
+    "plugins/MQ2EQBC.dll": {
+      "size": 1089536,
+      "sha256": "c206c8c32597ea12318794eb9b1c2a231d2c24c2a208607b11957759e5446c60"
+    },
+    "plugins/MQ2DPSAdv.dll": {
+      "size": 1085440,
+      "sha256": "e05942560a2d8512603183724e020359c8a0c292d879858a5299855e1172cf00"
+    },
+    "plugins/MQ2Rez.dll": {
+      "size": 1020928,
+      "sha256": "37126180bfa2029c4d4d4c7cc6784ec64cb1bd8e51685dfb94e8aef72590374e"
+    },
+    "plugins/MQ2Cast.dll": {
+      "size": 1073664,
+      "sha256": "d6d6dba380ebe97c61ddf153c053582050eec350b48756c07df705aafc55bf55"
+    },
+    "plugins/MQ2Nav.dll": {
+      "size": 2543104,
+      "sha256": "3fdf4fafc76b144fce2417bfa4b9deee387a156acf71a49dbc196990cea66ab8"
+    },
+    "plugins/MQ2Labels.dll": {
+      "size": 995328,
+      "sha256": "2368bc1194482d1e3b3997ce5c4cb3f109bac63ce15aeedce6074879301efa20"
+    },
+    "plugins/MQ2AutoBank.dll": {
+      "size": 1004544,
+      "sha256": "5a31d704b4745ec4c24d2fbdab1a9065c5511c2f9b4cbdea22efdbcc598179ee"
+    },
+    "plugins/MQ2PortalSetter.dll": {
+      "size": 1021952,
+      "sha256": "71de59e41b230c085466d3c1aec06650edbaecd2b80cc7c83b3dfc7e267a67f8"
+    },
+    "plugins/MQ2TargetInfo.dll": {
+      "size": 1250304,
+      "sha256": "99e7dc3eaefbc260c7fddd03b0d479163e3df732446b55f70cea7f7a64aeeab1"
+    },
+    "plugins/MQ2Lua.dll": {
+      "size": 15570944,
+      "sha256": "41637caf02e108688f3fa33f9b0f9fd4afc6ae7ecbf1a28ca4b6aa6027597b68"
+    },
+    "plugins/MQ2ItemDisplay.dll": {
+      "size": 1083904,
+      "sha256": "f004f79b85aedd8fcf875179507674c59f8e2a0d33e292b1ba2f9bf0f2ad3cfb"
+    },
+    "plugins/MQ2MoveUtils.dll": {
+      "size": 1265152,
+      "sha256": "cf0a3a48e1e5a1806302b771ba30a4575efb984a117a454f1aad60d6b9d8f727"
+    },
+    "plugins/MQ2EasyFind.dll": {
+      "size": 2810880,
+      "sha256": "5405aca7ed306759ba5f98a45bb2c5f8d6a1a53352147d56140e0b97de11ebe5"
+    },
+    "plugins/MQ2AASpend.dll": {
+      "size": 1059840,
+      "sha256": "6bcff3db112521f4e17c03f3b3c03fb5dd4e08335392616ba13eaf361e9147da"
+    },
+    "plugins/MQ2XTarInfo.dll": {
+      "size": 1065472,
+      "sha256": "828c6e7953c0d61cc6d2caeb77460fce301cc6ea6dce06ae949e5e48e9e46387"
+    },
+    "plugins/MQ2EQBugFix.dll": {
+      "size": 991232,
+      "sha256": "7724132941f48ecf0bba12715e7a16708a252500826c6e279296b095e7de3d80"
+    },
+    "plugins/MQ2Bzsrch.dll": {
+      "size": 1034752,
+      "sha256": "cc8e0583986df77cc9d1c86312e4c39e37a14073dbe6825f652f5ca0b66140c6"
+    },
+    "plugins/MQ2ChatWnd.dll": {
+      "size": 1122816,
+      "sha256": "22f6400ee37e454898ea8360dc263c4bc983988d0812d826ac32f5d5a79f4b95"
+    },
+    "plugins/MQ2HUD.dll": {
+      "size": 1051648,
+      "sha256": "3209f3b96854c8b3527d5f474013f16bcee3dae1f9b978071d1b7ad8a629fc0c"
+    },
+    "plugins/MQ2GroupInfo.dll": {
+      "size": 1151488,
+      "sha256": "9beb97ad4360f6f99b04830600e66388526c2cb23f7384af8eabe348755337d2"
+    },
+    "plugins/MQ2AutoAccept.dll": {
+      "size": 1060864,
+      "sha256": "584a77703085999f4037f6dc9d91cf64851055e07b77d48f0115e115e5737216"
+    },
+    "plugins/MQ2Status.dll": {
+      "size": 1242624,
+      "sha256": "6964d7ecc019e2c9c96b0401122f9c9b6ea2ae7f9b80874aad480f0350b20b19"
+    },
+    "plugins/MQ2Camera.dll": {
+      "size": 1078272,
+      "sha256": "9a188ad875aff21e6353d195fccfc5ffb88cfec55a9ca8e1d21a5a78f3d0f6d0"
+    },
+    "plugins/MQ2Exchange.dll": {
+      "size": 1013248,
+      "sha256": "5971c5b1970cacf26a0f6cde498993cc3f7812f0e1b2c22da4e553fe4620cf9c"
+    },
+    "plugins/MQ2AutoLogin.dll": {
+      "size": 4767744,
+      "sha256": "9ab0a2d29552bac354ed5534dedd30ed0a2fafb789260feb85b69670af35682e"
+    },
+    "plugins/MQ2Melee.dll": {
+      "size": 1355776,
+      "sha256": "7cb9fd9168f93234c9e2f02419d29e55a4b7b2f77590ed17933b9fd32c5f6a86"
+    },
+    "plugins/MQ2AdvPath.dll": {
+      "size": 1092096,
+      "sha256": "4e2b6457935f7b6f7c344bf3bb019e5c368dcd0122b715e6b7b83a43fdfdd016"
+    },
+    "plugins/MQ2Chat.dll": {
+      "size": 990208,
+      "sha256": "ad4c541ae17072b4f81c3f666965a2293b662af6e49fec9eb5a4643b954f86d2"
+    },
+    "plugins/MQ2Map.dll": {
+      "size": 1352704,
+      "sha256": "211796f4016cd6dc087b0eed0f9f181e265687216e9d65c1cb4c60ed3be407b0"
+    }
+  }
+}

@@ -1,0 +1,722 @@
+{
+  "method": "Compare declared table addresses and modeled prefixes against pre-vtable-seeding function identities; independently compare instruction shapes. Instruction shape equality masks constants and is not a proof of every member or argument.",
+  "scope": "Seven declared eqgame vtables. Game classes generally lack RTTI. The separate RTTI scan found 209 tables in both images, matching class/subobject sets and code-pointer-run counts; this covers mainly library classes, not all game classes.",
+  "map_table_boundary": "MapViewMap uses the 112-slot CSidlScreenWnd virtual prefix and only overrides. Its 224-pointer native run includes adjacent table data and is not treated as a 224-slot class ABI.",
+  "result": "No conflicting mapped function target and no changed code-pointer-run count. Unmatched methods remain limited evidence; this does not establish every method ABI.",
+  "tables": [
+    {
+      "name": "CButtonWnd__vftable_x",
+      "old_table": "0x140b00de8",
+      "new_table": "0x140b08cb0",
+      "reviewed_prefix_slots": 122,
+      "native_code_pointer_run_old": 122,
+      "native_code_pointer_run_new": 122,
+      "same_slot_function_matches": 75,
+      "equal_instruction_shapes": 106,
+      "conflicts": [],
+      "nonexact_shape_slots": [
+        {
+          "slot": 2,
+          "old": "0x140385970",
+          "new": "0x14038be40",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 4,
+          "old": "0x140603f60",
+          "new": "0x14060a330",
+          "independent_function_match": "0x14060a330",
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 15,
+          "old": "0x1405d8ca0",
+          "new": "0x1405d73a0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 45,
+          "old": "0x1405dbb50",
+          "new": "0x1405da1f0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 52,
+          "old": "0x1405dbee0",
+          "new": "0x1405da570",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 62,
+          "old": "0x140074f40",
+          "new": "0x14005d520",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 63,
+          "old": "0x1405dade0",
+          "new": "0x1405d94b0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 90,
+          "old": "0x1405d8950",
+          "new": "0x1405d7060",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 93,
+          "old": "0x1405dcaf0",
+          "new": "0x1405db180",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 105,
+          "old": "0x140385e80",
+          "new": "0x14038c350",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 112,
+          "old": "0x1406058c0",
+          "new": "0x14060bc80",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 115,
+          "old": "0x140605900",
+          "new": "0x14060bcc0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 116,
+          "old": "0x1406058d0",
+          "new": "0x14060bc90",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 118,
+          "old": "0x140385980",
+          "new": "0x14038be50",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 119,
+          "old": "0x140385990",
+          "new": "0x14038be60",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 121,
+          "old": "0x140603f50",
+          "new": "0x14060a320",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        }
+      ]
+    },
+    {
+      "name": "CContainerWnd__vftable_x",
+      "old_table": "0x140a15d70",
+      "new_table": "0x140a1dc10",
+      "reviewed_prefix_slots": 112,
+      "native_code_pointer_run_old": 112,
+      "native_code_pointer_run_new": 112,
+      "same_slot_function_matches": 60,
+      "equal_instruction_shapes": 96,
+      "conflicts": [],
+      "nonexact_shape_slots": [
+        {
+          "slot": 2,
+          "old": "0x1400abbe0",
+          "new": "0x14005bc00",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 5,
+          "old": "0x1403d7cb0",
+          "new": "0x1403de120",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 15,
+          "old": "0x1405d8ca0",
+          "new": "0x1405d73a0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 40,
+          "old": "0x1403d7ca0",
+          "new": "0x1403de110",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 42,
+          "old": "0x1405d2630",
+          "new": "0x1405e4b00",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 43,
+          "old": "0x1405d25f0",
+          "new": "0x1405e4ac0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 45,
+          "old": "0x1405dbb50",
+          "new": "0x1405da1f0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 51,
+          "old": "0x1400c07e0",
+          "new": "0x1400c5c70",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 52,
+          "old": "0x1405dbee0",
+          "new": "0x1405da570",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 62,
+          "old": "0x140074f40",
+          "new": "0x14005d520",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 63,
+          "old": "0x1405dade0",
+          "new": "0x1405d94b0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 90,
+          "old": "0x1405d8950",
+          "new": "0x1405d7060",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 92,
+          "old": "0x140073da0",
+          "new": "0x14005be20",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 93,
+          "old": "0x1405dcaf0",
+          "new": "0x1405db180",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 99,
+          "old": "0x140073db0",
+          "new": "0x14005c390",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 100,
+          "old": "0x140074f30",
+          "new": "0x14005d510",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        }
+      ]
+    },
+    {
+      "name": "CListWnd__vftable_x",
+      "old_table": "0x140afef10",
+      "new_table": "0x140b06960",
+      "reviewed_prefix_slots": 116,
+      "native_code_pointer_run_old": 116,
+      "native_code_pointer_run_new": 116,
+      "same_slot_function_matches": 78,
+      "equal_instruction_shapes": 111,
+      "conflicts": [],
+      "nonexact_shape_slots": [
+        {
+          "slot": 15,
+          "old": "0x1405e6ec0",
+          "new": "0x1405ed3d0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 19,
+          "old": "0x140082390",
+          "new": "0x140087a30",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 45,
+          "old": "0x1405dbb50",
+          "new": "0x1405da1f0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 62,
+          "old": "0x140074f40",
+          "new": "0x14005d520",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 63,
+          "old": "0x1405dade0",
+          "new": "0x1405d94b0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        }
+      ]
+    },
+    {
+      "name": "MapViewMap__vftable_x",
+      "old_table": "0x140a63828",
+      "new_table": "0x140a6b6e8",
+      "reviewed_prefix_slots": 112,
+      "native_code_pointer_run_old": 224,
+      "native_code_pointer_run_new": 224,
+      "same_slot_function_matches": 63,
+      "equal_instruction_shapes": 96,
+      "conflicts": [],
+      "nonexact_shape_slots": [
+        {
+          "slot": 2,
+          "old": "0x1400abbe0",
+          "new": "0x14005bc00",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 15,
+          "old": "0x1405d8ca0",
+          "new": "0x1405d73a0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 17,
+          "old": "0x140479540",
+          "new": "0x14047f990",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 42,
+          "old": "0x1405d2630",
+          "new": "0x1405e4b00",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 43,
+          "old": "0x1405d25f0",
+          "new": "0x1405e4ac0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 45,
+          "old": "0x1405dbb50",
+          "new": "0x1405da1f0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 52,
+          "old": "0x1405dbee0",
+          "new": "0x1405da570",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 57,
+          "old": "0x1405cf6e0",
+          "new": "0x1405e1bf0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 58,
+          "old": "0x1405cf6d0",
+          "new": "0x1405e1be0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 62,
+          "old": "0x140074f40",
+          "new": "0x14005d520",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 63,
+          "old": "0x1405dade0",
+          "new": "0x1405d94b0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 90,
+          "old": "0x1405d8950",
+          "new": "0x1405d7060",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 92,
+          "old": "0x140073da0",
+          "new": "0x14005be20",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 93,
+          "old": "0x1405dcaf0",
+          "new": "0x1405db180",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 99,
+          "old": "0x140073db0",
+          "new": "0x14005c390",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 100,
+          "old": "0x140074f30",
+          "new": "0x14005d510",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        }
+      ]
+    },
+    {
+      "name": "CSidlScreenWnd__vftable_x",
+      "old_table": "0x140afe198",
+      "new_table": "0x140b064f0",
+      "reviewed_prefix_slots": 112,
+      "native_code_pointer_run_old": 112,
+      "native_code_pointer_run_new": 112,
+      "same_slot_function_matches": 61,
+      "equal_instruction_shapes": 97,
+      "conflicts": [],
+      "nonexact_shape_slots": [
+        {
+          "slot": 2,
+          "old": "0x1400abbe0",
+          "new": "0x14005bc00",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 15,
+          "old": "0x1405d8ca0",
+          "new": "0x1405d73a0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 42,
+          "old": "0x1405d2630",
+          "new": "0x1405e4b00",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 43,
+          "old": "0x1405d25f0",
+          "new": "0x1405e4ac0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 45,
+          "old": "0x1405dbb50",
+          "new": "0x1405da1f0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 52,
+          "old": "0x1405dbee0",
+          "new": "0x1405da570",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 57,
+          "old": "0x1405cf6e0",
+          "new": "0x1405e1bf0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 58,
+          "old": "0x1405cf6d0",
+          "new": "0x1405e1be0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 62,
+          "old": "0x140074f40",
+          "new": "0x14005d520",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 63,
+          "old": "0x1405dade0",
+          "new": "0x1405d94b0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 90,
+          "old": "0x1405d8950",
+          "new": "0x1405d7060",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 92,
+          "old": "0x140073da0",
+          "new": "0x14005be20",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 93,
+          "old": "0x1405dcaf0",
+          "new": "0x1405db180",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 99,
+          "old": "0x140073db0",
+          "new": "0x14005c390",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 100,
+          "old": "0x140074f30",
+          "new": "0x14005d510",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        }
+      ]
+    },
+    {
+      "name": "CXWnd__vftable_x",
+      "old_table": "0x140afe770",
+      "new_table": "0x140b06008",
+      "reviewed_prefix_slots": 105,
+      "native_code_pointer_run_old": 105,
+      "native_code_pointer_run_new": 105,
+      "same_slot_function_matches": 58,
+      "equal_instruction_shapes": 98,
+      "conflicts": [],
+      "nonexact_shape_slots": [
+        {
+          "slot": 15,
+          "old": "0x1405d8ca0",
+          "new": "0x1405d73a0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 45,
+          "old": "0x1405dbb50",
+          "new": "0x1405da1f0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 52,
+          "old": "0x1405dbee0",
+          "new": "0x1405da570",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 62,
+          "old": "0x140074f40",
+          "new": "0x14005d520",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 63,
+          "old": "0x1405dade0",
+          "new": "0x1405d94b0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 90,
+          "old": "0x1405d8950",
+          "new": "0x1405d7060",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 93,
+          "old": "0x1405dcaf0",
+          "new": "0x1405db180",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        }
+      ]
+    },
+    {
+      "name": "CGFScreenWnd__vftable_x",
+      "old_table": "0x140867a58",
+      "new_table": "0x14086faa8",
+      "reviewed_prefix_slots": 115,
+      "native_code_pointer_run_old": 115,
+      "native_code_pointer_run_new": 115,
+      "same_slot_function_matches": 68,
+      "equal_instruction_shapes": 101,
+      "conflicts": [],
+      "nonexact_shape_slots": [
+        {
+          "slot": 2,
+          "old": "0x140073d20",
+          "new": "0x140079540",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 15,
+          "old": "0x1405d8ca0",
+          "new": "0x1405d73a0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 42,
+          "old": "0x1405d2630",
+          "new": "0x1405e4b00",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 43,
+          "old": "0x1405d25f0",
+          "new": "0x1405e4ac0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 45,
+          "old": "0x1405dbb50",
+          "new": "0x1405da1f0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 52,
+          "old": "0x1405dbee0",
+          "new": "0x1405da570",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 57,
+          "old": "0x1405cf6e0",
+          "new": "0x1405e1bf0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 58,
+          "old": "0x1405cf6d0",
+          "new": "0x1405e1be0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 63,
+          "old": "0x1405dade0",
+          "new": "0x1405d94b0",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 90,
+          "old": "0x1405d8950",
+          "new": "0x1405d7060",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 92,
+          "old": "0x140073da0",
+          "new": "0x14005be20",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 93,
+          "old": "0x1405dcaf0",
+          "new": "0x1405db180",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 99,
+          "old": "0x140073db0",
+          "new": "0x14005c390",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        },
+        {
+          "slot": 100,
+          "old": "0x140074f30",
+          "new": "0x14005d510",
+          "independent_function_match": null,
+          "equal_instruction_shapes": false
+        }
+      ]
+    }
+  ]
+}

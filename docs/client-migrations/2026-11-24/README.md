@@ -1,12 +1,14 @@
 # November 24, 2026 client migration investigation
 
-Status: the November 24 port is built and validated through in-world startup.
-The normal `build/linux-x64` installation is updated, including the loader,
-core, bundled plugins, 19 external plugins and Nav mesh generator. All 654
-executable addresses, 26 runtime patch sites and the guarded client version
-are updated. The full builds, 735 ABI assertions and 38 Linux checks pass.
-Two unused legacy player byte names remain unidentified and are retained as
-unknown storage. The runtime acceptance and limits are recorded below.
+Status: the earlier November 24 port passed in-world validation. A later
+independent skeptic audit found additional login field/argument mismatches.
+Their fixes pass the full isolated candidate build and static checks. The normal
+installation is frozen after its in-progress rebuild was stopped when the
+user reported active play. No client, plugin or loader was restarted or
+reloaded for this audit. The latest candidate has not been promoted.
+
+The earlier acceptance below remains historical evidence for its recorded
+binary fingerprints, not a runtime pass for these new fixes.
 
 ## Inputs
 
@@ -373,8 +375,8 @@ the filename-case scan reports zero problems.
 The final check used the actual production binaries from
 `build/linux-x64/bin/release`, copied into an isolated settings directory.
 SHA-256 fingerprints of the 37 production loader/DLL artifacts staged for
-that check are in `runtime-acceptance.json`. The normal `mq-launch` path now
-uses the rebuilt installation. The temporary game client camped to desktop
+that check are in `runtime-acceptance.json`. At that acceptance point, the normal `mq-launch` path used the rebuilt
+installation. See the later skeptic audit for current deployment status. The temporary game client camped to desktop
 cleanly; the normal production loader was restarted afterward. User settings
 were preserved, and test Lua startup files remain only in the ignored
 isolated build.
@@ -405,3 +407,52 @@ test log also contains an optional Crashpad database initialization error
 despite reporting being disabled; no game exception occurred in the accepted
 runs. The two unused byte names and BackgroundDrawType's gap-based inference
 remain explicitly documented rather than being presented as native proofs.
+
+## Independent skeptic audit
+
+The review found native LoginClient fields that the earlier constructor-only
+check had not identified semantically:
+
+- `+0x168` is the successfully joined server ID, initialized to -1, rather
+  than a display-device index.
+- `+0x16c` is the full four-byte display-device index, rather than a Boolean.
+- `+0x170/+0x171` are separate one-byte login-success and connection-termination
+  flags. The next six bytes remain opaque; ServerList and QuickConnectServer
+  stay at `+0x178/+0x1b0`.
+
+`0018-nov24-login-client-server-state.patch` corrects these declarations.
+AutoLogin now passes the same cached-server equality flag used by three
+native server-selection paths, plus their null userdata and 30-second
+timeout. The low-level API's optional false/10 defaults remain available;
+AutoLogin no longer relies on them. Exact constructor, callback, getter and
+caller disassembly is in `skeptic-login-evidence.json`.
+
+The review also rejected semantic certainty for BackgroundDrawType: its
+legacy name remains for source compatibility, but both inspector paths now
+show raw `+0x148` storage labeled unverified, rather than decoding an enum.
+The native drawing code uses the draw-template member instead. A previous
+non-instruction-boundary citation was removed from the window evidence.
+
+The optional Crashpad error had a separate cause: an empty loader response
+called InitializeCrashpad even when reporting was disabled. An early guard
+now honors that preference on this path too.
+
+The reusable Lua diagnostic now scans the character's reported maximum buff
+slots instead of stopping at the hardcoded slot 42. The previous observed
+six buffs were within that old range; it was a coverage limitation, not a
+missed buff in the recorded acceptance.
+
+`skeptic-vtable-evidence.json` records the vtable audit. Seven declared game vtable prefixes show no
+conflicting mapped function identity. Equal instruction shapes are supporting
+evidence, not complete method ABI proofs. A separate RTTI scan found the same
+209 library-oriented tables and pointer-run counts in both binaries; it does
+not cover all game classes. All four input binary fingerprints are unchanged.
+
+The skeptic rechecked the revised fixes and found no remaining code blocker.
+The compiler verification now has 747 assertions. The full isolated build, 38 checks, 747 ABI assertions and filename-case
+scan pass. `skeptic-audit.json` records that validation. The normal-install
+build was intentionally interrupted, so it is not claimed as a completed
+validation or deployment. All 43 frozen installed binaries remained unchanged
+during the final isolated build, and all four game processes remained running.
+Live login/reconnect testing and promotion remain deferred while the user plays. No claim is made that the
+matching-server branch has been exercised at runtime.

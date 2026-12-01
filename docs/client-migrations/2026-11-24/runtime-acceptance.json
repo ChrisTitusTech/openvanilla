@@ -233,5 +233,6 @@
       "size": 1352704,
       "sha256": "443da8b769acc8fb37332f6628c0819e8e4f0b743a9224ca11d3c546301717ae"
     }
-  }
+  },
+  "record_scope": "Historical acceptance recorded in commit61d0c33d. Later skeptic fixes are not runtime-validated by these results; see README and skeptic audit artifacts."
 }
