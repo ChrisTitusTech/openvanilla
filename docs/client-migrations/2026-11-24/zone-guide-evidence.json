@@ -1,0 +1,12 @@
+{
+  "status": "static-layout-migrated-runtime-pending",
+  "old_zone_count": 888,
+  "new_zone_count": 894,
+  "changed_bound_corroborations": 7,
+  "ZoneGuideZone_size": "0x48",
+  "trailing_member_shift": "0x1b0",
+  "ZoneGuideManagerClient_size": "0xfc00",
+  "size_site": "0x140368cff",
+  "evidence": "Matched constructor/reset/serialization routines change bounds from 0x378 to 0x37e; six additional 0x48-byte zones account for the complete size delta.",
+  "compiler_validation": "passed: zone bound, zone element size, manager size, and trailing member offsets"
+}

@@ -1,0 +1,4223 @@
+{
+  "status": "static-layout-migrated-runtime-pending",
+  "PcClient_size": "0x3308",
+  "PcClient_size_site": "0x14029c15b",
+  "CharacterZoneClient_base": "0x2880",
+  "CharacterBase_virtual_base": "0x2f48",
+  "CharacterBase_size": "0x3c0",
+  "vtordisp_offset": "0x2f44",
+  "added_members": [
+    {
+      "name": "CollectionDepotItems",
+      "offset": "0x1650",
+      "type": "SoeUtil::HashMap<int, ItemPtr>",
+      "size": "0x38"
+    },
+    {
+      "name": "CollectionDepotBuffer",
+      "offset": "0x2518",
+      "type": "CXStr",
+      "size": "0x8"
+    },
+    {
+      "name": "CollectionDepotCapacity",
+      "offset": "0x2530",
+      "type": "uint32_t",
+      "size": "0x4"
+    },
+    {
+      "name": "CollectionDepotPopulated",
+      "offset": "0x2534",
+      "type": "bool",
+      "size_with_alignment": "0x4"
+    }
+  ],
+  "evidence": [
+    "Target contains CollectionDepotInstanceData serialization/parsing strings and eItemContainerCollectionDepot.",
+    "Matched member accesses show +0x38 after the new hash map, +0x40 after the buffer, and +0x48 after capacity/populated fields.",
+    "November 19 Test definitions identify these four additions; Live member shifts and allocation size independently agree.",
+    "Clang MSVC record layout reports the CharacterBase virtual base at decimal 12104 (0x2f48), preceded by vtordisp at 12100 (0x2f44)."
+  ],
+  "compiler_validation": {
+    "status": "passed",
+    "character_assertions": 145,
+    "combined_item_zone_character_assertions": 197,
+    "record_layout": "build/client-migration-2026-11-24/PcClient-record-layout.txt"
+  },
+  "matched_members": [
+    {
+      "class": "CharacterZoneClient",
+      "member": "me",
+      "old_offset": "0x2848",
+      "candidates": {
+        "0x2890": 97
+      },
+      "evidence": [
+        {
+          "function": "0x1400dc800",
+          "old_instruction": "0x1400dc931",
+          "new_instruction": "0x1400e1d41",
+          "new_offset": "0x2890"
+        },
+        {
+          "function": "0x1400e1dd0",
+          "old_instruction": "0x1400e1e01",
+          "new_instruction": "0x1400e7211",
+          "new_offset": "0x2890"
+        },
+        {
+          "function": "0x1400edfa0",
+          "old_instruction": "0x1400edfba",
+          "new_instruction": "0x1400f33ca",
+          "new_offset": "0x2890"
+        },
+        {
+          "function": "0x1400edfa0",
+          "old_instruction": "0x1400ee06a",
+          "new_instruction": "0x1400f347a",
+          "new_offset": "0x2890"
+        },
+        {
+          "function": "0x1400ef360",
+          "old_instruction": "0x1400ef567",
+          "new_instruction": "0x1400f4947",
+          "new_offset": "0x2890"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "statDirtyFlag",
+      "old_offset": "0x2850",
+      "candidates": {
+        "0x2898": 31
+      },
+      "evidence": [
+        {
+          "function": "0x1400f7430",
+          "old_instruction": "0x1400f7482",
+          "new_instruction": "0x1400fc862",
+          "new_offset": "0x2898"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140103d0e",
+          "new_instruction": "0x1401090ee",
+          "new_offset": "0x2898"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010791a",
+          "new_instruction": "0x14010ccfa",
+          "new_offset": "0x2898"
+        },
+        {
+          "function": "0x1400c6a30",
+          "old_instruction": "0x1400c6a7b",
+          "new_instruction": "0x1400cbefb",
+          "new_offset": "0x2898"
+        },
+        {
+          "function": "0x1400c6cb0",
+          "old_instruction": "0x1400c6d08",
+          "new_instruction": "0x1400cc188",
+          "new_offset": "0x2898"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "zoningStatProcessing",
+      "old_offset": "0x2851",
+      "candidates": {
+        "0x2899": 3
+      },
+      "evidence": [
+        {
+          "function": "0x1400f2c40",
+          "old_instruction": "0x1400f2c5b",
+          "new_instruction": "0x1400f803b",
+          "new_offset": "0x2899"
+        },
+        {
+          "function": "0x1400f2fd0",
+          "old_instruction": "0x1400f2feb",
+          "new_instruction": "0x1400f83cb",
+          "new_offset": "0x2899"
+        },
+        {
+          "function": "0x1400f2e10",
+          "old_instruction": "0x1400f2e2d",
+          "new_instruction": "0x1400f820d",
+          "new_offset": "0x2899"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "ArmorClassBonus",
+      "old_offset": "0x2854",
+      "candidates": {
+        "0x289c": 2
+      },
+      "evidence": [
+        {
+          "function": "0x1400efe10",
+          "old_instruction": "0x1400f0521",
+          "new_instruction": "0x1400f5901",
+          "new_offset": "0x289c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401078e1",
+          "new_instruction": "0x14010ccc1",
+          "new_offset": "0x289c"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "CurrWeight",
+      "old_offset": "0x2858",
+      "candidates": {
+        "0x28a0": 4
+      },
+      "evidence": [
+        {
+          "function": "0x1400f9a40",
+          "old_instruction": "0x1400f9c15",
+          "new_instruction": "0x1400feff5",
+          "new_offset": "0x28a0"
+        },
+        {
+          "function": "0x1400f9ea0",
+          "old_instruction": "0x1400fa1b4",
+          "new_instruction": "0x1400ff594",
+          "new_offset": "0x28a0"
+        },
+        {
+          "function": "0x1400f9ea0",
+          "old_instruction": "0x1400fa1a5",
+          "new_instruction": "0x1400ff585",
+          "new_offset": "0x28a0"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010789f",
+          "new_instruction": "0x14010cc7f",
+          "new_offset": "0x28a0"
+        },
+        {
+          "function": "0x14010d830",
+          "old_instruction": "0x14010d847",
+          "new_instruction": "0x140112c27",
+          "new_offset": "0x28a0"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "HPBonus",
+      "old_offset": "0x2868",
+      "candidates": {
+        "0x28b0": 5
+      },
+      "evidence": [
+        {
+          "function": "0x1400efe10",
+          "old_instruction": "0x1400f04be",
+          "new_instruction": "0x1400f589e",
+          "new_offset": "0x28b0"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401042e7",
+          "new_instruction": "0x1401096c7",
+          "new_offset": "0x28b0"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104fb3",
+          "new_instruction": "0x14010a393",
+          "new_offset": "0x28b0"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104885",
+          "new_instruction": "0x140109c65",
+          "new_offset": "0x28b0"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140106feb",
+          "new_instruction": "0x14010c3cb",
+          "new_offset": "0x28b0"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "ManaBonus",
+      "old_offset": "0x286c",
+      "candidates": {
+        "0x28b4": 2
+      },
+      "evidence": [
+        {
+          "function": "0x1400efe10",
+          "old_instruction": "0x1400f04df",
+          "new_instruction": "0x1400f58bf",
+          "new_offset": "0x28b4"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104fbe",
+          "new_instruction": "0x14010a39e",
+          "new_offset": "0x28b4"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401048a8",
+          "new_instruction": "0x140109c88",
+          "new_offset": "0x28b4"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010557f",
+          "new_instruction": "0x14010a95f",
+          "new_offset": "0x28b4"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105cf1",
+          "new_instruction": "0x14010b0d1",
+          "new_offset": "0x28b4"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "EnduranceBonus",
+      "old_offset": "0x2870",
+      "candidates": {
+        "0x28b8": 3
+      },
+      "evidence": [
+        {
+          "function": "0x1400efe10",
+          "old_instruction": "0x1400f0500",
+          "new_instruction": "0x1400f58e0",
+          "new_offset": "0x28b8"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401042eb",
+          "new_instruction": "0x1401096cb",
+          "new_offset": "0x28b8"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104fc9",
+          "new_instruction": "0x14010a3a9",
+          "new_offset": "0x28b8"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401048cb",
+          "new_instruction": "0x140109cab",
+          "new_offset": "0x28b8"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105596",
+          "new_instruction": "0x14010a976",
+          "new_offset": "0x28b8"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "EnduranceCostPerSecond",
+      "old_offset": "0x2874",
+      "candidates": {
+        "0x28bc": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1400f3f40",
+          "old_instruction": "0x1400f5bbb",
+          "new_instruction": "0x1400faf9b",
+          "new_offset": "0x28bc"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "CombatEffectsBonus",
+      "old_offset": "0x2878",
+      "candidates": {
+        "0x28c0": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401042ef",
+          "new_instruction": "0x1401096cf",
+          "new_offset": "0x28c0"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104fd4",
+          "new_instruction": "0x14010a3b4",
+          "new_offset": "0x28c0"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401072bd",
+          "new_instruction": "0x14010c69d",
+          "new_offset": "0x28c0"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "ShieldingBonus",
+      "old_offset": "0x287c",
+      "candidates": {
+        "0x28c4": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104fdf",
+          "new_instruction": "0x14010a3bf",
+          "new_offset": "0x28c4"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140107063",
+          "new_instruction": "0x14010c443",
+          "new_offset": "0x28c4"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140107034",
+          "new_instruction": "0x14010c414",
+          "new_offset": "0x28c4"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010708d",
+          "new_instruction": "0x14010c46d",
+          "new_offset": "0x28c4"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "SpellShieldBonus",
+      "old_offset": "0x2880",
+      "candidates": {
+        "0x28c8": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401042f3",
+          "new_instruction": "0x1401096d3",
+          "new_offset": "0x28c8"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104fea",
+          "new_instruction": "0x14010a3ca",
+          "new_offset": "0x28c8"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010706c",
+          "new_instruction": "0x14010c44c",
+          "new_offset": "0x28c8"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140107040",
+          "new_instruction": "0x14010c420",
+          "new_offset": "0x28c8"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140107096",
+          "new_instruction": "0x14010c476",
+          "new_offset": "0x28c8"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "AvoidanceBonus",
+      "old_offset": "0x2884",
+      "candidates": {
+        "0x28cc": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104ff5",
+          "new_instruction": "0x14010a3d5",
+          "new_offset": "0x28cc"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140107252",
+          "new_instruction": "0x14010c632",
+          "new_offset": "0x28cc"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "AccuracyBonus",
+      "old_offset": "0x2888",
+      "candidates": {
+        "0x28d0": 2
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401042f7",
+          "new_instruction": "0x1401096d7",
+          "new_offset": "0x28d0"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105000",
+          "new_instruction": "0x14010a3e0",
+          "new_offset": "0x28d0"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401072ac",
+          "new_instruction": "0x14010c68c",
+          "new_offset": "0x28d0"
+        },
+        {
+          "function": "0x1400fddf0",
+          "old_instruction": "0x1400fdf71",
+          "new_instruction": "0x140103351",
+          "new_offset": "0x28d0"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "StunResistBonus",
+      "old_offset": "0x288c",
+      "candidates": {
+        "0x28d4": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010500b",
+          "new_instruction": "0x14010a3eb",
+          "new_offset": "0x28d4"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401070b9",
+          "new_instruction": "0x14010c499",
+          "new_offset": "0x28d4"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "StrikeThroughBonus",
+      "old_offset": "0x2890",
+      "candidates": {
+        "0x28d8": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104322",
+          "new_instruction": "0x140109702",
+          "new_offset": "0x28d8"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105021",
+          "new_instruction": "0x14010a401",
+          "new_offset": "0x28d8"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140107103",
+          "new_instruction": "0x14010c4e3",
+          "new_offset": "0x28d8"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "DoTShieldBonus",
+      "old_offset": "0x2894",
+      "candidates": {
+        "0x28dc": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401042fb",
+          "new_instruction": "0x1401096db",
+          "new_offset": "0x28dc"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105016",
+          "new_instruction": "0x14010a3f6",
+          "new_offset": "0x28dc"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140107162",
+          "new_instruction": "0x14010c542",
+          "new_offset": "0x28dc"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "DamageShieldMitigationBonus",
+      "old_offset": "0x2898",
+      "candidates": {
+        "0x28e0": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010506f",
+          "new_instruction": "0x14010a44f",
+          "new_offset": "0x28e0"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401071ad",
+          "new_instruction": "0x14010c58d",
+          "new_offset": "0x28e0"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010718d",
+          "new_instruction": "0x14010c56d",
+          "new_offset": "0x28e0"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401071d8",
+          "new_instruction": "0x14010c5b8",
+          "new_offset": "0x28e0"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "DamageShieldBonus",
+      "old_offset": "0x289c",
+      "candidates": {
+        "0x28e4": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104334",
+          "new_instruction": "0x140109714",
+          "new_offset": "0x28e4"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105064",
+          "new_instruction": "0x14010a444",
+          "new_offset": "0x28e4"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401071f5",
+          "new_instruction": "0x14010c5d5",
+          "new_offset": "0x28e4"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "ItemSkillMinDamageMod",
+      "old_offset": "0x28a0",
+      "candidates": {
+        "0x28e8": 2
+      },
+      "evidence": [
+        {
+          "function": "0x1400efe10",
+          "old_instruction": "0x1400f076f",
+          "new_instruction": "0x1400f5b4f",
+          "new_offset": "0x28e8"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401072d2",
+          "new_instruction": "0x14010c6b2",
+          "new_offset": "0x28e8"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140107301",
+          "new_instruction": "0x14010c6e1",
+          "new_offset": "0x28e8"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140107324",
+          "new_instruction": "0x14010c704",
+          "new_offset": "0x28e8"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010734a",
+          "new_instruction": "0x14010c72a",
+          "new_offset": "0x28e8"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "SkillMinDamageModBonus",
+      "old_offset": "0x28c4",
+      "candidates": {
+        "0x290c": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104342",
+          "new_instruction": "0x140109722",
+          "new_offset": "0x290c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401072e0",
+          "new_instruction": "0x14010c6c0",
+          "new_offset": "0x290c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010730f",
+          "new_instruction": "0x14010c6ef",
+          "new_offset": "0x290c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140107335",
+          "new_instruction": "0x14010c715",
+          "new_offset": "0x290c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010735b",
+          "new_instruction": "0x14010c73b",
+          "new_offset": "0x290c"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "HeroicSTRBonus",
+      "old_offset": "0x28e8",
+      "candidates": {
+        "0x2930": 6
+      },
+      "evidence": [
+        {
+          "function": "0x1400efe10",
+          "old_instruction": "0x1400f0544",
+          "new_instruction": "0x1400f5924",
+          "new_offset": "0x2930"
+        },
+        {
+          "function": "0x1400f9ea0",
+          "old_instruction": "0x1400fa239",
+          "new_instruction": "0x1400ff619",
+          "new_offset": "0x2930"
+        },
+        {
+          "function": "0x1400fc340",
+          "old_instruction": "0x1400fc4b4",
+          "new_instruction": "0x140101894",
+          "new_offset": "0x2930"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401042ff",
+          "new_instruction": "0x1401096df",
+          "new_offset": "0x2930"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401048ee",
+          "new_instruction": "0x140109cce",
+          "new_offset": "0x2930"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "HeroicINTBonus",
+      "old_offset": "0x28ec",
+      "candidates": {
+        "0x2934": 4
+      },
+      "evidence": [
+        {
+          "function": "0x1400efe10",
+          "old_instruction": "0x1400f056a",
+          "new_instruction": "0x1400f594a",
+          "new_offset": "0x2934"
+        },
+        {
+          "function": "0x1401001c0",
+          "old_instruction": "0x140100245",
+          "new_instruction": "0x140105625",
+          "new_offset": "0x2934"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104914",
+          "new_instruction": "0x140109cf4",
+          "new_offset": "0x2934"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140107107",
+          "new_instruction": "0x14010c4e7",
+          "new_offset": "0x2934"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401055c7",
+          "new_instruction": "0x14010a9a7",
+          "new_offset": "0x2934"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "HeroicWISBonus",
+      "old_offset": "0x28f0",
+      "candidates": {
+        "0x2938": 4
+      },
+      "evidence": [
+        {
+          "function": "0x1400efe10",
+          "old_instruction": "0x1400f0590",
+          "new_instruction": "0x1400f5970",
+          "new_offset": "0x2938"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104306",
+          "new_instruction": "0x1401096e6",
+          "new_offset": "0x2938"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010493a",
+          "new_instruction": "0x140109d1a",
+          "new_offset": "0x2938"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010710e",
+          "new_instruction": "0x14010c4ee",
+          "new_offset": "0x2938"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401055e1",
+          "new_instruction": "0x14010a9c1",
+          "new_offset": "0x2938"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "HeroicAGIBonus",
+      "old_offset": "0x28f4",
+      "candidates": {
+        "0x293c": 5
+      },
+      "evidence": [
+        {
+          "function": "0x1400edfa0",
+          "old_instruction": "0x1400ee08d",
+          "new_instruction": "0x1400f349d",
+          "new_offset": "0x293c"
+        },
+        {
+          "function": "0x1400efe10",
+          "old_instruction": "0x1400f05b6",
+          "new_instruction": "0x1400f5996",
+          "new_offset": "0x293c"
+        },
+        {
+          "function": "0x1400f9ea0",
+          "old_instruction": "0x1400fa233",
+          "new_instruction": "0x1400ff613",
+          "new_offset": "0x293c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010689f",
+          "new_instruction": "0x14010bc7f",
+          "new_offset": "0x293c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104960",
+          "new_instruction": "0x140109d40",
+          "new_offset": "0x293c"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "HeroicDEXBonus",
+      "old_offset": "0x28f8",
+      "candidates": {
+        "0x2940": 5
+      },
+      "evidence": [
+        {
+          "function": "0x1400efe10",
+          "old_instruction": "0x1400f05dc",
+          "new_instruction": "0x1400f59bc",
+          "new_offset": "0x2940"
+        },
+        {
+          "function": "0x1400f3330",
+          "old_instruction": "0x1400f3422",
+          "new_instruction": "0x1400f8802",
+          "new_offset": "0x2940"
+        },
+        {
+          "function": "0x1400f9ea0",
+          "old_instruction": "0x1400fa22d",
+          "new_instruction": "0x1400ff60d",
+          "new_offset": "0x2940"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010430d",
+          "new_instruction": "0x1401096ed",
+          "new_offset": "0x2940"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104986",
+          "new_instruction": "0x140109d66",
+          "new_offset": "0x2940"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "HeroicSTABonus",
+      "old_offset": "0x28fc",
+      "candidates": {
+        "0x2944": 7
+      },
+      "evidence": [
+        {
+          "function": "0x1400efe10",
+          "old_instruction": "0x1400f0602",
+          "new_instruction": "0x1400f59e2",
+          "new_offset": "0x2944"
+        },
+        {
+          "function": "0x1400f9ea0",
+          "old_instruction": "0x1400fa227",
+          "new_instruction": "0x1400ff607",
+          "new_offset": "0x2944"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140106ff5",
+          "new_instruction": "0x14010c3d5",
+          "new_offset": "0x2944"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401049ac",
+          "new_instruction": "0x140109d8c",
+          "new_offset": "0x2944"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010562f",
+          "new_instruction": "0x14010aa0f",
+          "new_offset": "0x2944"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "HeroicCHABonus",
+      "old_offset": "0x2900",
+      "candidates": {
+        "0x2948": 4
+      },
+      "evidence": [
+        {
+          "function": "0x1400efe10",
+          "old_instruction": "0x1400f0628",
+          "new_instruction": "0x1400f5a08",
+          "new_offset": "0x2948"
+        },
+        {
+          "function": "0x1400f1eb0",
+          "old_instruction": "0x1400f1f27",
+          "new_instruction": "0x1400f7307",
+          "new_offset": "0x2948"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104314",
+          "new_instruction": "0x1401096f4",
+          "new_offset": "0x2948"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401049d2",
+          "new_instruction": "0x140109db2",
+          "new_offset": "0x2948"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105649",
+          "new_instruction": "0x14010aa29",
+          "new_offset": "0x2948"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "HealAmountBonus",
+      "old_offset": "0x2904",
+      "candidates": {
+        "0x294c": 2
+      },
+      "evidence": [
+        {
+          "function": "0x1400efe10",
+          "old_instruction": "0x1400f064e",
+          "new_instruction": "0x1400f5a2e",
+          "new_offset": "0x294c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401049f8",
+          "new_instruction": "0x140109dd8",
+          "new_offset": "0x294c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105663",
+          "new_instruction": "0x14010aa43",
+          "new_offset": "0x294c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105dd5",
+          "new_instruction": "0x14010b1b5",
+          "new_offset": "0x294c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401064fd",
+          "new_instruction": "0x14010b8dd",
+          "new_offset": "0x294c"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "SpellDamageBonus",
+      "old_offset": "0x2908",
+      "candidates": {
+        "0x2950": 2
+      },
+      "evidence": [
+        {
+          "function": "0x1400efe10",
+          "old_instruction": "0x1400f0674",
+          "new_instruction": "0x1400f5a54",
+          "new_offset": "0x2950"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010431b",
+          "new_instruction": "0x1401096fb",
+          "new_offset": "0x2950"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104a1e",
+          "new_instruction": "0x140109dfe",
+          "new_offset": "0x2950"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010567d",
+          "new_instruction": "0x14010aa5d",
+          "new_offset": "0x2950"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105def",
+          "new_instruction": "0x14010b1cf",
+          "new_offset": "0x2950"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "ClairvoyanceBonus",
+      "old_offset": "0x290c",
+      "candidates": {
+        "0x2954": 2
+      },
+      "evidence": [
+        {
+          "function": "0x1400efe10",
+          "old_instruction": "0x1400f069a",
+          "new_instruction": "0x1400f5a7a",
+          "new_offset": "0x2954"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104a44",
+          "new_instruction": "0x140109e24",
+          "new_offset": "0x2954"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105697",
+          "new_instruction": "0x14010aa77",
+          "new_offset": "0x2954"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105e09",
+          "new_instruction": "0x14010b1e9",
+          "new_offset": "0x2954"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140106531",
+          "new_instruction": "0x14010b911",
+          "new_offset": "0x2954"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "AttackBonus",
+      "old_offset": "0x2910",
+      "candidates": {
+        "0x2958": 3
+      },
+      "evidence": [
+        {
+          "function": "0x1400efe10",
+          "old_instruction": "0x1400f06be",
+          "new_instruction": "0x1400f5a9e",
+          "new_offset": "0x2958"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104326",
+          "new_instruction": "0x140109706",
+          "new_offset": "0x2958"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010502c",
+          "new_instruction": "0x14010a40c",
+          "new_offset": "0x2958"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104a6a",
+          "new_instruction": "0x140109e4a",
+          "new_offset": "0x2958"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401056b1",
+          "new_instruction": "0x14010aa91",
+          "new_offset": "0x2958"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "HPRegenBonus",
+      "old_offset": "0x2914",
+      "candidates": {
+        "0x295c": 3
+      },
+      "evidence": [
+        {
+          "function": "0x1400efe10",
+          "old_instruction": "0x1400f0703",
+          "new_instruction": "0x1400f5ae3",
+          "new_offset": "0x295c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010503a",
+          "new_instruction": "0x14010a41a",
+          "new_offset": "0x295c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104a90",
+          "new_instruction": "0x140109e70",
+          "new_offset": "0x295c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401056cb",
+          "new_instruction": "0x14010aaab",
+          "new_offset": "0x295c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105e3d",
+          "new_instruction": "0x14010b21d",
+          "new_offset": "0x295c"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "ManaRegenBonus",
+      "old_offset": "0x2918",
+      "candidates": {
+        "0x2960": 2
+      },
+      "evidence": [
+        {
+          "function": "0x1400efe10",
+          "old_instruction": "0x1400f0727",
+          "new_instruction": "0x1400f5b07",
+          "new_offset": "0x2960"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010432d",
+          "new_instruction": "0x14010970d",
+          "new_offset": "0x2960"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105048",
+          "new_instruction": "0x14010a428",
+          "new_offset": "0x2960"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104ab6",
+          "new_instruction": "0x140109e96",
+          "new_offset": "0x2960"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401056e5",
+          "new_instruction": "0x14010aac5",
+          "new_offset": "0x2960"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "EnduranceRegenBonus",
+      "old_offset": "0x291c",
+      "candidates": {
+        "0x2964": 3
+      },
+      "evidence": [
+        {
+          "function": "0x1400efe10",
+          "old_instruction": "0x1400f074b",
+          "new_instruction": "0x1400f5b2b",
+          "new_offset": "0x2964"
+        },
+        {
+          "function": "0x1400f9ea0",
+          "old_instruction": "0x1400fa2f6",
+          "new_instruction": "0x1400ff6d6",
+          "new_offset": "0x2964"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105056",
+          "new_instruction": "0x14010a436",
+          "new_offset": "0x2964"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104adc",
+          "new_instruction": "0x140109ebc",
+          "new_offset": "0x2964"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401056ff",
+          "new_instruction": "0x14010aadf",
+          "new_offset": "0x2964"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "AttackSpeed",
+      "old_offset": "0x2920",
+      "candidates": {
+        "0x2968": 3
+      },
+      "evidence": [
+        {
+          "function": "0x1400efe10",
+          "old_instruction": "0x1400f06df",
+          "new_instruction": "0x1400f5abf",
+          "new_offset": "0x2968"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104338",
+          "new_instruction": "0x140109718",
+          "new_offset": "0x2968"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010507a",
+          "new_instruction": "0x14010a45a",
+          "new_offset": "0x2968"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401075a9",
+          "new_instruction": "0x14010c989",
+          "new_offset": "0x2968"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401075b8",
+          "new_instruction": "0x14010c998",
+          "new_offset": "0x2968"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "NoBuffItemHitpointAdjustment",
+      "old_offset": "0x2924",
+      "candidates": {
+        "0x296c": 2
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401043bc",
+          "new_instruction": "0x14010979c",
+          "new_offset": "0x296c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104fb7",
+          "new_instruction": "0x14010a397",
+          "new_offset": "0x296c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105100",
+          "new_instruction": "0x14010a4e0",
+          "new_offset": "0x296c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010510a",
+          "new_instruction": "0x14010a4ea",
+          "new_offset": "0x296c"
+        },
+        {
+          "function": "0x140103410",
+          "old_instruction": "0x140103475",
+          "new_instruction": "0x140108855",
+          "new_offset": "0x296c"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "NoBuffItemManaAdjustment",
+      "old_offset": "0x2928",
+      "candidates": {
+        "0x2970": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104fc2",
+          "new_instruction": "0x14010a3a2",
+          "new_offset": "0x2970"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "NoBuffItemEnduranceAdjustment",
+      "old_offset": "0x292c",
+      "candidates": {
+        "0x2974": 2
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401043c3",
+          "new_instruction": "0x1401097a3",
+          "new_offset": "0x2974"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104fcd",
+          "new_instruction": "0x14010a3ad",
+          "new_offset": "0x2974"
+        },
+        {
+          "function": "0x1402ffc40",
+          "old_instruction": "0x1402ffd6d",
+          "new_instruction": "0x14030607d",
+          "new_offset": "0x2974"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "NoBuffItemBaseChanceProc",
+      "old_offset": "0x2930",
+      "candidates": {
+        "0x2978": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104fd8",
+          "new_instruction": "0x14010a3b8",
+          "new_offset": "0x2978"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401051b6",
+          "new_instruction": "0x14010a596",
+          "new_offset": "0x2978"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401051bf",
+          "new_instruction": "0x14010a59f",
+          "new_offset": "0x2978"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "NoBuffItemMinDamageMod",
+      "old_offset": "0x2934",
+      "candidates": {
+        "0x297c": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401043ca",
+          "new_instruction": "0x1401097aa",
+          "new_offset": "0x297c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104fe3",
+          "new_instruction": "0x14010a3c3",
+          "new_offset": "0x297c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105116",
+          "new_instruction": "0x14010a4f6",
+          "new_offset": "0x297c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010511f",
+          "new_instruction": "0x14010a4ff",
+          "new_offset": "0x297c"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "NoBuffItemInnateSpellRune",
+      "old_offset": "0x2938",
+      "candidates": {
+        "0x2980": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104fee",
+          "new_instruction": "0x14010a3ce",
+          "new_offset": "0x2980"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105126",
+          "new_instruction": "0x14010a506",
+          "new_offset": "0x2980"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010512f",
+          "new_instruction": "0x14010a50f",
+          "new_offset": "0x2980"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "NoBuffItemAvoidance",
+      "old_offset": "0x293c",
+      "candidates": {
+        "0x2984": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401043d1",
+          "new_instruction": "0x1401097b1",
+          "new_offset": "0x2984"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104ff9",
+          "new_instruction": "0x14010a3d9",
+          "new_offset": "0x2984"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105191",
+          "new_instruction": "0x14010a571",
+          "new_offset": "0x2984"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010519a",
+          "new_instruction": "0x14010a57a",
+          "new_offset": "0x2984"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "NoBuffItemToHit",
+      "old_offset": "0x2940",
+      "candidates": {
+        "0x2988": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105004",
+          "new_instruction": "0x14010a3e4",
+          "new_offset": "0x2988"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401051a6",
+          "new_instruction": "0x14010a586",
+          "new_offset": "0x2988"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401051af",
+          "new_instruction": "0x14010a58f",
+          "new_offset": "0x2988"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "NoBuffItemResistStunChance",
+      "old_offset": "0x2944",
+      "candidates": {
+        "0x298c": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401043d8",
+          "new_instruction": "0x1401097b8",
+          "new_offset": "0x298c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010500f",
+          "new_instruction": "0x14010a3ef",
+          "new_offset": "0x298c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105136",
+          "new_instruction": "0x14010a516",
+          "new_offset": "0x298c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010513f",
+          "new_instruction": "0x14010a51f",
+          "new_offset": "0x298c"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "NoBuffItemDotShieldingEffect",
+      "old_offset": "0x2948",
+      "candidates": {
+        "0x2990": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010501a",
+          "new_instruction": "0x14010a3fa",
+          "new_offset": "0x2990"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105156",
+          "new_instruction": "0x14010a536",
+          "new_offset": "0x2990"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010515f",
+          "new_instruction": "0x14010a53f",
+          "new_offset": "0x2990"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "NoBuffItemStrikeThroughChance",
+      "old_offset": "0x294c",
+      "candidates": {
+        "0x2994": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401043df",
+          "new_instruction": "0x1401097bf",
+          "new_offset": "0x2994"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105025",
+          "new_instruction": "0x14010a405",
+          "new_offset": "0x2994"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105146",
+          "new_instruction": "0x14010a526",
+          "new_offset": "0x2994"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010514f",
+          "new_instruction": "0x14010a52f",
+          "new_offset": "0x2994"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "NoBuffItemAttack",
+      "old_offset": "0x2950",
+      "candidates": {
+        "0x2998": 2
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105033",
+          "new_instruction": "0x14010a413",
+          "new_offset": "0x2998"
+        },
+        {
+          "function": "0x14010db00",
+          "old_instruction": "0x14010dd1f",
+          "new_instruction": "0x1401130ff",
+          "new_offset": "0x2998"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "NoBuffItemHitPointRegen",
+      "old_offset": "0x2954",
+      "candidates": {
+        "0x299c": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401043e6",
+          "new_instruction": "0x1401097c6",
+          "new_offset": "0x299c"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105041",
+          "new_instruction": "0x14010a421",
+          "new_offset": "0x299c"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "NoBuffItemManaRegen",
+      "old_offset": "0x2958",
+      "candidates": {
+        "0x29a0": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010504f",
+          "new_instruction": "0x14010a42f",
+          "new_offset": "0x29a0"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "NoBuffItemEnduranceRegen",
+      "old_offset": "0x295c",
+      "candidates": {
+        "0x29a4": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401043ed",
+          "new_instruction": "0x1401097cd",
+          "new_offset": "0x29a4"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010505d",
+          "new_instruction": "0x14010a43d",
+          "new_offset": "0x29a4"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "NoBuffItemDamageShield",
+      "old_offset": "0x2960",
+      "candidates": {
+        "0x29a8": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105068",
+          "new_instruction": "0x14010a448",
+          "new_offset": "0x29a8"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105166",
+          "new_instruction": "0x14010a546",
+          "new_offset": "0x29a8"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010516f",
+          "new_instruction": "0x14010a54f",
+          "new_offset": "0x29a8"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "NoBuffItemDamageShieldMitigation",
+      "old_offset": "0x2964",
+      "candidates": {
+        "0x29ac": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401043f4",
+          "new_instruction": "0x1401097d4",
+          "new_offset": "0x29ac"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105073",
+          "new_instruction": "0x14010a453",
+          "new_offset": "0x29ac"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010517b",
+          "new_instruction": "0x14010a55b",
+          "new_offset": "0x29ac"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105184",
+          "new_instruction": "0x14010a564",
+          "new_offset": "0x29ac"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "NoBuffItemHaste",
+      "old_offset": "0x296c",
+      "candidates": {
+        "0x29b4": 2
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401043fb",
+          "new_instruction": "0x1401097db",
+          "new_offset": "0x29b4"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140105081",
+          "new_instruction": "0x14010a461",
+          "new_offset": "0x29b4"
+        },
+        {
+          "function": "0x1400ec060",
+          "old_instruction": "0x1400ec338",
+          "new_instruction": "0x1400f1748",
+          "new_offset": "0x29b4"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "NoBuffItemSkillMinDamageMod",
+      "old_offset": "0x2970",
+      "candidates": {
+        "0x29b8": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x140104405",
+          "new_instruction": "0x1401097e5",
+          "new_offset": "0x29b8"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x14010508b",
+          "new_instruction": "0x14010a46b",
+          "new_offset": "0x29b8"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401051c6",
+          "new_instruction": "0x14010a5a6",
+          "new_offset": "0x29b8"
+        },
+        {
+          "function": "0x140103ce0",
+          "old_instruction": "0x1401051cf",
+          "new_instruction": "0x14010a5af",
+          "new_offset": "0x29b8"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "bOnAVehicle",
+      "old_offset": "0x2996",
+      "candidates": {
+        "0x29de": 2
+      },
+      "evidence": [
+        {
+          "function": "0x1400f3f40",
+          "old_instruction": "0x1400f6064",
+          "new_instruction": "0x1400fb444",
+          "new_offset": "0x29de"
+        },
+        {
+          "function": "0x1400f3f40",
+          "old_instruction": "0x1400f5f26",
+          "new_instruction": "0x1400fb306",
+          "new_offset": "0x29de"
+        },
+        {
+          "function": "0x1400f3f40",
+          "old_instruction": "0x1400f60da",
+          "new_instruction": "0x1400fb4ba",
+          "new_offset": "0x29de"
+        },
+        {
+          "function": "0x1400f3f40",
+          "old_instruction": "0x1400f5f6e",
+          "new_instruction": "0x1400fb34e",
+          "new_offset": "0x29de"
+        },
+        {
+          "function": "0x1402a13a0",
+          "old_instruction": "0x1402a1995",
+          "new_instruction": "0x1402a7c45",
+          "new_offset": "0x29de"
+        }
+      ]
+    },
+    {
+      "class": "CharacterZoneClient",
+      "member": "spellCache",
+      "old_offset": "0x2998",
+      "candidates": {
+        "0x29e0": 14
+      },
+      "evidence": [
+        {
+          "function": "0x1400d07f0",
+          "old_instruction": "0x1400d0935",
+          "new_instruction": "0x1400d5d55",
+          "new_offset": "0x29e0"
+        },
+        {
+          "function": "0x1400d07f0",
+          "old_instruction": "0x1400d08e8",
+          "new_instruction": "0x1400d5d08",
+          "new_offset": "0x29e0"
+        },
+        {
+          "function": "0x1400d1400",
+          "old_instruction": "0x1400d16f5",
+          "new_instruction": "0x1400d6b15",
+          "new_offset": "0x29e0"
+        },
+        {
+          "function": "0x1400d1400",
+          "old_instruction": "0x1400d18d8",
+          "new_instruction": "0x1400d6cf8",
+          "new_offset": "0x29e0"
+        },
+        {
+          "function": "0x1400d1400",
+          "old_instruction": "0x1400d17ba",
+          "new_instruction": "0x1400d6bda",
+          "new_offset": "0x29e0"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "RecentTasks",
+      "old_offset": "0x10",
+      "candidates": {
+        "0x10": 73
+      },
+      "evidence": [
+        {
+          "function": "0x140112e30",
+          "old_instruction": "0x140112fd3",
+          "new_instruction": "0x140118393",
+          "new_offset": "0x10"
+        },
+        {
+          "function": "0x140134fb0",
+          "old_instruction": "0x140134fd2",
+          "new_instruction": "0x140139ff2",
+          "new_offset": "0x10"
+        },
+        {
+          "function": "0x14013d2c0",
+          "old_instruction": "0x14013d376",
+          "new_instruction": "0x140142396",
+          "new_offset": "0x10"
+        },
+        {
+          "function": "0x14015f7a0",
+          "old_instruction": "0x14015f7f4",
+          "new_instruction": "0x140165374",
+          "new_offset": "0x10"
+        },
+        {
+          "function": "0x14015f7a0",
+          "old_instruction": "0x14015f7df",
+          "new_instruction": "0x14016535f",
+          "new_offset": "0x10"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "Tasks",
+      "old_offset": "0x38",
+      "candidates": {
+        "0x38": 2
+      },
+      "evidence": [
+        {
+          "function": "0x14018fab0",
+          "old_instruction": "0x14018fb96",
+          "new_instruction": "0x140195706",
+          "new_offset": "0x38"
+        },
+        {
+          "function": "0x1406ad2d0",
+          "old_instruction": "0x1406ad9cb",
+          "new_instruction": "0x1406b428b",
+          "new_offset": "0x38"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "Quests",
+      "old_offset": "0xa8",
+      "candidates": {
+        "0xa8": 62
+      },
+      "evidence": [
+        {
+          "function": "0x1400adbe0",
+          "old_instruction": "0x1400add2e",
+          "new_instruction": "0x1400b31be",
+          "new_offset": "0xa8"
+        },
+        {
+          "function": "0x140168490",
+          "old_instruction": "0x1401684ba",
+          "new_instruction": "0x14016e02a",
+          "new_offset": "0xa8"
+        },
+        {
+          "function": "0x14018acb0",
+          "old_instruction": "0x14018ad79",
+          "new_instruction": "0x1401908e9",
+          "new_offset": "0xa8"
+        },
+        {
+          "function": "0x14018acb0",
+          "old_instruction": "0x14018acff",
+          "new_instruction": "0x14019086f",
+          "new_offset": "0xa8"
+        },
+        {
+          "function": "0x14018b4e0",
+          "old_instruction": "0x14018b718",
+          "new_instruction": "0x140191288",
+          "new_offset": "0xa8"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "BitFlags",
+      "old_offset": "0xd58",
+      "candidates": {
+        "0xd58": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1406ad2d0",
+          "old_instruction": "0x1406ad626",
+          "new_instruction": "0x1406b3ee6",
+          "new_offset": "0xd58"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "BankItems",
+      "old_offset": "0x1410",
+      "candidates": {
+        "0x1410": 4
+      },
+      "evidence": [
+        {
+          "function": "0x14068fdb0",
+          "old_instruction": "0x14068fe4a",
+          "new_instruction": "0x14069369a",
+          "new_offset": "0x1410"
+        },
+        {
+          "function": "0x1402eaaa0",
+          "old_instruction": "0x1402eab38",
+          "new_instruction": "0x1402f0e38",
+          "new_offset": "0x1410"
+        },
+        {
+          "function": "0x1402fdf20",
+          "old_instruction": "0x1402fe264",
+          "new_instruction": "0x140304574",
+          "new_offset": "0x1410"
+        },
+        {
+          "function": "0x14033a430",
+          "old_instruction": "0x14033a6ca",
+          "new_instruction": "0x1403408fa",
+          "new_offset": "0x1410"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "SharedBankItems",
+      "old_offset": "0x1438",
+      "candidates": {
+        "0x1438": 4
+      },
+      "evidence": [
+        {
+          "function": "0x14068f220",
+          "old_instruction": "0x14068f235",
+          "new_instruction": "0x140692a85",
+          "new_offset": "0x1438"
+        },
+        {
+          "function": "0x1402fdf20",
+          "old_instruction": "0x1402fe561",
+          "new_instruction": "0x140304871",
+          "new_offset": "0x1438"
+        },
+        {
+          "function": "0x1402fedb0",
+          "old_instruction": "0x1402fee01",
+          "new_instruction": "0x140305111",
+          "new_offset": "0x1438"
+        },
+        {
+          "function": "0x14033a430",
+          "old_instruction": "0x14033a6fe",
+          "new_instruction": "0x14034092e",
+          "new_offset": "0x1438"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "OverflowBufferItems",
+      "old_offset": "0x1460",
+      "candidates": {
+        "0x1460": 2
+      },
+      "evidence": [
+        {
+          "function": "0x14068f220",
+          "old_instruction": "0x14068f241",
+          "new_instruction": "0x140692a91",
+          "new_offset": "0x1460"
+        },
+        {
+          "function": "0x1402fedb0",
+          "old_instruction": "0x1402ff0ca",
+          "new_instruction": "0x1403053da",
+          "new_offset": "0x1460"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "LimboBufferItems",
+      "old_offset": "0x1488",
+      "candidates": {
+        "0x1488": 3
+      },
+      "evidence": [
+        {
+          "function": "0x14068f220",
+          "old_instruction": "0x14068f24d",
+          "new_instruction": "0x140692a9d",
+          "new_offset": "0x1488"
+        },
+        {
+          "function": "0x1402eaaa0",
+          "old_instruction": "0x1402eab52",
+          "new_instruction": "0x1402f0e52",
+          "new_offset": "0x1488"
+        },
+        {
+          "function": "0x14033a430",
+          "old_instruction": "0x14033a732",
+          "new_instruction": "0x140340962",
+          "new_offset": "0x1488"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "MercenaryItems",
+      "old_offset": "0x14b0",
+      "candidates": {
+        "0x14b0": 3
+      },
+      "evidence": [
+        {
+          "function": "0x14068f220",
+          "old_instruction": "0x14068f259",
+          "new_instruction": "0x140692aa9",
+          "new_offset": "0x14b0"
+        },
+        {
+          "function": "0x1402eaaa0",
+          "old_instruction": "0x1402eab6c",
+          "new_instruction": "0x1402f0e6c",
+          "new_offset": "0x14b0"
+        },
+        {
+          "function": "0x1402f8530",
+          "old_instruction": "0x1402f86bf",
+          "new_instruction": "0x1402fe9cf",
+          "new_offset": "0x14b0"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "MountKeyRingItems",
+      "old_offset": "0x14d8",
+      "candidates": {
+        "0x14d8": 2
+      },
+      "evidence": [
+        {
+          "function": "0x14068f220",
+          "old_instruction": "0x14068f265",
+          "new_instruction": "0x140692ab5",
+          "new_offset": "0x14d8"
+        },
+        {
+          "function": "0x140696d50",
+          "old_instruction": "0x140696d9c",
+          "new_instruction": "0x14069a60c",
+          "new_offset": "0x14d8"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "IllusionKeyRingItems",
+      "old_offset": "0x1500",
+      "candidates": {
+        "0x1500": 2
+      },
+      "evidence": [
+        {
+          "function": "0x14068f220",
+          "old_instruction": "0x14068f271",
+          "new_instruction": "0x140692ac1",
+          "new_offset": "0x1500"
+        },
+        {
+          "function": "0x140696d50",
+          "old_instruction": "0x140696d54",
+          "new_instruction": "0x14069a5c4",
+          "new_offset": "0x1500"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "FamiliarKeyRingItems",
+      "old_offset": "0x1528",
+      "candidates": {
+        "0x1528": 2
+      },
+      "evidence": [
+        {
+          "function": "0x14068f220",
+          "old_instruction": "0x14068f27d",
+          "new_instruction": "0x140692acd",
+          "new_offset": "0x1528"
+        },
+        {
+          "function": "0x140696d50",
+          "old_instruction": "0x140696d60",
+          "new_instruction": "0x14069a5d0",
+          "new_offset": "0x1528"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "HeroForgeKeyRingItems",
+      "old_offset": "0x1550",
+      "candidates": {
+        "0x1550": 2
+      },
+      "evidence": [
+        {
+          "function": "0x14068f220",
+          "old_instruction": "0x14068f289",
+          "new_instruction": "0x140692ad9",
+          "new_offset": "0x1550"
+        },
+        {
+          "function": "0x140696d50",
+          "old_instruction": "0x140696d6c",
+          "new_instruction": "0x14069a5dc",
+          "new_offset": "0x1550"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "TeleportationKeyRingItems",
+      "old_offset": "0x1578",
+      "candidates": {
+        "0x1578": 2
+      },
+      "evidence": [
+        {
+          "function": "0x14068f220",
+          "old_instruction": "0x14068f295",
+          "new_instruction": "0x140692ae5",
+          "new_offset": "0x1578"
+        },
+        {
+          "function": "0x140696d50",
+          "old_instruction": "0x140696d78",
+          "new_instruction": "0x14069a5e8",
+          "new_offset": "0x1578"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "DragonHoardItems",
+      "old_offset": "0x15a0",
+      "candidates": {
+        "0x15a0": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1402eaaa0",
+          "old_instruction": "0x1402eac43",
+          "new_instruction": "0x1402f0f43",
+          "new_offset": "0x15a0"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "ActivatedKeyRingItems",
+      "old_offset": "0x1600",
+      "candidates": {
+        "0x1600": 2
+      },
+      "evidence": [
+        {
+          "function": "0x14068f220",
+          "old_instruction": "0x14068f2a1",
+          "new_instruction": "0x140692af1",
+          "new_offset": "0x1600"
+        },
+        {
+          "function": "0x140696d50",
+          "old_instruction": "0x140696d84",
+          "new_instruction": "0x14069a5f4",
+          "new_offset": "0x1600"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "EquipmentKeyRingItems",
+      "old_offset": "0x1628",
+      "candidates": {
+        "0x1628": 2
+      },
+      "evidence": [
+        {
+          "function": "0x14068f220",
+          "old_instruction": "0x14068f2ad",
+          "new_instruction": "0x140692afd",
+          "new_offset": "0x1628"
+        },
+        {
+          "function": "0x140696d50",
+          "old_instruction": "0x140696d90",
+          "new_instruction": "0x14069a600",
+          "new_offset": "0x1628"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "AltStorageItems",
+      "old_offset": "0x1650",
+      "candidates": {
+        "0x1688": 2
+      },
+      "evidence": [
+        {
+          "function": "0x1402eaaa0",
+          "old_instruction": "0x1402eabc3",
+          "new_instruction": "0x1402f0ec3",
+          "new_offset": "0x1688"
+        },
+        {
+          "function": "0x14033a430",
+          "old_instruction": "0x14033a766",
+          "new_instruction": "0x140340996",
+          "new_offset": "0x1688"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "ArchivedDeletedItems",
+      "old_offset": "0x1678",
+      "candidates": {
+        "0x16b0": 2
+      },
+      "evidence": [
+        {
+          "function": "0x1402eaaa0",
+          "old_instruction": "0x1402eac04",
+          "new_instruction": "0x1402f0f04",
+          "new_offset": "0x16b0"
+        },
+        {
+          "function": "0x14068fae0",
+          "old_instruction": "0x14068fd35",
+          "new_instruction": "0x140693585",
+          "new_offset": "0x16b0"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "MailItems",
+      "old_offset": "0x16a0",
+      "candidates": {
+        "0x16d8": 2
+      },
+      "evidence": [
+        {
+          "function": "0x1402eaaa0",
+          "old_instruction": "0x1402eabe3",
+          "new_instruction": "0x1402f0ee3",
+          "new_offset": "0x16d8"
+        },
+        {
+          "function": "0x140696700",
+          "old_instruction": "0x140696979",
+          "new_instruction": "0x14069a1e9",
+          "new_offset": "0x16d8"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "CompletedTasks",
+      "old_offset": "0x1750",
+      "candidates": {
+        "0x1788": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1406ad2d0",
+          "old_instruction": "0x1406ad6b7",
+          "new_instruction": "0x1406b3f77",
+          "new_offset": "0x1788"
+        },
+        {
+          "function": "0x1406ad2d0",
+          "old_instruction": "0x1406ad720",
+          "new_instruction": "0x1406b3fe0",
+          "new_offset": "0x1788"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "CompletedTasks2",
+      "old_offset": "0x1768",
+      "candidates": {
+        "0x17a0": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1406ad2d0",
+          "old_instruction": "0x1406ad7bf",
+          "new_instruction": "0x1406b407f",
+          "new_offset": "0x17a0"
+        },
+        {
+          "function": "0x1406ad2d0",
+          "old_instruction": "0x1406ad820",
+          "new_instruction": "0x1406b40e0",
+          "new_offset": "0x17a0"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "GuildID",
+      "old_offset": "0x1790",
+      "candidates": {
+        "0x17c8": 26
+      },
+      "evidence": [
+        {
+          "function": "0x1400cd120",
+          "old_instruction": "0x1400cd151",
+          "new_instruction": "0x1400d2581",
+          "new_offset": "0x17c8"
+        },
+        {
+          "function": "0x1400cd120",
+          "old_instruction": "0x1400cd28f",
+          "new_instruction": "0x1400d26bf",
+          "new_offset": "0x17c8"
+        },
+        {
+          "function": "0x1400cd810",
+          "old_instruction": "0x1400cd83b",
+          "new_instruction": "0x1400d2c6b",
+          "new_offset": "0x17c8"
+        },
+        {
+          "function": "0x1400cd810",
+          "old_instruction": "0x1400cd934",
+          "new_instruction": "0x1400d2d64",
+          "new_offset": "0x17c8"
+        },
+        {
+          "function": "0x1400ce720",
+          "old_instruction": "0x1400ce756",
+          "new_instruction": "0x1400d3b86",
+          "new_offset": "0x17c8"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "FellowshipID",
+      "old_offset": "0x1798",
+      "candidates": {
+        "0x17d0": 12
+      },
+      "evidence": [
+        {
+          "function": "0x14025a980",
+          "old_instruction": "0x14025a9f0",
+          "new_instruction": "0x140260c90",
+          "new_offset": "0x17d0"
+        },
+        {
+          "function": "0x14025a980",
+          "old_instruction": "0x14025aa5a",
+          "new_instruction": "0x140260cfa",
+          "new_offset": "0x17d0"
+        },
+        {
+          "function": "0x14025a980",
+          "old_instruction": "0x14025aabc",
+          "new_instruction": "0x140260d5c",
+          "new_offset": "0x17d0"
+        },
+        {
+          "function": "0x14025a980",
+          "old_instruction": "0x14025ab1e",
+          "new_instruction": "0x140260dbe",
+          "new_offset": "0x17d0"
+        },
+        {
+          "function": "0x14025a980",
+          "old_instruction": "0x14025ab80",
+          "new_instruction": "0x140260e20",
+          "new_offset": "0x17d0"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "CreationTime",
+      "old_offset": "0x17b0",
+      "candidates": {
+        "0x17e8": 2
+      },
+      "evidence": [
+        {
+          "function": "0x1403100c0",
+          "old_instruction": "0x14031011b",
+          "new_instruction": "0x14031642b",
+          "new_offset": "0x17e8"
+        },
+        {
+          "function": "0x1406ad2d0",
+          "old_instruction": "0x1406ad4c3",
+          "new_instruction": "0x1406b3d83",
+          "new_offset": "0x17e8"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "MinutesPlayed",
+      "old_offset": "0x17c8",
+      "candidates": {
+        "0x1800": 3
+      },
+      "evidence": [
+        {
+          "function": "0x14011b9e0",
+          "old_instruction": "0x14011bc97",
+          "new_instruction": "0x140121057",
+          "new_offset": "0x1800"
+        },
+        {
+          "function": "0x1402a13a0",
+          "old_instruction": "0x1402a193a",
+          "new_instruction": "0x1402a7bea",
+          "new_offset": "0x1800"
+        },
+        {
+          "function": "0x1403abd70",
+          "old_instruction": "0x1403abf7a",
+          "new_instruction": "0x1403b23da",
+          "new_offset": "0x1800"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "Anonymous",
+      "old_offset": "0x17cc",
+      "candidates": {
+        "0x1804": 3
+      },
+      "evidence": [
+        {
+          "function": "0x14023c0b0",
+          "old_instruction": "0x14023c3ad",
+          "new_instruction": "0x14023905d",
+          "new_offset": "0x1804"
+        },
+        {
+          "function": "0x14023c410",
+          "old_instruction": "0x14023c661",
+          "new_instruction": "0x140239311",
+          "new_offset": "0x1804"
+        },
+        {
+          "function": "0x1404c1d70",
+          "old_instruction": "0x1404c229a",
+          "new_instruction": "0x1404c86da",
+          "new_offset": "0x1804"
+        },
+        {
+          "function": "0x1404c1d70",
+          "old_instruction": "0x1404c25b8",
+          "new_instruction": "0x1404c89f8",
+          "new_offset": "0x1804"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "bGM",
+      "old_offset": "0x17cd",
+      "candidates": {
+        "0x1805": 6
+      },
+      "evidence": [
+        {
+          "function": "0x1401b6360",
+          "old_instruction": "0x1401b63c2",
+          "new_instruction": "0x1401bc012",
+          "new_offset": "0x1805"
+        },
+        {
+          "function": "0x1401c1200",
+          "old_instruction": "0x1401c1258",
+          "new_instruction": "0x1401c6e98",
+          "new_offset": "0x1805"
+        },
+        {
+          "function": "0x1402a13a0",
+          "old_instruction": "0x1402a18b9",
+          "new_instruction": "0x1402a7b69",
+          "new_offset": "0x1805"
+        },
+        {
+          "function": "0x14068ed90",
+          "old_instruction": "0x14068ede1",
+          "new_instruction": "0x140692631",
+          "new_offset": "0x1805"
+        },
+        {
+          "function": "0x140696dc0",
+          "old_instruction": "0x140696dca",
+          "new_instruction": "0x14069a63a",
+          "new_offset": "0x1805"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "AirSupply",
+      "old_offset": "0x17d0",
+      "candidates": {
+        "0x1808": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1402a13a0",
+          "old_instruction": "0x1402a196a",
+          "new_instruction": "0x1402a7c1a",
+          "new_offset": "0x1808"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "UniquePlayerID",
+      "old_offset": "0x17e8",
+      "candidates": {
+        "0x1820": 6
+      },
+      "evidence": [
+        {
+          "function": "0x140394a00",
+          "old_instruction": "0x140395098",
+          "new_instruction": "0x14039b538",
+          "new_offset": "0x1820"
+        },
+        {
+          "function": "0x140408240",
+          "old_instruction": "0x14040838e",
+          "new_instruction": "0x14040e74e",
+          "new_offset": "0x1820"
+        },
+        {
+          "function": "0x140408bc0",
+          "old_instruction": "0x140408c06",
+          "new_instruction": "0x14040efc6",
+          "new_offset": "0x1820"
+        },
+        {
+          "function": "0x14040ad70",
+          "old_instruction": "0x14040adda",
+          "new_instruction": "0x14041119a",
+          "new_offset": "0x1820"
+        },
+        {
+          "function": "0x14040ad70",
+          "old_instruction": "0x14040b4de",
+          "new_instruction": "0x14041189e",
+          "new_offset": "0x1820"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "CurrFavor",
+      "old_offset": "0x1818",
+      "candidates": {
+        "0x1850": 4
+      },
+      "evidence": [
+        {
+          "function": "0x1402370c0",
+          "old_instruction": "0x14023727b",
+          "new_instruction": "0x1402580cb",
+          "new_offset": "0x1850"
+        },
+        {
+          "function": "0x1402370c0",
+          "old_instruction": "0x1402374c4",
+          "new_instruction": "0x140258314",
+          "new_offset": "0x1850"
+        },
+        {
+          "function": "0x1402378d0",
+          "old_instruction": "0x140237a4a",
+          "new_instruction": "0x14025889a",
+          "new_offset": "0x1850"
+        },
+        {
+          "function": "0x14055c180",
+          "old_instruction": "0x14055c254",
+          "new_instruction": "0x140562664",
+          "new_offset": "0x1850"
+        },
+        {
+          "function": "0x14055ca20",
+          "old_instruction": "0x14055caec",
+          "new_instruction": "0x140562efc",
+          "new_offset": "0x1850"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "PvPKills",
+      "old_offset": "0x1824",
+      "candidates": {
+        "0x185c": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1404dde80",
+          "old_instruction": "0x1404ddf96",
+          "new_instruction": "0x1404e43b6",
+          "new_offset": "0x185c"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "PvPDeaths",
+      "old_offset": "0x1828",
+      "candidates": {
+        "0x1860": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1404dde80",
+          "old_instruction": "0x1404ddffd",
+          "new_instruction": "0x1404e441d",
+          "new_offset": "0x1860"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "PvPCurrentPoints",
+      "old_offset": "0x182c",
+      "candidates": {
+        "0x1864": 4
+      },
+      "evidence": [
+        {
+          "function": "0x1404a2c70",
+          "old_instruction": "0x1404a31a3",
+          "new_instruction": "0x1404a95d3",
+          "new_offset": "0x1864"
+        },
+        {
+          "function": "0x1404a7050",
+          "old_instruction": "0x1404a7240",
+          "new_instruction": "0x1404ad680",
+          "new_offset": "0x1864"
+        },
+        {
+          "function": "0x1404a8ca0",
+          "old_instruction": "0x1404a8d4e",
+          "new_instruction": "0x1404af18e",
+          "new_offset": "0x1864"
+        },
+        {
+          "function": "0x1404dde80",
+          "old_instruction": "0x1404ddec8",
+          "new_instruction": "0x1404e42e8",
+          "new_offset": "0x1864"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "PvPTotalPointsEarned",
+      "old_offset": "0x1830",
+      "candidates": {
+        "0x1868": 2
+      },
+      "evidence": [
+        {
+          "function": "0x1404a8ca0",
+          "old_instruction": "0x1404a8d6c",
+          "new_instruction": "0x1404af1ac",
+          "new_offset": "0x1868"
+        },
+        {
+          "function": "0x1404dde80",
+          "old_instruction": "0x1404ddf2f",
+          "new_instruction": "0x1404e434f",
+          "new_offset": "0x1868"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "PvPKillStreak",
+      "old_offset": "0x1834",
+      "candidates": {
+        "0x186c": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1404dde80",
+          "old_instruction": "0x1404de0df",
+          "new_instruction": "0x1404e44ff",
+          "new_offset": "0x186c"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "PvPDeathStreak",
+      "old_offset": "0x1838",
+      "candidates": {
+        "0x1870": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1404dde80",
+          "old_instruction": "0x1404de146",
+          "new_instruction": "0x1404e4566",
+          "new_offset": "0x1870"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "PvPCurrentStreak",
+      "old_offset": "0x183c",
+      "candidates": {
+        "0x1874": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1404dde80",
+          "old_instruction": "0x1404de064",
+          "new_instruction": "0x1404e4484",
+          "new_offset": "0x1874"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "LastKill",
+      "old_offset": "0x1840",
+      "candidates": {
+        "0x1878": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1404dde80",
+          "old_instruction": "0x1404de2f7",
+          "new_instruction": "0x1404e4717",
+          "new_offset": "0x1878"
+        },
+        {
+          "function": "0x1404dde80",
+          "old_instruction": "0x1404de355",
+          "new_instruction": "0x1404e4775",
+          "new_offset": "0x1878"
+        },
+        {
+          "function": "0x1404dde80",
+          "old_instruction": "0x1404de3d3",
+          "new_instruction": "0x1404e47f3",
+          "new_offset": "0x1878"
+        },
+        {
+          "function": "0x1404dde80",
+          "old_instruction": "0x1404de44e",
+          "new_instruction": "0x1404e486e",
+          "new_offset": "0x1878"
+        },
+        {
+          "function": "0x1404dde80",
+          "old_instruction": "0x1404de4ea",
+          "new_instruction": "0x1404e490a",
+          "new_offset": "0x1878"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "LastDeath",
+      "old_offset": "0x18a0",
+      "candidates": {
+        "0x18d8": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1404dde80",
+          "old_instruction": "0x1404de6c2",
+          "new_instruction": "0x1404e4ae2",
+          "new_offset": "0x18d8"
+        },
+        {
+          "function": "0x1404dde80",
+          "old_instruction": "0x1404de720",
+          "new_instruction": "0x1404e4b40",
+          "new_offset": "0x18d8"
+        },
+        {
+          "function": "0x1404dde80",
+          "old_instruction": "0x1404de79e",
+          "new_instruction": "0x1404e4bbe",
+          "new_offset": "0x18d8"
+        },
+        {
+          "function": "0x1404dde80",
+          "old_instruction": "0x1404de819",
+          "new_instruction": "0x1404e4c39",
+          "new_offset": "0x18d8"
+        },
+        {
+          "function": "0x1404dde80",
+          "old_instruction": "0x1404de8b5",
+          "new_instruction": "0x1404e4cd5",
+          "new_offset": "0x18d8"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "PvPLast24HoursKillHash",
+      "old_offset": "0x18f8",
+      "candidates": {
+        "0x1930": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1404dde80",
+          "old_instruction": "0x1404dea51",
+          "new_instruction": "0x1404e4e71",
+          "new_offset": "0x1930"
+        },
+        {
+          "function": "0x1404dde80",
+          "old_instruction": "0x1404deb72",
+          "new_instruction": "0x1404e4f92",
+          "new_offset": "0x1930"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "PvPInfamyLevel",
+      "old_offset": "0x1910",
+      "candidates": {
+        "0x1948": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1404dde80",
+          "old_instruction": "0x1404de1b4",
+          "new_instruction": "0x1404e45d4",
+          "new_offset": "0x1948"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "PvPVitality",
+      "old_offset": "0x1914",
+      "candidates": {
+        "0x194c": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1404dde80",
+          "old_instruction": "0x1404de21b",
+          "new_instruction": "0x1404e463b",
+          "new_offset": "0x194c"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "GoodPointsAvailable",
+      "old_offset": "0x1930",
+      "candidates": {
+        "0x1968": 5
+      },
+      "evidence": [
+        {
+          "function": "0x14041d290",
+          "old_instruction": "0x14041d47e",
+          "new_instruction": "0x14042382e",
+          "new_offset": "0x1968"
+        },
+        {
+          "function": "0x140423280",
+          "old_instruction": "0x140423456",
+          "new_instruction": "0x140429806",
+          "new_offset": "0x1968"
+        },
+        {
+          "function": "0x140423280",
+          "old_instruction": "0x14042330a",
+          "new_instruction": "0x1404296ba",
+          "new_offset": "0x1968"
+        },
+        {
+          "function": "0x1404a2c70",
+          "old_instruction": "0x1404a319a",
+          "new_instruction": "0x1404a95ca",
+          "new_offset": "0x1968"
+        },
+        {
+          "function": "0x1404a7050",
+          "old_instruction": "0x1404a725e",
+          "new_instruction": "0x1404ad69e",
+          "new_offset": "0x1968"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "EvilPointsAvailable",
+      "old_offset": "0x1938",
+      "candidates": {
+        "0x1970": 5
+      },
+      "evidence": [
+        {
+          "function": "0x14041d290",
+          "old_instruction": "0x14041d3eb",
+          "new_instruction": "0x14042379b",
+          "new_offset": "0x1970"
+        },
+        {
+          "function": "0x140423280",
+          "old_instruction": "0x1404234b1",
+          "new_instruction": "0x140429861",
+          "new_offset": "0x1970"
+        },
+        {
+          "function": "0x140423280",
+          "old_instruction": "0x1404233b3",
+          "new_instruction": "0x140429763",
+          "new_offset": "0x1970"
+        },
+        {
+          "function": "0x1404a2c70",
+          "old_instruction": "0x1404a3191",
+          "new_instruction": "0x1404a95c1",
+          "new_offset": "0x1970"
+        },
+        {
+          "function": "0x1404a7050",
+          "old_instruction": "0x1404a727c",
+          "new_instruction": "0x1404ad6bc",
+          "new_offset": "0x1970"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "ServerCreated",
+      "old_offset": "0x1970",
+      "candidates": {
+        "0x19a8": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1406ad2d0",
+          "old_instruction": "0x1406ad4ce",
+          "new_instruction": "0x1406b3d8e",
+          "new_offset": "0x19a8"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "RaidId",
+      "old_offset": "0x21ac",
+      "candidates": {
+        "0x21e4": 5
+      },
+      "evidence": [
+        {
+          "function": "0x1400ae250",
+          "old_instruction": "0x1400ae2ad",
+          "new_instruction": "0x1400b373d",
+          "new_offset": "0x21e4"
+        },
+        {
+          "function": "0x1400b4550",
+          "old_instruction": "0x1400b473a",
+          "new_instruction": "0x1400b9bca",
+          "new_offset": "0x21e4"
+        },
+        {
+          "function": "0x1400b4550",
+          "old_instruction": "0x1400b47aa",
+          "new_instruction": "0x1400b9c3a",
+          "new_offset": "0x21e4"
+        },
+        {
+          "function": "0x1401876a0",
+          "old_instruction": "0x140187a0f",
+          "new_instruction": "0x14018d57f",
+          "new_offset": "0x21e4"
+        },
+        {
+          "function": "0x140189e40",
+          "old_instruction": "0x14018a1ef",
+          "new_instruction": "0x14018fd5f",
+          "new_offset": "0x21e4"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "bAutoConsentGroup",
+      "old_offset": "0x21b8",
+      "candidates": {
+        "0x21f0": 3
+      },
+      "evidence": [
+        {
+          "function": "0x140238010",
+          "old_instruction": "0x140238107",
+          "new_instruction": "0x140258f57",
+          "new_offset": "0x21f0"
+        },
+        {
+          "function": "0x140238010",
+          "old_instruction": "0x140238630",
+          "new_instruction": "0x140259480",
+          "new_offset": "0x21f0"
+        },
+        {
+          "function": "0x140238010",
+          "old_instruction": "0x1402383b7",
+          "new_instruction": "0x140259207",
+          "new_offset": "0x21f0"
+        },
+        {
+          "function": "0x140297e20",
+          "old_instruction": "0x140298605",
+          "new_instruction": "0x14029e8b5",
+          "new_offset": "0x21f0"
+        },
+        {
+          "function": "0x1404ca970",
+          "old_instruction": "0x1404ca99a",
+          "new_instruction": "0x1404d0dda",
+          "new_offset": "0x21f0"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "bAutoConsentRaid",
+      "old_offset": "0x21b9",
+      "candidates": {
+        "0x21f1": 3
+      },
+      "evidence": [
+        {
+          "function": "0x140238010",
+          "old_instruction": "0x14023816e",
+          "new_instruction": "0x140258fbe",
+          "new_offset": "0x21f1"
+        },
+        {
+          "function": "0x140238010",
+          "old_instruction": "0x140238714",
+          "new_instruction": "0x140259564",
+          "new_offset": "0x21f1"
+        },
+        {
+          "function": "0x140238010",
+          "old_instruction": "0x140238499",
+          "new_instruction": "0x1402592e9",
+          "new_offset": "0x21f1"
+        },
+        {
+          "function": "0x140297e20",
+          "old_instruction": "0x140298627",
+          "new_instruction": "0x14029e8d7",
+          "new_offset": "0x21f1"
+        },
+        {
+          "function": "0x1404ca970",
+          "old_instruction": "0x1404ca9af",
+          "new_instruction": "0x1404d0def",
+          "new_offset": "0x21f1"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "bAutoConsentGuild",
+      "old_offset": "0x21ba",
+      "candidates": {
+        "0x21f2": 3
+      },
+      "evidence": [
+        {
+          "function": "0x140238010",
+          "old_instruction": "0x1402380a2",
+          "new_instruction": "0x140258ef2",
+          "new_offset": "0x21f2"
+        },
+        {
+          "function": "0x140238010",
+          "old_instruction": "0x1402386a3",
+          "new_instruction": "0x1402594f3",
+          "new_offset": "0x21f2"
+        },
+        {
+          "function": "0x140238010",
+          "old_instruction": "0x140238428",
+          "new_instruction": "0x140259278",
+          "new_offset": "0x21f2"
+        },
+        {
+          "function": "0x140297e20",
+          "old_instruction": "0x140298649",
+          "new_instruction": "0x14029e8f9",
+          "new_offset": "0x21f2"
+        },
+        {
+          "function": "0x1404ca970",
+          "old_instruction": "0x1404ca9c5",
+          "new_instruction": "0x1404d0e05",
+          "new_offset": "0x21f2"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "bAutoConsentFellowship",
+      "old_offset": "0x21bb",
+      "candidates": {
+        "0x21f3": 3
+      },
+      "evidence": [
+        {
+          "function": "0x140238010",
+          "old_instruction": "0x1402381d6",
+          "new_instruction": "0x140259026",
+          "new_offset": "0x21f3"
+        },
+        {
+          "function": "0x140238010",
+          "old_instruction": "0x140238782",
+          "new_instruction": "0x1402595d2",
+          "new_offset": "0x21f3"
+        },
+        {
+          "function": "0x140238010",
+          "old_instruction": "0x140238507",
+          "new_instruction": "0x140259357",
+          "new_offset": "0x21f3"
+        },
+        {
+          "function": "0x140297e20",
+          "old_instruction": "0x14029866b",
+          "new_instruction": "0x14029e91b",
+          "new_offset": "0x21f3"
+        },
+        {
+          "function": "0x1404ca970",
+          "old_instruction": "0x1404ca9d1",
+          "new_instruction": "0x1404d0e11",
+          "new_offset": "0x21f3"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "StationID",
+      "old_offset": "0x21c4",
+      "candidates": {
+        "0x21fc": 1
+      },
+      "evidence": [
+        {
+          "function": "0x14068fae0",
+          "old_instruction": "0x14068fcf2",
+          "new_instruction": "0x140693542",
+          "new_offset": "0x21fc"
+        },
+        {
+          "function": "0x14068fae0",
+          "old_instruction": "0x14068fc93",
+          "new_instruction": "0x1406934e3",
+          "new_offset": "0x21fc"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "Guid",
+      "old_offset": "0x21e8",
+      "candidates": {
+        "0x2220": 30
+      },
+      "evidence": [
+        {
+          "function": "0x1400a4c80",
+          "old_instruction": "0x1400a4d63",
+          "new_instruction": "0x1400aa233",
+          "new_offset": "0x2220"
+        },
+        {
+          "function": "0x1400a71c0",
+          "old_instruction": "0x1400a732c",
+          "new_instruction": "0x1400ac7fc",
+          "new_offset": "0x2220"
+        },
+        {
+          "function": "0x1400a74d0",
+          "old_instruction": "0x1400a754e",
+          "new_instruction": "0x1400aca1e",
+          "new_offset": "0x2220"
+        },
+        {
+          "function": "0x1400b0410",
+          "old_instruction": "0x1400b0603",
+          "new_instruction": "0x1400b5a93",
+          "new_offset": "0x2220"
+        },
+        {
+          "function": "0x1400cd120",
+          "old_instruction": "0x1400cd281",
+          "new_instruction": "0x1400d26b1",
+          "new_offset": "0x2220"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "MainLevel",
+      "old_offset": "0x21f8",
+      "candidates": {
+        "0x2230": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1404cafb0",
+          "old_instruction": "0x1404cb126",
+          "new_instruction": "0x1404d1566",
+          "new_offset": "0x2230"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "PointManager",
+      "old_offset": "0x2208",
+      "candidates": {
+        "0x2240": 3
+      },
+      "evidence": [
+        {
+          "function": "0x1406aefc0",
+          "old_instruction": "0x1406aefd6",
+          "new_instruction": "0x1406b5896",
+          "new_offset": "0x2240"
+        },
+        {
+          "function": "0x1406aefc0",
+          "old_instruction": "0x1406af0aa",
+          "new_instruction": "0x1406b596a",
+          "new_offset": "0x2240"
+        },
+        {
+          "function": "0x1406aefc0",
+          "old_instruction": "0x1406af121",
+          "new_instruction": "0x1406b59e1",
+          "new_offset": "0x2240"
+        },
+        {
+          "function": "0x1406aefc0",
+          "old_instruction": "0x1406af16b",
+          "new_instruction": "0x1406b5a2b",
+          "new_offset": "0x2240"
+        },
+        {
+          "function": "0x1406af620",
+          "old_instruction": "0x1406af624",
+          "new_instruction": "0x1406b5ee4",
+          "new_offset": "0x2240"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "OwnedRealEstates",
+      "old_offset": "0x2268",
+      "candidates": {
+        "0x22a0": 2
+      },
+      "evidence": [
+        {
+          "function": "0x14033cef0",
+          "old_instruction": "0x14033cf51",
+          "new_instruction": "0x140343191",
+          "new_offset": "0x22a0"
+        },
+        {
+          "function": "0x14033cef0",
+          "old_instruction": "0x14033cfcb",
+          "new_instruction": "0x14034320b",
+          "new_offset": "0x22a0"
+        },
+        {
+          "function": "0x14033cef0",
+          "old_instruction": "0x14033cff4",
+          "new_instruction": "0x140343234",
+          "new_offset": "0x22a0"
+        },
+        {
+          "function": "0x1406971d0",
+          "old_instruction": "0x1406971dd",
+          "new_instruction": "0x14069aa4d",
+          "new_offset": "0x22a0"
+        },
+        {
+          "function": "0x1406971d0",
+          "old_instruction": "0x1406971e4",
+          "new_instruction": "0x14069aa54",
+          "new_offset": "0x22a0"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "OwnedItemRealEstates",
+      "old_offset": "0x2280",
+      "candidates": {
+        "0x22b8": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1402eacc0",
+          "old_instruction": "0x1402eadcd",
+          "new_instruction": "0x1402f10cd",
+          "new_offset": "0x22b8"
+        },
+        {
+          "function": "0x1402eacc0",
+          "old_instruction": "0x1402eaebe",
+          "new_instruction": "0x1402f11be",
+          "new_offset": "0x22b8"
+        },
+        {
+          "function": "0x1402eacc0",
+          "old_instruction": "0x1402eae6e",
+          "new_instruction": "0x1402f116e",
+          "new_offset": "0x22b8"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "ArchivedRealEstates",
+      "old_offset": "0x2298",
+      "candidates": {
+        "0x22d0": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1406971d0",
+          "old_instruction": "0x1406971e7",
+          "new_instruction": "0x14069aa57",
+          "new_offset": "0x22d0"
+        },
+        {
+          "function": "0x1406971d0",
+          "old_instruction": "0x14069721d",
+          "new_instruction": "0x14069aa8d",
+          "new_offset": "0x22d0"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "LegacyExperienceBonus",
+      "old_offset": "0x2394",
+      "candidates": {
+        "0x23cc": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1402222e0",
+          "old_instruction": "0x1402225ab",
+          "new_instruction": "0x14022861b",
+          "new_offset": "0x23cc"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "LockedItemData",
+      "old_offset": "0x2398",
+      "candidates": {
+        "0x23d0": 13
+      },
+      "evidence": [
+        {
+          "function": "0x1401efad0",
+          "old_instruction": "0x1401efada",
+          "new_instruction": "0x1401f52da",
+          "new_offset": "0x23d0"
+        },
+        {
+          "function": "0x140154a50",
+          "old_instruction": "0x140154aaa",
+          "new_instruction": "0x140159c6a",
+          "new_offset": "0x23d0"
+        },
+        {
+          "function": "0x1402e00a0",
+          "old_instruction": "0x1402e015c",
+          "new_instruction": "0x1402e645c",
+          "new_offset": "0x23d0"
+        },
+        {
+          "function": "0x1402e00a0",
+          "old_instruction": "0x1402e08cd",
+          "new_instruction": "0x1402e6bcd",
+          "new_offset": "0x23d0"
+        },
+        {
+          "function": "0x1402e2670",
+          "old_instruction": "0x1402e26d0",
+          "new_instruction": "0x1402e89d0",
+          "new_offset": "0x23d0"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "DragonHoardPopulated",
+      "old_offset": "0x24e0",
+      "candidates": {
+        "0x2520": 4
+      },
+      "evidence": [
+        {
+          "function": "0x140114c70",
+          "old_instruction": "0x140114d12",
+          "new_instruction": "0x14011a0d2",
+          "new_offset": "0x2520"
+        },
+        {
+          "function": "0x14021b680",
+          "old_instruction": "0x14021b6da",
+          "new_instruction": "0x14022173a",
+          "new_offset": "0x2520"
+        },
+        {
+          "function": "0x1402eaaa0",
+          "old_instruction": "0x1402eac39",
+          "new_instruction": "0x1402f0f39",
+          "new_offset": "0x2520"
+        },
+        {
+          "function": "0x140697d10",
+          "old_instruction": "0x140697fc8",
+          "new_instruction": "0x14069b838",
+          "new_offset": "0x2520"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "DragonHoardCapacity",
+      "old_offset": "0x24e4",
+      "candidates": {
+        "0x2524": 3
+      },
+      "evidence": [
+        {
+          "function": "0x140114c70",
+          "old_instruction": "0x140114eb0",
+          "new_instruction": "0x14011a270",
+          "new_offset": "0x2524"
+        },
+        {
+          "function": "0x140114c70",
+          "old_instruction": "0x140114ee2",
+          "new_instruction": "0x14011a2a2",
+          "new_offset": "0x2524"
+        },
+        {
+          "function": "0x140116e70",
+          "old_instruction": "0x140117070",
+          "new_instruction": "0x14011c430",
+          "new_offset": "0x2524"
+        },
+        {
+          "function": "0x14021b680",
+          "old_instruction": "0x14021b784",
+          "new_instruction": "0x1402217e4",
+          "new_offset": "0x2524"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "TradeskillDepotCapacity",
+      "old_offset": "0x24e8",
+      "candidates": {
+        "0x2528": 3
+      },
+      "evidence": [
+        {
+          "function": "0x140227710",
+          "old_instruction": "0x140227780",
+          "new_instruction": "0x14022d7f0",
+          "new_offset": "0x2528"
+        },
+        {
+          "function": "0x1401df970",
+          "old_instruction": "0x1401dfa68",
+          "new_instruction": "0x1401e5258",
+          "new_offset": "0x2528"
+        },
+        {
+          "function": "0x1401df890",
+          "old_instruction": "0x1401df8bd",
+          "new_instruction": "0x1401e50ad",
+          "new_offset": "0x2528"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "TradeskillDepotPopulated",
+      "old_offset": "0x24ec",
+      "candidates": {
+        "0x252c": 5
+      },
+      "evidence": [
+        {
+          "function": "0x1401dbdc0",
+          "old_instruction": "0x1401dc398",
+          "new_instruction": "0x1401e2015",
+          "new_offset": "0x252c"
+        },
+        {
+          "function": "0x1401de5a0",
+          "old_instruction": "0x1401de5b5",
+          "new_instruction": "0x1401e40f5",
+          "new_offset": "0x252c"
+        },
+        {
+          "function": "0x140227710",
+          "old_instruction": "0x1402279ce",
+          "new_instruction": "0x14022da3e",
+          "new_offset": "0x252c"
+        },
+        {
+          "function": "0x14041ba80",
+          "old_instruction": "0x14041c4f5",
+          "new_instruction": "0x1404228a5",
+          "new_offset": "0x252c"
+        },
+        {
+          "function": "0x140551000",
+          "old_instruction": "0x140551310",
+          "new_instruction": "0x140557720",
+          "new_offset": "0x252c"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "UseAdvancedLooting",
+      "old_offset": "0x252c",
+      "candidates": {
+        "0x2574": 4
+      },
+      "evidence": [
+        {
+          "function": "0x140181a50",
+          "old_instruction": "0x140181ae6",
+          "new_instruction": "0x140187656",
+          "new_offset": "0x2574"
+        },
+        {
+          "function": "0x140181a50",
+          "old_instruction": "0x140181b05",
+          "new_instruction": "0x140187675",
+          "new_offset": "0x2574"
+        },
+        {
+          "function": "0x140181a50",
+          "old_instruction": "0x140181b9a",
+          "new_instruction": "0x14018770a",
+          "new_offset": "0x2574"
+        },
+        {
+          "function": "0x1401bd590",
+          "old_instruction": "0x1401bd619",
+          "new_instruction": "0x1401c3259",
+          "new_offset": "0x2574"
+        },
+        {
+          "function": "0x1401bd780",
+          "old_instruction": "0x1401bd880",
+          "new_instruction": "0x1401c34c0",
+          "new_offset": "0x2574"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "MasterLootCandidate",
+      "old_offset": "0x252d",
+      "candidates": {
+        "0x2575": 2
+      },
+      "evidence": [
+        {
+          "function": "0x1401bd590",
+          "old_instruction": "0x1401bd65e",
+          "new_instruction": "0x1401c329e",
+          "new_offset": "0x2575"
+        },
+        {
+          "function": "0x1402a5c10",
+          "old_instruction": "0x1402a5c24",
+          "new_instruction": "0x1402abed4",
+          "new_offset": "0x2575"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "BlockedSpell",
+      "old_offset": "0x2650",
+      "candidates": {
+        "0x2698": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140695a60",
+          "old_instruction": "0x140695a7e",
+          "new_instruction": "0x1406992ee",
+          "new_offset": "0x2698"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "BlockedPetSpell",
+      "old_offset": "0x2680",
+      "candidates": {
+        "0x26c8": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140695a60",
+          "old_instruction": "0x140695a72",
+          "new_instruction": "0x1406992e2",
+          "new_offset": "0x26c8"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "ConsumableFeatures",
+      "old_offset": "0x2698",
+      "candidates": {
+        "0x26e0": 3
+      },
+      "evidence": [
+        {
+          "function": "0x14068ed20",
+          "old_instruction": "0x14068ed24",
+          "new_instruction": "0x140692574",
+          "new_offset": "0x26e0"
+        },
+        {
+          "function": "0x14068ed20",
+          "old_instruction": "0x14068ed2e",
+          "new_instruction": "0x14069257e",
+          "new_offset": "0x26e0"
+        },
+        {
+          "function": "0x140696240",
+          "old_instruction": "0x140696244",
+          "new_instruction": "0x140699ab4",
+          "new_offset": "0x26e0"
+        },
+        {
+          "function": "0x140696240",
+          "old_instruction": "0x14069624e",
+          "new_instruction": "0x140699abe",
+          "new_offset": "0x26e0"
+        },
+        {
+          "function": "0x140697410",
+          "old_instruction": "0x140697414",
+          "new_instruction": "0x14069ac84",
+          "new_offset": "0x26e0"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "Krono",
+      "old_offset": "0x2710",
+      "candidates": {
+        "0x2758": 13
+      },
+      "evidence": [
+        {
+          "function": "0x1402c23e0",
+          "old_instruction": "0x1402c23fd",
+          "new_instruction": "0x1402c869d",
+          "new_offset": "0x2758"
+        },
+        {
+          "function": "0x14038ef30",
+          "old_instruction": "0x14038f079",
+          "new_instruction": "0x140395519",
+          "new_offset": "0x2758"
+        },
+        {
+          "function": "0x14038f530",
+          "old_instruction": "0x14038f65f",
+          "new_instruction": "0x140395aff",
+          "new_offset": "0x2758"
+        },
+        {
+          "function": "0x140391860",
+          "old_instruction": "0x1403918a6",
+          "new_instruction": "0x140397d46",
+          "new_offset": "0x2758"
+        },
+        {
+          "function": "0x140392260",
+          "old_instruction": "0x1403922c6",
+          "new_instruction": "0x140398766",
+          "new_offset": "0x2758"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "MercAAPoints",
+      "old_offset": "0x2720",
+      "candidates": {
+        "0x2768": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1401c0cf0",
+          "old_instruction": "0x1401c0da7",
+          "new_instruction": "0x1401c69e7",
+          "new_offset": "0x2768"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "MercenaryAbilities",
+      "old_offset": "0x2728",
+      "candidates": {
+        "0x2770": 3
+      },
+      "evidence": [
+        {
+          "function": "0x1401c2580",
+          "old_instruction": "0x1401c25bb",
+          "new_instruction": "0x1401c80fb",
+          "new_offset": "0x2770"
+        },
+        {
+          "function": "0x1401c2580",
+          "old_instruction": "0x1401c263d",
+          "new_instruction": "0x1401c817d",
+          "new_offset": "0x2770"
+        },
+        {
+          "function": "0x1401c2580",
+          "old_instruction": "0x1401c2666",
+          "new_instruction": "0x1401c81a6",
+          "new_offset": "0x2770"
+        },
+        {
+          "function": "0x1402ff560",
+          "old_instruction": "0x1402ff613",
+          "new_instruction": "0x140305923",
+          "new_offset": "0x2770"
+        },
+        {
+          "function": "0x1402ff560",
+          "old_instruction": "0x1402ff61c",
+          "new_instruction": "0x14030592c",
+          "new_offset": "0x2770"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "CompletedEventBasedSubComponents",
+      "old_offset": "0x2760",
+      "candidates": {
+        "0x27a8": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140695f20",
+          "old_instruction": "0x140695f57",
+          "new_instruction": "0x1406997c7",
+          "new_offset": "0x27a8"
+        }
+      ]
+    },
+    {
+      "class": "PcBase",
+      "member": "OpenEventBasedSubComponents",
+      "old_offset": "0x2778",
+      "candidates": {
+        "0x27c0": 1
+      },
+      "evidence": [
+        {
+          "function": "0x140695f20",
+          "old_instruction": "0x140695fe9",
+          "new_instruction": "0x140699859",
+          "new_offset": "0x27c0"
+        }
+      ]
+    },
+    {
+      "class": "PcClient",
+      "member": "Group",
+      "old_offset": "0x2eb0",
+      "candidates": {
+        "0x2ef8": 49
+      },
+      "evidence": [
+        {
+          "function": "0x140076160",
+          "old_instruction": "0x140076b35",
+          "new_instruction": "0x14007c1d5",
+          "new_offset": "0x2ef8"
+        },
+        {
+          "function": "0x140076160",
+          "old_instruction": "0x140076a71",
+          "new_instruction": "0x14007c111",
+          "new_offset": "0x2ef8"
+        },
+        {
+          "function": "0x1400aac50",
+          "old_instruction": "0x1400aac9c",
+          "new_instruction": "0x1400b014c",
+          "new_offset": "0x2ef8"
+        },
+        {
+          "function": "0x1400ae250",
+          "old_instruction": "0x1400ae2e6",
+          "new_instruction": "0x1400b3776",
+          "new_offset": "0x2ef8"
+        },
+        {
+          "function": "0x1400af580",
+          "old_instruction": "0x1400af5b3",
+          "new_instruction": "0x1400b4a43",
+          "new_offset": "0x2ef8"
+        }
+      ]
+    },
+    {
+      "class": "PcClient",
+      "member": "bIAmCreatingGroup",
+      "old_offset": "0x2eb8",
+      "candidates": {
+        "0x2f00": 2
+      },
+      "evidence": [
+        {
+          "function": "0x14028a1d0",
+          "old_instruction": "0x14028a580",
+          "new_instruction": "0x140290830",
+          "new_offset": "0x2f00"
+        },
+        {
+          "function": "0x14028d840",
+          "old_instruction": "0x14028ddbb",
+          "new_instruction": "0x14029406b",
+          "new_offset": "0x2f00"
+        }
+      ]
+    },
+    {
+      "class": "PcClient",
+      "member": "ParcelStatus",
+      "old_offset": "0x2ed8",
+      "candidates": {
+        "0x2f20": 2
+      },
+      "evidence": [
+        {
+          "function": "0x1402793d0",
+          "old_instruction": "0x14027940a",
+          "new_instruction": "0x14027f6ba",
+          "new_offset": "0x2f20"
+        },
+        {
+          "function": "0x1404d7430",
+          "old_instruction": "0x1404d7579",
+          "new_instruction": "0x1404dd9a9",
+          "new_offset": "0x2f20"
+        },
+        {
+          "function": "0x1404d7430",
+          "old_instruction": "0x1404d75a6",
+          "new_instruction": "0x1404dd9d6",
+          "new_offset": "0x2f20"
+        }
+      ]
+    },
+    {
+      "class": "PcClient",
+      "member": "SubscriptionDays",
+      "old_offset": "0x2edc",
+      "candidates": {
+        "0x2f24": 1
+      },
+      "evidence": [
+        {
+          "function": "0x1401b9b60",
+          "old_instruction": "0x1401b9fa9",
+          "new_instruction": "0x1401bfbf9",
+          "new_offset": "0x2f24"
+        }
+      ]
+    },
+    {
+      "class": "PcClient",
+      "member": "bPickZoneFewest",
+      "old_offset": "0x2eee",
+      "candidates": {
+        "0x2f36": 2
+      },
+      "evidence": [
+        {
+          "function": "0x140180850",
+          "old_instruction": "0x140180abf",
+          "new_instruction": "0x14018662f",
+          "new_offset": "0x2f36"
+        },
+        {
+          "function": "0x1404b5bf0",
+          "old_instruction": "0x1404b5db8",
+          "new_instruction": "0x1404bc1f8",
+          "new_offset": "0x2f36"
+        }
+      ]
+    },
+    {
+      "class": "PcClient",
+      "member": "TradeskillLoreEquipWarningToken",
+      "old_offset": "0x2ef0",
+      "candidates": {
+        "0x2f38": 2
+      },
+      "evidence": [
+        {
+          "function": "0x1403d6d40",
+          "old_instruction": "0x1403d76f8",
+          "new_instruction": "0x1403ddb68",
+          "new_offset": "0x2f38"
+        },
+        {
+          "function": "0x14054f500",
+          "old_instruction": "0x1405500af",
+          "new_instruction": "0x1405564bf",
+          "new_offset": "0x2f38"
+        }
+      ]
+    },
+    {
+      "class": "PcZoneClient",
+      "member": "MomentumBalance",
+      "old_offset": "0x2e90",
+      "candidates": {
+        "0x2ed8": 1
+      },
+      "evidence": [
+        {
+          "function": "0x14041fab0",
+          "old_instruction": "0x1404209cb",
+          "new_instruction": "0x140426d7b",
+          "new_offset": "0x2ed8"
+        },
+        {
+          "function": "0x14041fab0",
+          "old_instruction": "0x140420189",
+          "new_instruction": "0x140426539",
+          "new_offset": "0x2ed8"
+        }
+      ]
+    },
+    {
+      "class": "PcZoneClient",
+      "member": "LoyaltyRewardBalance",
+      "old_offset": "0x2e94",
+      "candidates": {
+        "0x2edc": 2
+      },
+      "evidence": [
+        {
+          "function": "0x1402d4f20",
+          "old_instruction": "0x1402d5033",
+          "new_instruction": "0x1402db313",
+          "new_offset": "0x2edc"
+        },
+        {
+          "function": "0x14041fab0",
+          "old_instruction": "0x1404207a5",
+          "new_instruction": "0x140426b55",
+          "new_offset": "0x2edc"
+        },
+        {
+          "function": "0x14041fab0",
+          "old_instruction": "0x14041ff0a",
+          "new_instruction": "0x1404262ba",
+          "new_offset": "0x2edc"
+        }
+      ]
+    }
+  ]
+}

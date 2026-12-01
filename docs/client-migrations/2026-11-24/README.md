@@ -1,11 +1,9 @@
 # November 24, 2026 client migration investigation
 
-Status: incomplete. These files are analysis evidence, not a supported client
-update. Three companion DLL offsets have been corrected in fork-owned patch
-`tools/linux/patches/eqlib/0003-nov24-companion-offsets.patch`. Executable offsets,
-player/character layouts, version guards, and game binaries remain unchanged.
-Item layouts are migrated as described below. No runtime
-compatibility result is claimed.
+Status: incomplete. Companion DLL offsets and item, zone-guide, and character
+layouts have been migrated as described below. Executable offsets, the player
+shuffle, version guards, and game binaries remain unchanged. No complete core
+rebuild or runtime compatibility result is claimed.
 
 ## Inputs
 
@@ -160,3 +158,24 @@ sizes, derived ItemClient members, and the expanded ItemDefinition buffer.
 The compile is static layout validation; live inventory behavior is pending.
 See `item-layout-evidence.json`. Existing local export annotations were
 preserved and are not included as new changes in this patch.
+
+## Zone and character layout corrections
+
+Seven matched constructor/reset/serialization sites change the zone bound
+from 888 to 894. Six additional 72-byte zone records explain the complete
+`0x1B0` manager growth. `0005-nov24-zone-guide-layout.patch` updates the count,
+size guard, and trailing member annotations.
+
+`0006-nov24-character-layout.patch` adds the Collection Depot hash map, saved
+buffer, capacity, and populated flag. Existing member accesses corroborate
+the three insertion boundaries and the total `0x48` increase. PcClient is
+`0x3308` bytes, CharacterZoneClient starts at `0x2880`, and the actual
+CharacterBase virtual base starts at `0x2F48`. The historical CharacterBase
+annotations were stale; the new annotation follows Clang's complete-object
+MSVC layout, including the hidden vtordisp immediately before that base.
+
+The combined item, zone, and character compile passed 197 ABI assertions.
+The character checks cover 139 recovered existing members, the four new
+members, and class sizes. The 36-member item reconstruction remains separate
+from the still incomplete player shuffle. Live behavior and a complete core
+and plugin rebuild remain pending.
