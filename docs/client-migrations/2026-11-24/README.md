@@ -1,9 +1,11 @@
 # November 24, 2026 client migration investigation
 
-Status: incomplete. Companion DLL offsets and item, zone-guide, and character
-layouts have been migrated as described below. Executable offsets, version guards, and active game binaries remain
-unchanged. Player and window corrections are described below. No complete core
-rebuild or runtime compatibility result is claimed.
+Status: source port applied; runtime compatibility is not yet established.
+All 654 executable addresses and the guarded client version are updated.
+The complete isolated core/plugin build and 735 ABI assertions pass. Two
+unused legacy player byte names remain unidentified and are preserved as
+unknown storage. Runtime attachment and in-game acceptance are in progress.
+The active `build/linux-x64` binaries have not been replaced.
 
 ## Inputs
 
@@ -23,8 +25,9 @@ copied into Live without validation.
 ## Address evidence
 
 `offset-candidates.json` records candidates for all 654 address declarations
-(653 distinct baseline addresses) in `offsets/eqgame.h`. Every entry remains
-explicitly unverified. A candidate is not an accepted definition.
+(653 distinct baseline addresses) in `offsets/eqgame.h`. The original report labels each entry
+explicitly unverified. The later address-acceptance record below supersedes
+those investigation labels.
 
 The comparison decoded PE unwind ranges, matched unique functions with
 relocated RIP-relative operands and branch targets masked, and propagated
@@ -269,3 +272,45 @@ and `+0x1150`. The model's byte extent is `0x137A`; no separate native
 allocation-size claim is made. EverQuestinfo's immediately following tell
 name buffer moves by one byte, with the next aligned integer unchanged.
 See `key-binding-evidence.json`.
+
+## Executable address acceptance
+
+`0013-nov24-executable-offsets.patch` applies all 654 address declarations and
+changes the version guard to `Nov 24 2026 11:49:18`. The guard remains enabled.
+All four input binary fingerprints were checked again before applying it.
+
+`address-verification.json` records the accepted static evidence. There are
+439 complete-function matches and 575 unambiguous paired-reference matches
+(with overlap), covering 634 declarations. The remaining 20 use complete
+leaf bodies, ordered native tables, constructor-identified virtual slots,
+or changed-method call alignment. The 421 command names match in order; all
+27 extended-target role strings match; both throttle sites call the imported
+KERNEL32 Sleep function. No mapped-call conflicts were found in the reviewed
+changed methods. See `address-identity-evidence.json`.
+
+The initial `offset-candidates.json` is retained as investigation history.
+Its candidate-unverified labels have not been rewritten; the later acceptance
+record above supersedes those labels for this source migration. Acceptance
+is static. A complete rebuild and live attachment against this address set
+are still required. The two unidentified player byte names remain documented
+as a source API limitation.
+
+## Collection container identifier
+
+The target's native container-name pointer table begins at `0x140DA5230`.
+Slot 46 (`0x140DA53A0`) names `eItemContainerCollectionDepot`; the preceding
+slot names Persona Equipment and the next is the terminator.
+`0012-nov24-collection-container.patch` adds that enum value, updates the name
+lookup, and exposes the character's depot capacity/populated state. Hash-map
+depots do not acquire a fabricated ItemContainer representation.
+See `collection-container-evidence.json`.
+
+## Reproducing static layout checks
+
+`verify-layout.cpp` contains the 735 x64 MSVC ABI assertions used for the
+port. Compile it with the eqlib compile flags from the configured Windows
+cross-build (for example the `Items.cpp` entry in `compile_commands.json`),
+removing `/Yu` and `/Fp`, retaining the forced header include, and selecting
+a separate object output. It is a compile-only check; do not link it as a
+plugin. The Windows packed-physics probe was compiled against the actual
+header and run in the same Proton prefix.

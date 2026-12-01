@@ -1,0 +1,10 @@
+{
+  "native_names_table": "0x140da5230",
+  "collection_name_pointer": "0x140da53a0",
+  "index": 46,
+  "string": "eItemContainerCollectionDepot",
+  "string_address": "0x140b1eba0",
+  "previous_entry": "eItemContainerPersonaEquip",
+  "next_entry": "null terminator",
+  "runtime": "pending"
+}

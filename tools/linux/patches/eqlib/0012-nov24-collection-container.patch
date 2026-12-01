@@ -1,0 +1,34 @@
+--- a/include/eqlib/game/Items.h
++++ b/include/eqlib/game/Items.h
+@@ -84,6 +84,7 @@
+ 	eItemContainerTradeskillDepot                = 43,
+ 	eItemContainerGuildDepot                     = 44,
+ 	eItemContainerPersonaEquip                   = 45,
++	eItemContainerCollectionDepot                = 46,
+ 
+ 	eNumItemContainers,
+ };
+--- a/src/game/Items.cpp
++++ b/src/game/Items.cpp
+@@ -105,8 +105,9 @@
+ 	"Guild Depot",
+ 	"Persona Equipment",
+ 
++	"Collection Depot",
++
+ 	// Some extra in case of expansion in the future
+-	"Unknown(46)",
+ 	"Unknown(47)",
+ 	"Unknown(48)",
+ };
+--- a/include/eqlib/game/PcClient.h
++++ b/include/eqlib/game/PcClient.h
+@@ -1624,6 +1624,8 @@
+ 
+ 	int GetTradeskillDepotCapacity() const { return TradeskillDepotCapacity; }
+ 	bool GetTradeskillDepotPopulated() const { return TradeskillDepotPopulated != 0; }
++	int GetCollectionDepotCapacity() const { return CollectionDepotCapacity; }
++	bool GetCollectionDepotPopulated() const { return CollectionDepotPopulated; }
+ 
+ 	ALT_MEMBER_GETTER(int, GoodPointsAvailable, RadiantCrystals);
+ 	ALT_MEMBER_GETTER(int, EvilPointsAvailable, EbonCrystals);

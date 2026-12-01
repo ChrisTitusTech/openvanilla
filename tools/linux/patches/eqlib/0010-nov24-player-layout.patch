@@ -1,6 +1,8 @@
+diff --git a/include/eqlib/game/PlayerClient.h b/include/eqlib/game/PlayerClient.h
+index 559b8d0..b971f2d 100644
 --- a/include/eqlib/game/PlayerClient.h
 +++ b/include/eqlib/game/PlayerClient.h
-@@ -308,16 +308,16 @@
+@@ -308,16 +308,16 @@ public:
  struct [[offsetcomments]] PZCPhysicsInfo
  {
  // @start: PZCPhysicsInfo Members
@@ -25,7 +27,7 @@
  /*0x24*/
  
  // @end: PZCPhysicsInfo Members
-@@ -493,151 +493,151 @@
+@@ -493,151 +493,151 @@ public:
  /*0x01c8*/ unsigned int             LastIntimidateUse;
  
  // @start: PlayerZoneClient Members
@@ -153,7 +155,7 @@
 +/*0x04b8*/ bool                     bBuffTimersOnHold;
 +/*0x04b9*/ bool                     Sneak;
 +/*0x04bc*/ unsigned int             CorpseDragCount;
-+/*0x04c0*/ uint8_t                  Unknown0x4c0;
++/*0x04c0*/ uint8_t                  Unknown0x4c0; // Legacy CharClass/TitleVisible identities are unresolved.
 +/*0x04c4*/ unsigned int             LastTimeStoodStill;
 +/*0x04c8*/ bool                     bBetaBuffed;
 +/*0x04cc*/ int                      Buyer;
@@ -211,7 +213,7 @@
 +/*0x0588*/ unsigned int             Zone;
 +/*0x058c*/ bool                     Linkdead;
 +/*0x058d*/ uint8_t                  Level;
-+/*0x058e*/ uint8_t                  Unknown0x58e;
++/*0x058e*/ uint8_t                  Unknown0x58e; // Use GetClass() for the verified actor class.
 +/*0x0590*/ float                    GetMeleeRangeVar1;
 +/*0x0598*/ int64_t                  HPMax;
 +/*0x05a0*/ unsigned int             LoginSerial;
@@ -317,7 +319,7 @@
  
  	EQLIB_OBJECT bool LegalPlayerRace();
  
-@@ -738,136 +738,136 @@
+@@ -738,136 +738,136 @@ struct BardQueueUnknown
  // PlayerClient
  //============================================================================
  
