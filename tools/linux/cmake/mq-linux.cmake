@@ -115,6 +115,15 @@ endfunction()
 
 # Ninja ignores VS_SETTINGS/VS_TOOL_OVERRIDE; translate the ones MacroQuest uses.
 function(mq_linux_apply_vs_settings)
+    # The SDK's gl/GLU.h includes GL/gl.h using Windows filename rules.
+    # Generate the case alias in this build, leaving the shared SDK untouched.
+    if(TARGET MQ2Nav_MeshGenerator)
+        set(gl_header "${XWIN_ROOT}/winsdk/Include/${XWIN_SDK_VERSION}/um/gl/GL.h")
+        set(gl_shims "${CMAKE_BINARY_DIR}/mq-linux-sdk-case")
+        file(MAKE_DIRECTORY "${gl_shims}/GL")
+        file(CREATE_LINK "${gl_header}" "${gl_shims}/GL/gl.h" SYMBOLIC)
+        target_include_directories(MQ2Nav_MeshGenerator PRIVATE "${gl_shims}")
+    endif()
     # Nav's source includes common/proto/*.pb.h. Generated protobuf headers
     # live in the build tree, so publish its plugin-level include directory.
     if(TARGET MQ2Nav_Common-proto)

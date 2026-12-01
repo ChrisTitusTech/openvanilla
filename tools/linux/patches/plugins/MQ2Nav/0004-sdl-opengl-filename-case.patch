@@ -1,0 +1,11 @@
+--- a/meshgen/DebugDraw.cpp
++++ b/meshgen/DebugDraw.cpp
+@@ -5,7 +5,7 @@
+ #include "meshgen/DebugDraw.h"
+ 
+ #include <SDL2/SDL.h>
+-#include <SDL2/SDL_OpenGL.h>
++#include <SDL2/SDL_opengl.h>
+ 
+ //----------------------------------------------------------------------------
+ 

@@ -86,8 +86,9 @@ The work required before applying a compatibility update is:
    repository gates and verify attachment, character reads, inventory, spell
    data, zoning, UI, and plugin behavior against the new client.
 
-A build alone cannot validate offsets or layouts. No new core or plugin build
-was attempted because a complete compatible definition set is not available.
+A build alone cannot validate offsets or layouts. An isolated build of the
+partial migration is described below; a compatible definition set is still
+required before runtime validation.
 
 ## Online baseline search
 
@@ -200,3 +201,19 @@ initializers, and the deleting destructor corroborate the new `0x2410` size
 `0008-nov24-bank-layout.patch` updates the members and adds a button accessor
 that supports the classic and component UI paths. The combined ABI compile
 passes 238 assertions. See `bank-layout-evidence.json`; runtime is pending.
+
+## Isolated build validation
+
+A full Release cross-build completed in
+`build/client-migration-2026-11-24/build`, including the core, loader, bundled
+plugins, all 19 selected external plugins, and Nav's mesh generator. This is
+a build check of the partial migration; the executable offsets and version
+guard are not yet migrated. These binaries must not be used as a compatible
+client build. The active `build/linux-x64` installation was not overwritten.
+
+The complete build exposed Nav mesh-generator portability issues that the
+plugin-only target did not compile. Two fork patches preserve resource-header
+text in UTF-8 and fix the SDL OpenGL header spelling. CMake creates a
+build-local alias for the SDK's `GL/gl.h` include. No shared SDK file changed.
+All 38 Linux tests and the filename-case check pass. Full logs are retained
+in the ignored migration build directory. Runtime validation is pending.
