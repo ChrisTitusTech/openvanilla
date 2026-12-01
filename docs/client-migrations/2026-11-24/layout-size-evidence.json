@@ -1,0 +1,417 @@
+[
+  {
+    "name": "CRaid_size",
+    "old_size": "0x3678",
+    "source": "src/eqlib/include/eqlib/game/EQData.h",
+    "old_instruction": "0x140186A19",
+    "old_disassembly": "mov edx, 0x3678",
+    "new_instruction": "0x14018c589",
+    "new_disassembly": "mov edx, 0x3678",
+    "status": "allocation-operand-candidate-not-member-layout-verification",
+    "candidate_size": "0x3678"
+  },
+  {
+    "name": "PcProfile_size",
+    "old_size": "0x6EB8",
+    "source": "src/eqlib/include/eqlib/game/PcProfile.h",
+    "old_instruction": "0x14068D484",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "EQGroundItem_size",
+    "old_size": "0xA0",
+    "source": "src/eqlib/include/eqlib/game/Objects.h",
+    "old_instruction": "0x14020679C",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "EQSwitch_size",
+    "old_size": "0x108",
+    "source": "src/eqlib/include/eqlib/game/Objects.h",
+    "old_instruction": "0x1401FD556",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "CTaskEntry_size",
+    "old_size": "0x3D70",
+    "source": "src/eqlib/include/eqlib/game/TaskSystem.h",
+    "old_instruction": "0x14053E067",
+    "old_disassembly": "lea r9, [rip - 0x3af72e]",
+    "new_instruction": "0x140544477",
+    "new_disassembly": "lea r9, [rip - 0x3affce]",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "ItemDefinition_size",
+    "old_size": "0x688",
+    "source": "src/eqlib/include/eqlib/game/Items.h",
+    "old_instruction": "0x14022A324",
+    "old_disassembly": "mov ecx, 0x688",
+    "new_instruction": "0x140230394",
+    "new_disassembly": "mov ecx, 0x6a8",
+    "status": "allocation-operand-candidate-not-member-layout-verification",
+    "candidate_size": "0x6a8"
+  },
+  {
+    "name": "ItemClient_size",
+    "old_size": "0x120",
+    "source": "src/eqlib/include/eqlib/game/Items.h",
+    "old_instruction": "0x1401F18D9",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "CXWnd_size",
+    "old_size": "0x268",
+    "source": "src/eqlib/include/eqlib/game/CXWnd.h",
+    "old_instruction": "0x1405EA476",
+    "old_disassembly": "mov ecx, 0x268",
+    "new_instruction": "0x1405f0986",
+    "new_disassembly": "mov ecx, 0x268",
+    "status": "allocation-operand-candidate-not-member-layout-verification",
+    "candidate_size": "0x268"
+  },
+  {
+    "name": "CSidlScreenWnd_size",
+    "old_size": "0x2D0",
+    "source": "src/eqlib/include/eqlib/game/CXWnd.h",
+    "old_instruction": "0x14060A2D1",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "CEQXWndManager_size",
+    "old_size": "0x2A0",
+    "source": "src/eqlib/include/eqlib/game/CXWnd.h",
+    "old_instruction": "0x1401A4D95",
+    "old_disassembly": "mov ecx, 0x2a0",
+    "new_instruction": "0x1401aa9e5",
+    "new_disassembly": "mov ecx, 0x2a0",
+    "status": "allocation-operand-candidate-not-member-layout-verification",
+    "candidate_size": "0x2a0"
+  },
+  {
+    "name": "CGroupMember_size",
+    "old_size": "0x68",
+    "source": "src/eqlib/include/eqlib/game/PcClient.h",
+    "old_instruction": "0x1402F0130",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "PcClient_size",
+    "old_size": "0x32C0",
+    "source": "src/eqlib/include/eqlib/game/PcClient.h",
+    "old_instruction": "0x140295EAB",
+    "old_disassembly": "mov ecx, 0x32c0",
+    "new_instruction": "0x14029c15b",
+    "new_disassembly": "mov ecx, 0x3308",
+    "status": "allocation-operand-candidate-not-member-layout-verification",
+    "candidate_size": "0x3308"
+  },
+  {
+    "name": "zoneHeader_size",
+    "old_size": "0x2A8",
+    "source": "src/eqlib/include/eqlib/game/EverQuest.h",
+    "old_instruction": "0x140ECAD24",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "EverQuestinfo_size",
+    "old_size": "0x75290",
+    "source": "src/eqlib/include/eqlib/game/EverQuest.h",
+    "old_instruction": "0x140ECAB30",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "CharSelectInfo_size",
+    "old_size": "0x165",
+    "source": "src/eqlib/include/eqlib/game/EverQuest.h",
+    "old_instruction": "0x140224D3F",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "CEverQuest_size",
+    "old_size": "0x19710",
+    "source": "src/eqlib/include/eqlib/game/EverQuest.h",
+    "old_instruction": "0x14035A333",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "CAltAbilityData_size",
+    "old_size": "0xE0",
+    "source": "src/eqlib/include/eqlib/game/AltAbilities.h",
+    "old_instruction": "0x140224A1D",
+    "old_disassembly": "mov ecx, 0xe0",
+    "new_instruction": "0x14022aa8d",
+    "new_disassembly": "mov ecx, 0xe0",
+    "status": "allocation-operand-candidate-not-member-layout-verification",
+    "candidate_size": "0xe0"
+  },
+  {
+    "name": "EQ_Spell_size",
+    "old_size": "0x218",
+    "source": "src/eqlib/include/eqlib/game/Spells.h",
+    "old_instruction": "0x1401E8BF7",
+    "old_disassembly": "mov ecx, 0x218",
+    "new_instruction": "0x1401ee3f7",
+    "new_disassembly": "mov ecx, 0x218",
+    "status": "allocation-operand-candidate-not-member-layout-verification",
+    "candidate_size": "0x218"
+  },
+  {
+    "name": "ClientSpellManager_size",
+    "old_size": "0x22C0",
+    "source": "src/eqlib/include/eqlib/game/Spells.h",
+    "old_instruction": "0x1402806C0",
+    "old_disassembly": "mov ecx, 0x22c0",
+    "new_instruction": "0x140286970",
+    "new_disassembly": "mov ecx, 0x22c0",
+    "status": "allocation-operand-candidate-not-member-layout-verification",
+    "candidate_size": "0x22c0"
+  },
+  {
+    "name": "AchievementManager_size",
+    "old_size": "0x140",
+    "source": "src/eqlib/include/eqlib/game/Achievements.h",
+    "old_instruction": "0x140097575",
+    "old_disassembly": "mov ecx, 0x140",
+    "new_instruction": "0x14009cb35",
+    "new_disassembly": "mov ecx, 0x140",
+    "status": "allocation-operand-candidate-not-member-layout-verification",
+    "candidate_size": "0x140"
+  },
+  {
+    "name": "EQWorldData_size",
+    "old_size": "0x1F88",
+    "source": "src/eqlib/include/eqlib/game/EQClasses.h",
+    "old_instruction": "0x1402751F1",
+    "old_disassembly": "mov ecx, 0x1f88",
+    "new_instruction": "0x14027b4a1",
+    "new_disassembly": "mov ecx, 0x1f88",
+    "status": "allocation-operand-candidate-not-member-layout-verification",
+    "candidate_size": "0x1f88"
+  },
+  {
+    "name": "SkillManager_size",
+    "old_size": "0x399C80",
+    "source": "src/eqlib/include/eqlib/game/EQClasses.h",
+    "old_instruction": "0x140275331",
+    "old_disassembly": "mov ecx, 0x399c80",
+    "new_instruction": "0x14027b5e1",
+    "new_disassembly": "mov ecx, 0x399c80",
+    "status": "allocation-operand-candidate-not-member-layout-verification",
+    "candidate_size": "0x399c80"
+  },
+  {
+    "name": "CButtonWnd_size",
+    "old_size": "0x350",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x1406089A0",
+    "old_disassembly": "mov ecx, 0x350",
+    "new_instruction": "0x14060ed60",
+    "new_disassembly": "mov ecx, 0x350",
+    "status": "allocation-operand-candidate-not-member-layout-verification",
+    "candidate_size": "0x350"
+  },
+  {
+    "name": "AdvancedLootItem_size",
+    "old_size": "0xB0",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x1400A3E5D",
+    "old_disassembly": "imul rcx, rdx, 0xb0",
+    "new_instruction": "0x1400a941d",
+    "new_disassembly": "imul rcx, rdx, 0xb0",
+    "status": "allocation-operand-candidate-not-member-layout-verification",
+    "candidate_size": "0xb0"
+  },
+  {
+    "name": "CBankWnd_size",
+    "old_size": "0x2360",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x1401A1C58",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "CBuffWindow_size",
+    "old_size": "0x350",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x1401A16F3",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "CContainerMgr_size",
+    "old_size": "0x1B0",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x1401A06EE",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "CCursorAttachment_size",
+    "old_size": "0x648",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x1401A0A8C",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "CFindItemWnd_size",
+    "old_size": "0x408",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x1401A207C",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "CFindLocationWnd_size",
+    "old_size": "0x7C0",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x1401A2833",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "CGiveWnd_size",
+    "old_size": "0xB50",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x1401A22EC",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "CGroupWnd_size",
+    "old_size": "0x4728",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x1401A120B",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "GuildMember_size",
+    "old_size": "0x3B8",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x1400CBCEE",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "CInvSlot_size",
+    "old_size": "0x28",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x14042D801",
+    "old_disassembly": "mov ecx, 0x28",
+    "new_instruction": "0x140433bc1",
+    "new_disassembly": "mov ecx, 0x28",
+    "status": "allocation-operand-candidate-not-member-layout-verification",
+    "candidate_size": "0x28"
+  },
+  {
+    "name": "CInvSlotMgr_size",
+    "old_size": "0x7DC8",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x1401A0631",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "CInvSlotWnd_size",
+    "old_size": "0x468",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x14051CEA9",
+    "old_disassembly": "mov ecx, 0x468",
+    "new_instruction": "0x1405232c9",
+    "new_disassembly": "mov ecx, 0x468",
+    "status": "allocation-operand-candidate-not-member-layout-verification",
+    "candidate_size": "0x468"
+  },
+  {
+    "name": "CItemDisplayWnd_size",
+    "old_size": "0xAB0",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x14044F3A4",
+    "old_disassembly": "mov ecx, 0xab0",
+    "new_instruction": "0x140455784",
+    "new_disassembly": "mov ecx, 0xab0",
+    "status": "allocation-operand-candidate-not-member-layout-verification",
+    "candidate_size": "0xab0"
+  },
+  {
+    "name": "CKeyRingWnd_size",
+    "old_size": "0x4A8",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x1401A1C0B",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "CLootWnd_size",
+    "old_size": "0xCC0",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x1401A1DAA",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "CMapViewWnd_size",
+    "old_size": "0x858",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x1401A156D",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "CMerchantWnd_size",
+    "old_size": "0xA10",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x1401A1EF6",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "CPetInfoWnd_size",
+    "old_size": "0x3D0",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x1401A1033",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "CPlayerWnd_size",
+    "old_size": "0x408",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x1401A1A39",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "CSpellDisplayWnd_size",
+    "old_size": "0x3B8",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x14052993E",
+    "old_disassembly": "mov ecx, 0x3b8",
+    "new_instruction": "0x14052fd7e",
+    "new_disassembly": "mov ecx, 0x3b8",
+    "status": "allocation-operand-candidate-not-member-layout-verification",
+    "candidate_size": "0x3b8"
+  },
+  {
+    "name": "CTargetWnd_size",
+    "old_size": "0x3C8",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x1401A1842",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "CTradeWnd_size",
+    "old_size": "0x1758",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x1401A1F92",
+    "status": "unresolved-size-site"
+  },
+  {
+    "name": "ZoneGuideManagerClient_size",
+    "old_size": "0xFA50",
+    "source": "src/eqlib/include/eqlib/game/UI.h",
+    "old_instruction": "0x14036278F",
+    "old_disassembly": "mov ecx, 0xfa50",
+    "new_instruction": "0x140368cff",
+    "new_disassembly": "mov ecx, 0xfc00",
+    "status": "allocation-operand-candidate-not-member-layout-verification",
+    "candidate_size": "0xfc00"
+  },
+  {
+    "name": "PlayerClient_size",
+    "old_size": "0x20D8",
+    "source": "src/eqlib/include/eqlib/game/PlayerClient.h",
+    "old_instruction": "0x14030FDCE",
+    "old_disassembly": "mov ecx, 0x20d8",
+    "new_instruction": "0x1403160de",
+    "new_disassembly": "mov ecx, 0x20c8",
+    "status": "allocation-operand-candidate-not-member-layout-verification",
+    "candidate_size": "0x20c8"
+  }
+]

@@ -1,0 +1,122 @@
+# November 24, 2026 client migration investigation
+
+Status: incomplete. These files are analysis evidence, not a supported client
+update. No active eqlib definitions, version guards, or game binaries were
+changed. No build or runtime compatibility result is claimed.
+
+## Inputs
+
+The baseline is `old-eqgame/eqgame.exe`, which the existing eqlib definitions
+target. The target is the Steam installation's `eqgame.exe`. Both images use
+preferred base `0x140000000`. The target's version strings read `Nov 24 2026`
+and `11:49:18`. Exact file sizes and SHA-256 fingerprints, including those of
+the target companion DLLs, are in `offset-candidates.json`.
+
+The current eqlib checkout is `510d3f3` (November 12 Live definitions). Its
+existing Linux compatibility edits were preserved. The fetched RedGuides Live
+head, `65d7230`, still declares the November 12 client. MacroQuest's separate
+public Live head, `b5598ba`, declares March 10, 2026. Neither was applied.
+The November 19 Test branch is a different client; its layouts cannot be
+copied into Live without validation.
+
+## Address evidence
+
+`offset-candidates.json` records candidates for all 654 address declarations
+(653 distinct baseline addresses) in `offsets/eqgame.h`. Every entry remains
+explicitly unverified. A candidate is not an accepted definition.
+
+The comparison decoded PE unwind ranges, matched unique functions with
+relocated RIP-relative operands and branch targets masked, and propagated
+corresponding references. Additional passes matched operand shapes, short
+code signatures, ordered vtable slots, pointer tables, and reference windows.
+Operand-shape matching deliberately tolerates changed field displacements and
+constants. That makes it useful for locating candidates but insufficient for
+proving compatibility. Short signatures, code folding, and compiler-generated
+aliases also require corroboration.
+
+The last changed method, `CFindItemWnd::PickupSelectedItem`, has a candidate at
+`0x140158070`. Instruction alignment is approximately 0.763; 46 aligned direct
+calls agree with already mapped callees, with no conflicting mapped callees.
+That corroborates its identity but does not verify changed control flow or
+member accesses.
+
+Consistency checks passed: every old and new address lies in a PE section of
+the same code/data permission class, duplicate baseline declarations agree,
+and the candidate version addresses contain the target version strings.
+These are static report checks, not acceptance of the candidate offsets.
+
+## Layout evidence and remaining work
+
+`layout-size-evidence.json` records attempts to follow annotated size sites.
+Only entries whose old instruction actually contains the documented size are
+labelled allocation-operand candidates. Other annotations remain unresolved.
+Allocation size agreement does not prove individual member locations.
+
+Confirmed allocation operands show these incompatible sizes:
+
+- PlayerClient: `0x20D8` to `0x20C8`.
+- PcClient: `0x32C0` to `0x3308`.
+- ItemDefinition: `0x688` to `0x6A8`.
+- ZoneGuideManagerClient: `0xFA50` to `0xFC00`.
+
+Matched function bodies also show shuffled fields. For example, accesses to
+PlayerZoneClient::StandState move from `0x248` to `0x2A9`, MasterID from `0x298`
+to `0x5E8`, and Mercenary from `0x578` to `0x5C4`. CharacterZoneClient's location
+within PcClient also changes. Updating only global and function addresses
+would leave incompatible member reads and calls.
+
+`member-candidates.json` contains exploratory typed register-tracking results.
+The pass reached 80 PlayerZoneClient, 7 ItemBase, 55 PcBase, and 61
+CharacterZoneClient changed members. It does not merge control-flow states,
+reconstruct every member, or establish complete class layouts. Its absence
+of a conflict is not independent verification. Do not generate headers from
+this file without resolving those limitations.
+
+The work required before applying a compatibility update is:
+
+1. Independently verify address candidates, especially folded functions,
+   signature matches, vtable changes, and the changed Find Item methods.
+2. Reconstruct and verify all changed player, item, character, profile, UI,
+   and zone-guide layouts, including virtual bases and array bounds.
+3. Validate eqmain.dll and EQGraphics.dll offsets, interfaces, and layouts.
+4. Carry the accepted changes as fork-owned patches, preserving local Linux
+   fixes and the existing version check.
+5. Rebuild the loader, core, bundled plugins, and external plugins. Run the
+   repository gates and verify attachment, character reads, inventory, spell
+   data, zoning, UI, and plugin behavior against the new client.
+
+A build alone cannot validate offsets or layouts. No new core or plugin build
+was attempted because a complete compatible definition set is not available.
+
+## Online baseline search
+
+No verified November 12 eqmain.dll/EQGraphics.dll pair was found in the sources
+checked. This is a bounded search result, not proof that no archive exists.
+
+- [SteamDB depot 205711](https://steamdb.info/depot/205711/manifests/) lists its
+  latest public content update as April 8, 2026, which does not match either
+  November binary baseline.
+- [EverQuestBot Live executable archive](https://everquestbot.com/home/index.php/eqgame-files?sub_folder=EverQuest%20Live%20Archived%20Old%20EQGames)
+  lists older eqgame executables, not the required November DLL pair.
+- [dbsanfte/eq-archives](https://github.com/dbsanfte/eq-archives) is primarily a
+  historical website/data archive; its examined listing did not supply the
+  required binaries.
+- [RedGuides eqlib Live definitions](https://github.com/RedGuides/eqlib/blob/65d7230/include/eqlib/offsets/eqgame.h)
+  and [MacroQuest eqlib Live definitions](https://github.com/macroquest/eqlib/blob/b5598ba/include/eqlib/offsets/eqgame.h)
+  do not target this executable.
+
+No third-party executable was downloaded or installed. The local patcher log
+confirms that the two companion DLLs were patched, but does not provide the
+pre-patch contents.
+
+## Local exploratory artifacts
+
+The read-only comparison scripts, logs, and instruction-difference listing are
+preserved under `build/client-migration-2026-11-24/` (ignored by Git). They use
+an isolated Python environment at `/tmp/openvanilla-offset-tools/` with
+`pefile==2024.8.26` and `capstone==5.0.9`. The locally generated analysis caches
+remain under `/tmp/mq-offset-*.pickle`; load only caches generated locally by
+these scripts. The caches include executable contents and are not committed.
+
+The tracked JSON files preserve the current findings without requiring those
+scratch caches. The scripts are exploratory, not production migration tools.
