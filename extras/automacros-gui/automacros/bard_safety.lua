@@ -12,22 +12,6 @@ local function stopActions(runtime)
     runtime:set({}, 'castready', 0)
 end
 
-local function tankId()
-    local assigned = number(TLO.Group.MainTank.ID())
-    local fallback
-    for index = 1, math.min(5, number(TLO.Group.Members())) do
-        local member = TLO.Group.Member(index)
-        local class = member.Class.ShortName()
-        local id = number(member.ID())
-        if id > 0 and number(member.PctHPs()) > 0 and not member.OtherZone() and
-            not member.Offline() and (class == 'WAR' or class == 'PAL' or class == 'SHD') then
-            if id == assigned then return id end
-            if not fallback or class == 'WAR' then fallback = id end
-        end
-    end
-    return fallback
-end
-
 function M.inCamp(runtime, id)
     local y = tonumber(TLO.Spawn('id ' .. id).Y())
     local x = tonumber(TLO.Spawn('id ' .. id).X())
@@ -66,40 +50,19 @@ function M.hold(runtime, focus, enemies)
         runtime.bardPullHeld = false
         return false
     end
-    local tank = tankId()
-    if not tank then runtime.bardPullHeld = false; return false end
-    -- A single damaged mob already in camp is an established fight.
-    -- Do not wait on missing victim data or a stale monk return snapshot.
-    if focus and #enemies == 1 and enemies[1].id == focus.id and
-        number(TLO.Me.XTarget()) == 1 and M.inCamp(runtime, focus.id) then
-        local hp = tonumber(TLO.Spawn('id ' .. focus.id).PctHPs())
-        if hp and hp > 0 and hp < 99 then
-            for index = 1, math.min(40, math.max(1, number(TLO.Me.XTargetSlots()))) do
-                if number(TLO.Me.XTarget(index).ID()) == focus.id then
-                    if runtime.bardPullHeld then
-                        runtime:log('Bard resuming songs: single damaged mob in camp')
-                    end
-                    runtime.bardPullHeld = false
-                    return false
-                end
-            end
-        end
-    end
     local unsecured = false
     for _, enemy in ipairs(enemies) do
         local controlled = runtime.bardControl and runtime.bardControl[enemy.id]
         local mezzed = controlled and mq.gettime() < (controlled.mezExpires or 0)
-        if not mezzed and (not M.inCamp(runtime, enemy.id) or
-            number(TLO.Spawn('id ' .. enemy.id).TargetOfTarget.ID()) ~= tank) then
+        if not mezzed and not M.inCamp(runtime, enemy.id) then
             unsecured = true
             break
         end
     end
-    local incoming, pullTarget, puller = incomingPull(runtime)
+    local incoming, pullTarget = incomingPull(runtime)
     if #enemies == 0 then
         unsecured = number(TLO.Me.XTarget()) > 0 or incoming
-    elseif incoming and (not M.inCamp(runtime, puller) or
-        (pullTarget > 0 and not M.inCamp(runtime, pullTarget))) then
+    elseif incoming and pullTarget > 0 and not M.inCamp(runtime, pullTarget) then
         -- An existing camp fight must not hide a second incoming pull.
         unsecured = true
     end
@@ -110,8 +73,8 @@ function M.hold(runtime, focus, enemies)
             runtime.bardCC = nil
         end
         runtime.bardArea = nil
-        if not runtime.bardPullHeld then runtime:log('Bard holding songs: incoming pull not secured by tank in camp') end
-    elseif runtime.bardPullHeld then runtime:log('Bard resuming songs: tank secured pull in camp') end
+        if not runtime.bardPullHeld then runtime:log('Bard holding songs: incoming mob outside camp') end
+    elseif runtime.bardPullHeld then runtime:log('Bard resuming songs: mobs reached camp') end
     runtime.bardPullHeld = unsecured
     return unsecured
 end
@@ -132,9 +95,17 @@ function M.escape(runtime, focus, enemies)
         runtime.bardFadePending = nil
     end
     if TLO.Me.Invis() then
+        local stillAttacked = false
+        local selfId = number(TLO.Me.ID())
+        for _, enemy in ipairs(enemies or {}) do
+            if selfId > 0 and number(TLO.Spawn('id ' .. enemy.id).TargetOfTarget.ID()) == selfId then
+                stillAttacked = true
+                break
+            end
+        end
         -- Clear only invisibility from our own confirmed escape, once the
         -- handoff is safe. A manual invisibility buff remains untouched.
-        if runtime.bardFadeOwned and enemies and not M.hold(runtime, focus, enemies) and
+        if runtime.bardFadeOwned and enemies and not stillAttacked and not M.hold(runtime, focus, enemies) and
             now >= (runtime.bardVisibleRetry or 0) then
             runtime:command({}, '/makemevisible')
             runtime.bardVisibleRetry = now + 1000

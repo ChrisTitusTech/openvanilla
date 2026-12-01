@@ -39,7 +39,7 @@ return function(setup, mock, eq)
     assert(issued(before,'/squelch /attack off'),'hold melee during handoff')
     eq(settings.castready,0,'release cancelled song timer')
     mock.values['Spawn[id 100].Y']='10'
-    eq(Safety.hold(runtime,focus,list),true,'arrival alone does not prove tank pickup')
+    eq(Safety.hold(runtime,focus,list),false,'arrival releases hold without tank pickup confirmation')
     mock.values['Spawn[id 100].TargetOfTarget.ID']='20'
     eq(Safety.hold(runtime,focus,list),false,'resume only after in-camp tank pickup')
     mock.values['Spawn[id 100].Y']='100'
@@ -52,7 +52,11 @@ return function(setup, mock, eq)
     mock.values['Spawn[id 100].TargetOfTarget.ID']='20'
     mock.values['Spawn[id 30].Y']='100';mock.values['Spawn[id 30].X']='0';mock.values['Spawn[id 30].Z']='0'
     snapshot={'autolua-assist','30','100','FALSE','1','0'}
-    eq(Safety.hold(runtime,focus,list),true,'existing tanked fight does not hide returning monk')
+    eq(Safety.hold(runtime,focus,list),false,'returning monk position does not block mob already in camp')
+    mock.values['Spawn[id 200].Y']='100';mock.values['Spawn[id 200].X']='0';mock.values['Spawn[id 200].Z']='0'
+    snapshot={'autolua-assist','30','200','FALSE','1','0'}
+    eq(Safety.hold(runtime,focus,list),true,'separate incoming mob still holds songs during existing fight')
+    snapshot={'autolua-assist','30','100','FALSE','1','0'}
     mock.values['Me.XTarget']='1';mock.values['Me.XTargetSlots']='10'
     mock.values['Me.XTarget[5].ID']='100'
     mock.values['Spawn[id 100].TargetOfTarget.ID']='0'
@@ -61,11 +65,12 @@ return function(setup, mock, eq)
     eq(Safety.hold(runtime,focus,list),false,'single damaged mob in camp releases hold despite missing victim and remote snapshot')
     assert(not issued(before,'/squelch /attack off'),'established single fight does not disable melee')
     mock.values['Spawn[id 100].PctHPs']='99'
-    eq(Safety.hold(runtime,focus,list),true,'99 percent does not meet below-99 exception')
+    eq(Safety.hold(runtime,focus,list),false,'in-camp arrival does not require damaged HP')
     mock.values['Spawn[id 100].PctHPs']='98';mock.values['Spawn[id 100].Y']='100'
     eq(Safety.hold(runtime,focus,list),true,'damaged mob outside camp remains held')
     mock.values['Spawn[id 100].Y']='10';mock.values['Me.XTarget']='2'
-    eq(Safety.hold(runtime,focus,list),true,'multiple extended targets retain handoff gate')
+    mock.values['Spawn[id 200].Y']='20'
+    eq(Safety.hold(runtime,focus,{focus,{id=200}}),false,'multiple in-camp mobs resume without tank victim data')
     mock.values['Me.XTarget']='0';mock.values['Me.XTarget[5].ID']='0'
     mock.values['Spawn[id 100].TargetOfTarget.ID']='20'
     mock.values['Spawn[id 30].Y']='10'
@@ -93,6 +98,19 @@ return function(setup, mock, eq)
     settings.ReturnToCamp=1
     Class.classmainloop(runtime)
     eq(controlChecked,true,'class loop gates normal songs while retaining emergency control')
+    -- Replay arrival through the class loop, rather than only testing hold().
+    -- Normal control (including slows) runs, then actual melee can engage.
+    mock.values['Spawn[id 100].Y']='10'
+    mock.values['Spawn[id 100].TargetOfTarget.ID']='0'
+    mock.values['Target.ID']='100';mock.values['Me.Combat']='FALSE'
+    mock.values['Me.XTarget']='1';mock.values['Me.XTarget[1].ID']='100'
+    focus.hp=98;focus.dist=10;focus.los=true
+    settings.UseMelee=1;settings.AutoAssistAt=98
+    before=#mock.commands
+    Class.classmainloop(runtime)
+    eq(controlChecked,false,'arrival restores normal slow scheduling')
+    assert(issued(before,'/squelch /attack on'),'arrival resumes actual melee without victim confirmation')
+    mock.values['Me.Combat']='TRUE'
     Bard.updateFocus, Bard.defense, Bard.control = updateFocus, defense, control
 
     mock.values['Me.XTarget']='1';mock.values['Me.XTarget[1].ID']='100'
@@ -118,9 +136,10 @@ return function(setup, mock, eq)
     eq(Safety.escape(runtime),true,'confirm escape invisibility')
     eq(runtime.bardFadePending,nil,'confirmed fade clears pending request')
     eq(Safety.escape(runtime),true,'preserve invisibility after fade')
+    mock.values['Spawn[id 100].Y']='100'
     before=#mock.commands
     eq(Safety.escape(runtime,focus,list),true,'stay hidden while pull is unsecured')
-    assert(not issued(before,'/makemevisible'),'do not expose bard before tank pickup')
+    assert(not issued(before,'/makemevisible'),'do not expose bard before mob reaches camp')
     mock.values['Spawn[id 100].TargetOfTarget.ID']='20'
     mock.values['Spawn[id 100].Y']='10'
     eq(Safety.escape(runtime,focus,list),true,'safe pickup starts visibility recovery')

@@ -147,20 +147,18 @@ three-plus nearby hostile NPCs. Only one burn action is attempted per
 safe inter-song slot so core song deadlines remain protected.
 
 During a pull, the bard stops repeating songs, normal song refreshes,
-slow, melee and burns until each unsecured mob is inside the saved camp
-radius and targeting the living group tank. This also applies when automatic
-camp movement is paused. Fresh monk Actors snapshots cover incoming pulls
-before they appear on the bard's extended targets. Emergency mez remains
-available for adds already inside camp. A single living mob on extended
-targets, below 99% HP and inside camp, releases the hold even if its victim
-is unavailable or the monk's return snapshot is stale. This restores normal
-song and melee scheduling for an established single-target fight.
+slow, melee and burns while incoming mobs are outside the saved camp radius.
+Once the mobs reach camp, normal slow and melee scheduling resumes without
+requiring tank-victim confirmation or a particular mob HP percentage. The
+configured melee assist threshold still applies. This also works when camp
+movement is paused. Fresh monk Actors snapshots detect a separate incoming
+mob during an existing camp fight; the monk's position alone cannot hold an
+already-arrived fight. Emergency mez remains available for in-camp adds.
 
 An NPC confirmed to be attacking the bard triggers Fading Memories (AA 212)
 when ready and affordable. The bard stops attack, stick and casting first,
-waits for invisibility confirmation, and throttles retries. Once the tank
-secures the pull, it removes only its own escape invisibility and resumes
-songs. Manual invisibility remains untouched. Shield of Notes remains the
+waits for invisibility confirmation, and throttles retries. Once the mobs reach camp and none is still confirmed attacking the bard,
+it removes its own escape invisibility and resumes songs. Manual invisibility remains untouched. Shield of Notes remains the
 fallback when fade is unavailable.
 
 Run the offline tests and restart the bard while the group is idle.
