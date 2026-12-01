@@ -513,15 +513,18 @@ local function selectTarget(r,s,method)
         local dist=tonumber(spawn(id).Distance3D())
         local path
         if not reason then
+            -- Travel distance decides the order, as a mob that is close in a
+            -- straight line can be a long walk behind terrain. One that can
+            -- be tagged from here needs no walk at all.
             path=canTag(r,id,method) and dist or num(TLO.Navigation.PathLength('id '..id)())
             if path<=0 then reason='no nav path'
             elseif path>maxPullPath then reason='path too long' end
         end
         if not reason and not dist then reason='unknown distance' end
         if not reason then
-            -- Distance is authoritative: never bypass a nearer eligible mob.
+            -- The shortest walk wins; a mob taggable from here breaks ties.
             local priority=pullPriority(r,id,method)
-            if not best or dist<bestDistance or (dist==bestDistance and
+            if not best or path<bestPath or (path==bestPath and
                 (priority>bestPriority or (priority==bestPriority and id<best))) then
                 best,bestPath,bestPriority,bestDistance=id,path,priority,dist
             end
@@ -539,7 +542,7 @@ local function selectTarget(r,s,method)
             return nil
         end
         s.scanSummary=string.format('Found %d NPCs; selected ID %d (path %.0f%s)',#ids,best,bestPath,
-            bestPriority==1 and ', tag in range and LOS' or ', nearest approach')
+            bestPriority==1 and ', tag in range and LOS' or ', shortest path')
         return best,bestPath,bestPriority
     end
     local counts={}
@@ -1632,17 +1635,18 @@ function M.classmainloop(r)
             requestTag(r,s,method,t)
         elseif not s.navOwned or (not yes(TLO.Navigation.Active()) and t-(s.navStarted or 0)>1000) then
             if yes(TLO.Navigation.Active()) and not s.navOwned then status(r,s,'Waiting for navigation to stop');return end
-            -- First let MQ2Nav stop itself at the first point inside tag
-            -- range with a clear line to the mob. If that point still has
-            -- no real line of sight, close to the standoff and no further.
+            -- MQ2Nav stops itself at the first point inside tag range with
+            -- a clear line to the mob. If the mob still cannot be tagged
+            -- there, one more leg closes to half range, and no further.
             local first=math.max(standoff,math.floor(method.range*0.9))
-            local stage=not s.navOwned and 1 or (s.navStage==1 and dist>standoff+10 and 2) or nil
+            local second=math.max(standoff,math.floor(method.range/2))
+            local stage=not s.navOwned and 1 or (s.navStage==1 and dist>second+10 and 2) or nil
             if not stage then
                 reject(r,s,'Navigation ended without a safe visible tag position');return
             end
-            local range=stage==1 and first or standoff
+            local range=stage==1 and first or second
             s.navStage=stage;s.navApproachRange=range
-            if not startNav(r,s,'id '..s.pullId,range,stage==1) then reject(r,s,'No path to pull target') end
+            if not startNav(r,s,'id '..s.pullId,range,true) then reject(r,s,'No path to pull target') end
         end
         return
     end

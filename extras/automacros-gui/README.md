@@ -620,14 +620,21 @@ Crowd, exclusion, cooldown and readiness checks still apply.
 The monk uses **Distant Strike** and waits for its cooldown instead of
 falling back to short-range Throw Stone. Pull range is capped at 300 units
 and never exceeds the client-reported AA range. Clear LOS and stopped movement
-are required before tagging. The approach first uses MQ2Nav's own stop
-(`distance=<90% of tag range> lineofsight=on`), so navigation halts at the
-first point in range with a clear line to the mob; AutoLua also checks real
-LOS on each pulse and stops to tag as soon as it opens. If navigation stops
-without real LOS, a second leg closes to the **closest approach** setting
-(`PullBlockedStandoff`, default 100 units, 50-250) and no nearer. A mob still
-not visible inside that distance is skipped. Crowd, path-failure and
-stalled-movement checks still apply.
+are required before tagging.
+
+Pull selection and approach follow the rgmercs model. Candidates are ordered
+by MQ2Nav path length, not straight-line distance, so a mob that is close
+through a wall no longer beats one that is a short walk away; a mob that can
+be tagged from where the monk stands counts by its straight distance. The
+approach uses MQ2Nav's own stop (`distance=<90% of tag range>
+lineofsight=on`), so navigation halts at the first point in range with a
+clear line to the mob; AutoLua also checks real LOS on each pulse and stops
+to tag as soon as it opens. If the mob cannot be tagged where navigation
+stopped, one more leg closes to half the tag range, again with
+`lineofsight=on`, and no further. As a floor, a mob still not visible inside
+the **closest approach** setting (`PullBlockedStandoff`, default 100 units,
+50-250) is skipped. Crowd, path-failure and stalled-movement checks still
+apply.
 It resolves the actual AA ID, confirms its target and ability activation
 using casting/cooldown state, and retries from the same safe position until
 actual extended-target aggro is confirmed (internal safety limit: 5 seconds).

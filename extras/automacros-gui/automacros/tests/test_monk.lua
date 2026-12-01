@@ -650,6 +650,16 @@ return function(setup,mock,eq)
         assert(commandsSince(before,'/nav id 103 distance=270 lineofsight=on'),'approach nearest NPC')
         assert(not commandsSince(before,'/nav id 104 distance=270 lineofsight=on'),'never run past nearest mob for distant LOS')
     end
+    -- The shorter walk wins over the mob that is nearer in a straight line.
+    freshPull();mob(103,'a near mob behind a wall',450,200,5,false)
+    mob(104,'a farther mob on open ground',475,200,5,false);scannable={103,104}
+    value('Navigation.PathLength[id 103]',480);value('Navigation.PathLength[id 104]',380)
+    value('Navigation.PathExists[id 104]','TRUE')
+    before=#mock.commands;tick(r,2000);tick(r)
+    eq(r.monk.pullId,104,'shortest nav path is pulled first')
+    assert(commandsSince(before,'/nav id 104 distance=270 lineofsight=on'),'approach the shorter walk')
+    scannable={103}
+
     freshPull();mob(103,'a blocked hill target',450,200,5,false)
     tick(r,2000);tick(r);value('Navigation.Active','TRUE')
     mob(104,'a visible farther target',475,200,5,true);scannable={103,104}
@@ -694,11 +704,11 @@ return function(setup,mock,eq)
     freshPull();mob(103,'a goblin scout',450,200,5,true)
     tick(r,2000);tick(r)
     before=#mock.commands;tick(r,1100)
-    eq(r.monk.phase,'outbound','nav stop without real line of sight closes to the standoff')
-    assert(commandsSince(before,'/nav id 103 distance=100 lineofsight=off'),'second stage stops at the standoff')
+    eq(r.monk.phase,'outbound','nav stop without a tag position closes to half range')
+    assert(commandsSince(before,'/nav id 103 distance=150 lineofsight=on'),'second leg stops at half range')
     before=#mock.commands;tick(r,1100)
-    eq(r.monk.phase,'returning','standoff reached without a tag position aborts')
-    assert(not commandsSince(before,'/nav id 103'),'no closer approach after the standoff')
+    eq(r.monk.phase,'returning','half range reached without a tag position aborts')
+    assert(not commandsSince(before,'/nav id 103'),'no closer approach after half range')
 
     freshPull();mob(103,'a goblin scout',450,200,5,false)
     tick(r,2000);tick(r);value('Navigation.Active','TRUE')
