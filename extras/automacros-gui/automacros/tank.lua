@@ -4,6 +4,7 @@ local tlo=require('automacros.tlo')
 local TLO=tlo.TLO
 local read,num=tlo.str,tlo.number
 local Obs=require('automacros.observer')
+local Cast=require('automacros.cast')
 local M={}
 local tankClass={WAR=true,PAL=true,SHD=true}
 local function member(r,base)
@@ -97,7 +98,7 @@ function M.update(r,s)
         observeTank(r,s)
     end
 end
--- While MQ2Cast is yielding, sample tank HP and optionally preempt a long
+-- While a cast is in progress, sample tank HP and optionally preempt a long
 -- non-tank cast only if the tank is much worse off and an urgent heal is ready.
 local function hardEncounter(r)
     if num(TLO.Me.XTarget())>=3 or read(TLO.Me.XTarget(1).Named())=='TRUE' then return true end
@@ -190,9 +191,8 @@ function M.tryRezAA(r,combat)
         return true
     end
     if t<(r.rezNextAttempt or 0) then return true end
-    local cast=read(TLO.Cast.Status())
     if num(aa.ID())<=0 or read(ready())~='TRUE' or num(TLO.Me.Casting.ID())>0 or
-       (cast~='I' and cast~='NULL' and cast~='') or (combat and not M.safeCombatRez(r)) then return false end
+       Cast.busy() or (combat and not M.safeCombatRez(r)) then return false end
     local range=num(aa.Spell.MyRange())
     if range<=0 then range=num(aa.Spell.Range()) end
     if range<=0 then return false end
@@ -241,21 +241,21 @@ function M.monitorWait(r,canPreempt)
     if hp<=0 then return false end
     if not r.tankMinimum or hp<r.tankMinimum then
         r.tankMinimum=hp
-        r:log('Tank sample tank='..tostring(r:get({},'tankname'))..' hp='..hp..' source='..source..' local_hp='..localHp..' peer_hp='..tostring(peerHp)..' during_cast=true new_minimum=true')
+        r:trace('Tank sample tank='..tostring(r:get({},'tankname'))..' hp='..hp..' source='..source..' local_hp='..localHp..' peer_hp='..tostring(peerHp)..' during_cast=true new_minimum=true')
     end
     -- A stale-low remote sample can drive conservative healing, but never
     -- preempts a cast unless the direct heartbeat is especially fresh.
     if source=='Actors' and (age or 9999)>1500 and localHp>40 then return false end
     local cast=r.activeCast
     local hard=hardEncounter(r)
-    if not canPreempt or not cast or hp>(hard and 65 or 40) or num(TLO.Cast.Timing())<=1000 or cast.targetId<=0 then return false end
+    if not canPreempt or not cast or hp>(hard and 65 or 40) or Cast.remaining()<=1000 or cast.targetId<=0 then return false end
     local retry=r.tankAANext or {}
     local emergency=(hard or (r:get({},'ClickHealTimer') or 0)==0) and
         ((now>=(retry['Burst of Life'] or 0) and read(TLO.Me.AltAbilityReady('Burst of Life')())=='TRUE') or
          (hard and now>=(retry['Divine Arbitration'] or 0) and read(TLO.Me.AltAbilityReady('Divine Arbitration')())=='TRUE' and arbitrationSafe(r,id,hp)))
     -- A nearly finished or quick tank heal is never interrupted. Only an
     -- extended tank cast at near-death HP may give way to a ready instant AA.
-    if cast.targetId==id and not (hp<=(hard and 55 or 25) and num(TLO.Cast.Timing())>(hard and 1000 or 1500) and emergency) then return false end
+    if cast.targetId==id and not (hp<=(hard and 55 or 25) and Cast.remaining()>(hard and 1000 or 1500) and emergency) then return false end
     -- Group heals can aid the tank; do not interrupt them.
     if cast.spell==r:get({},'groupheal') or cast.spell==r:get({},'groupfastheal') then return false end
     local target=TLO.Spawn('id '..cast.targetId)
@@ -270,14 +270,13 @@ function M.monitorWait(r,canPreempt)
         end
     end
     if emergency then
-        r:log('Cast preempt spell='..cast.spell..' target_id='..cast.targetId..' tank_hp='..hp..' remaining_ms='..num(TLO.Cast.Timing()))
+        r:log('Cast preempt spell='..cast.spell..' target_id='..cast.targetId..' tank_hp='..hp..' remaining_ms='..Cast.remaining())
         return true
     end
     return false
 end
 local function castBusy(r)
-    local status=read(TLO.Cast.Status())
-    return status~='I' and status~='NULL' and status~='',status
+    return Cast.busy(),'casting'
 end
 -- A puller can be under attack before the cleric acquires an XTarget.
 -- Do not require a damaged XTarget or the legacy 50-unit group-heal gate.
@@ -423,8 +422,8 @@ function M.priorityHeal(r,s)
     local low=not r.tankMinimum or hp<r.tankMinimum
     if low then r.tankMinimum=hp end
     local sample='Tank sample tank='..tostring(name)..' hp='..hp..' heal_threshold='..tostring(r:get(s,'healpoint'))..' mana='..read(TLO.Me.PctMana())..' source='..source..' local_hp='..localHp..' peer_hp='..tostring(peerHp)
-    if low then r:log(sample..' new_minimum=true')
-    else r:logAction('tank-sample',sample) end
+    if low then r:trace(sample..' new_minimum=true')
+    else r:traceAction('tank-sample',sample) end
     local threshold=r:get(s,'healpoint') or 80
     if hardEncounter(r) then threshold=math.max(threshold,95) end
     local critical=math.min(threshold,math.max(70,(r:get(s,'bighealpoint') or 60)+10))
@@ -462,10 +461,10 @@ function M.priorityHeal(r,s)
            num(TLO.Me.Gem(spell)())>0 and read(TLO.Me.SpellReady(spell)())=='TRUE' and
            num(TLO.Me.CurrentMana())>=num(TLO.Spell(spell).Mana()) then
             local busy,castStatus=castBusy(r)
-            -- An AA may leave MQ2Cast busy even when the spell gem is ready.
+            -- An AA may still be casting even when the spell gem is ready.
             -- Do not fall through to optional actions while a priority heal is pending.
             if busy then
-                r:logAction('priority-cast-busy','Priority tank heal waiting for MQ2Cast status='..castStatus)
+                r:logAction('priority-cast-busy','Priority tank heal waiting for current cast')
                 return true
             end
             r:log('Priority tank heal tank='..name..' hp='..hp..' spell='..spell)

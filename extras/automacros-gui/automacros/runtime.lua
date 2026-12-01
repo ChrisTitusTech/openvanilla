@@ -8,6 +8,7 @@ local Camp = require('automacros.camp')
 local Travel = require('automacros.travel')
 local Quests = require('automacros.quests')
 local tlo = require('automacros.tlo')
+local Cast = require('automacros.cast')
 local TLO = tlo.TLO
 local R = {}
 R.__index = R
@@ -90,6 +91,19 @@ function R:log(message)
     f:write(os.date('[%Y/%m/%d %H:%M:%S] '),message,'\n')
     f:flush()
 end
+-- High-volume detail (every request, sample and confirmation) is written
+-- only when the Detailed log setting is on.
+function R:trace(message)
+    if self:read(nil,'logdetail')==1 then self:log(message) end
+end
+function R:traceAction(key,message)
+    if self:read(nil,'logdetail')==1 then self:logAction(key,message) end
+end
+-- Wait between main-loop passes, from the Loop delay setting.
+function R:pace()
+    local ms=tonumber(self:read(nil,'loopdelay')) or 50
+    mq.delay(math.max(10,math.min(100,ms)))
+end
 function R:closeLog()
     if self.logFile then self.logFile:close();self.logFile=nil end
 end
@@ -162,17 +176,17 @@ function R:abilityReady(name)
     if self.warriorReady then return self.warriorReady(name) end
     return TLO.Me.CombatAbilityReady(name)()
 end
--- Wait for MQ2Cast to go idle. While the cleric is casting, the tank monitor
+-- Wait for the current cast to end. While the cleric is casting, the tank monitor
 -- may interrupt the spell for a more urgent heal. The monitor runs on the
 -- script between short waits; delay predicates stay one-line state checks.
 function R:waitCast(ms)
-    local function idle() return TLO.Cast.Status() == 'I' end
+    local function idle() return not Cast.busy() end
     if self.tankMonitor and self.activeCast then
         local deadline=mq.gettime()+ms
         while mq.gettime()<deadline do
             local done=idle()
             if self.tankMonitor(self,not done) then
-                self:command({},'/interrupt')
+                Cast.stop(self)
                 mq.delay(1000,idle)
                 return
             end
@@ -392,7 +406,7 @@ function R:command(s,line)
         if action:match('^/cast%s') or action:match('^/casting%s') or action:match('^/disc%s') or
            action:match('^/alt%s+act%s') or action:match('^/doability%s') or action:match('^/useitem%s') then
             self.counts.castRequests=self.counts.castRequests+1
-            self:logAction('request:'..action,'Action request='..action)
+            self:traceAction('request:'..action,'Action request='..action)
         end
         mq.cmd(line)
     end

@@ -16,6 +16,8 @@ local common = {
     {'UseFellowship', 'Use fellowship on death', 'toggle'},
     {'InstantRelease', 'Instant release on death', 'toggle'},
     {'acverbose', 'Verbose notifications', 'toggle'},
+    {'LogDetail', 'Detailed log (every request and sample)', 'toggle'},
+    {'LoopDelay', 'Loop delay (ms)', 'number', 10, 100},
 }
 local classes = {
     war = {},
@@ -87,6 +89,9 @@ function G:apply(key, value)
             if old==wanted then return end
             if key=='ReturnToCamp' then
                 Camp.setReturn(r,value)
+            elseif key=='LogDetail' then
+                r:set({},key,wanted)
+                r:call('setini','General',key,'int',tostring(wanted))
             elseif key=='usepromheals' or key=='DivineBuffOn' then
                 -- Preserve the legacy toggle's shared-gem allocation, including
                 -- the case where the other spell is not memorized.
@@ -110,7 +115,7 @@ function G:apply(key, value)
                 r:dispatch('campradius',tostring(value))
             else
                 r:set({},key,value)
-                if key=='AutoAssistAt' then
+                if key=='AutoAssistAt' or key=='LoopDelay' then
                     -- Loaded by all classes but omitted by legacy inichanges.
                     r:call('setini','General',key,'int',tostring(value))
                 end
@@ -124,7 +129,7 @@ function G:apply(key, value)
             end
             r:set({},key,value)
         end
-        if key~='NoCures' and key~='AutoAssistAt' then
+        if key~='NoCures' and key~='AutoAssistAt' and key~='LogDetail' and key~='LoopDelay' then
             r:set({},'changetoini',1)
         end
     elseif key=='groupCampHere' then

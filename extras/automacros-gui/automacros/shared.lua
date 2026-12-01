@@ -7,6 +7,7 @@ local Camp=require('automacros.camp')
 local Travel=require('automacros.travel')
 local Quests=require('automacros.quests')
 local Buffs=require('automacros.buffs')
+local Cast = require('automacros.cast')
 local M = {}
 M.events = {}
 M.binds = {}
@@ -81,6 +82,8 @@ function M.varsetup(r, ...)
     r:define(s, 'spellmisc', 'int', 'outer', str(TLO.Me.NumGems()))
     r:define(s, 'spellslots', 'int', 'outer', tostring(num(r:read(s, 'spellmisc'))-1))
     r:call('loadini', 'General', 'acverbose', 'int', '0')
+    r:call('loadini', 'General', 'LogDetail', 'int', '0')
+    r:call('loadini', 'General', 'LoopDelay', 'int', '50')
     r:command(s, '/echo -----Auto '..str(TLO.Me.Class())..' LOADING------')
     if on(TLO.Me.XTarget(1).TargetType.NotEqual('Auto Hater')()) then
         r:command(s, '/echo Extended Target 1 HAS TO BE SET TO Auto Hater')
@@ -88,7 +91,6 @@ function M.varsetup(r, ...)
         r:command(s, '/echo Set Extended Target 1 to Auto')
     end
     -- -Check for loaded plugins
-    r:call('checkplugin', 'MQ2Cast')
     r:call('checkplugin', 'MQ2Exchange')
     r:call('checkplugin', 'MQ2Rez')
     r:call('checkplugin', 'MQ2AdvPath')
@@ -561,7 +563,7 @@ function M.aanow(r, ...)
         r:command(s, '/book')
     end
     if on(TLO.Window('CastingWindow').Open()) then
-        r:command(s, '/interrupt')
+        r:command(s, '/stopcast')
     end
     r:wait(500, function() return not on(TLO.Window('CastingWindow').Open()) end)
     if num(TLO.Target.ID())~=num(r:read(s, 'aatargetid')) and on(TLO.Spawn('id '..text(r:read(s, 'aatargetid'))).ID()) then
@@ -601,7 +603,7 @@ function M.itemnow(r, ...)
         r:command(s, '/book')
     end
     if on(TLO.Window('CastingWindow').Open()) then
-        r:command(s, '/interrupt')
+        r:command(s, '/stopcast')
     end
     r:wait(500, function() return not on(TLO.Window('CastingWindow').Open()) end)
     r:command(s, '/useitem "'..text(r:read(s, 'nextitem'))..'"')
@@ -626,22 +628,7 @@ function M.autocastmemorized(r, ...)
     if (spell==r:get({},'wardspell') or spell==r:get({},'promheal')) and Buffs.targetBlocked(spell) then
         return 'CAST_SKIPPED'
     end
-    -- MQ2Cast reports request status separately from the completed cast.
-    if not on(TLO.Me.Gem(text(r:read(s, 'spellname')))()) or not on(TLO.Me.SpellReady(text(r:read(s, 'spellname')))()) then
-        do return 'CAST_NOTREADY' end
-    end
-    if not on(TLO.Cast.Status.Equal('I')()) then
-        do return 'CAST_DISTRACTED' end
-    end
-    r:command(s, '/casting "'..text(r:read(s, 'spellname'))..'" gem'..str(TLO.Me.Gem(text(r:read(s, 'spellname')))()))
-    if not on(TLO.Cast.Return.Equal('CAST_SUCCESS')()) then
-        do return str(TLO.Cast.Return()) end
-    end
-    r:waitCast(30000)
-    if not on(TLO.Cast.Status.Equal('I')()) then
-        do return 'CAST_UNKNOWN' end
-    end
-    do return str(TLO.Cast.Result()) end
+    return Cast.cast(r,spell)
 end
 
 -- Persistent buffs use the target's actual buff state, not the caster's.

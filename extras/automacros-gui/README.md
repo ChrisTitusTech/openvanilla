@@ -99,6 +99,13 @@ Rules for new code:
   them every frame in a temporary Lua thread; do real work on the script
   between short waits instead (see `R:waitCast`).
 - Class passes are skipped unless `MacroQuest.GameState` is `INGAME`.
+- Spells are cast with the game's `/cast` through `automacros/cast.lua`;
+  the MQ2Cast plugin is not used. The result (`CAST_SUCCESS`, `CAST_FIZZLE`,
+  `CAST_INTERRUPTED`, `CAST_TAKEHOLD`, ...) comes from the client's messages.
+- Use `r:trace` / `r:traceAction` for per-action detail. It is written only
+  when **Detailed log** is on (`LogDetail=1`); `r:log` is always written.
+- **Loop delay** (`LoopDelay`, 10-100 ms, default 50) is the wait between
+  main-loop passes. Pace repeated commands by time, never by pass count.
 - An error inside a class main-loop pass is logged as `ERROR` in the
   character log and printed once every 30 seconds; the script keeps running.
 

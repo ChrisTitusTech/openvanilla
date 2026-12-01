@@ -184,6 +184,9 @@ local function setup(class)
     mock.class=class:upper();mock.ini={}
     local r=R.new(shared,require('automacros.'..class),mock.character)
     r.log=function(self,message) self.messages=self.messages or {};self.messages[#self.messages+1]=message end
+    -- Tests assert on detail lines as well.
+    r.trace=function(self,message) self:log(message) end
+    r.traceAction=function(self,key,message) self:logAction(key,message) end
     r:register()
     r:call('varsetup')
     r:call('classvarsetup')
@@ -393,6 +396,22 @@ do
     print('PASS class pass skipped while not in game')
 end
 
+do
+    local quiet=setup('war')
+    quiet.trace=nil;quiet.traceAction=nil
+    local before=#quiet.messages
+    quiet:trace('detail line');quiet:traceAction('k','detail action')
+    eq(#quiet.messages,before,'detail lines are not written by default')
+    quiet:set({},'LogDetail',1)
+    quiet:trace('detail line')
+    eq(quiet.messages[#quiet.messages],'detail line','detail lines written when enabled')
+    local started=mock.time
+    quiet:pace();eq(mock.time-started,50,'default loop delay')
+    quiet:set({},'LoopDelay',1);started=mock.time
+    quiet:pace();eq(mock.time-started,10,'loop delay has a floor')
+    print('PASS detail logging is opt-in and loop delay is bounded')
+end
+
 -- Actual dispatcher in read-only mode and protection against simultaneous macros.
 mock.values['Macro.Name']='auto_CLR.mac'
 local entry=assert(loadfile('automacros/init.lua'))
@@ -471,11 +490,11 @@ policy:call('classmainloop')
 eq(chosen[1],'Spiritual Remedy Rk. II','critical spell')
 eq(chosen[2],123,'critical tank ID')
 eq(policy.tankMinimum,52,'tracked minimum HP')
-mock.values['Cast.Status']='C'
+mock.values['Window[CastingWindow].Open']='TRUE'
 chosen=nil
 policy:call('classmainloop')
-eq(chosen,nil,'busy MQ2Cast yields without optional actions or another cast')
-mock.values['Cast.Status']='I'
+eq(chosen,nil,'busy cast yields without optional actions or another cast')
+mock.values['Window[CastingWindow].Open']=nil
 local successfulQueue=policy.funcs.spellqueue
 policy.funcs.spellqueue=function(_,spell,id) chosen={spell,id};return 'CAST_DISTRACTED' end
 policy:call('classmainloop')
@@ -922,8 +941,8 @@ mock.values['Me.XTarget[1].ID']='99'
 mock.values['Spawn[id 123].PctHPs']='26'
 mock.values['Spawn[id 111].Type']='PC'
 mock.values['Spawn[id 111].PctHPs']='60'
-mock.values['Cast.Timing']='1600'
-mock.values['Cast.Status']='C'
+mock.values['Me.CastTimeLeft']='1600'
+mock.values['Me.Casting.ID']='777'
 mock.values['Me.AltAbilityReady[Burst of Life]']='TRUE'
 policy:set({},'ClickHealTimer',0)
 policy.activeCast={spell='Fervid Renewal Rk. II',targetId=111}
@@ -935,17 +954,17 @@ policy.tankWaitNext=0
 policy.activeCast={spell='Fervid Renewal Rk. II',targetId=123}
 eq(Tank.monitorWait(policy,true),false,'never interrupt existing tank heal')
 policy.activeCast={spell='Fervid Renewal Rk. II',targetId=111}
-mock.values['Cast.Timing']='400'
+mock.values['Me.CastTimeLeft']='400'
 policy.tankWaitNext=0
 eq(Tank.monitorWait(policy,true),false,'do not interrupt near completion')
-mock.values['Cast.Timing']='1600'
+mock.values['Me.CastTimeLeft']='1600'
 mock.values['Spawn[id 111].PctHPs']='30'
 policy.tankWaitNext=0
 eq(Tank.monitorWait(policy,true),false,'do not abandon equally critical member')
 mock.values['Spawn[id 111].PctHPs']='60'
 policy.tankWaitNext=0
 policy:waitCast(30000)
-eq(mock.commands[#mock.commands],'/interrupt','MQ2Cast interrupt emitted outside predicate')
+eq(mock.commands[#mock.commands],'/stopcast','cast stopped outside predicate')
 print('PASS in-cast HP sampling and guarded emergency cast preemption')
 policy.tankWaitNext=0
 policy:set({},'groupheal','Group Rescue')
@@ -1047,7 +1066,7 @@ print('PASS Actors snapshots, stale/wrong-ID/disconnect handling, scoped cleanup
 
 -- Direct tank HP is conservative and drives an earlier heal when the local
 -- spawn cache is lagging, but a stale reading cannot force a heal.
-mock.values['Cast.Status']='I'
+mock.values['Me.Casting.ID']='0'
 policy.observations=nil
 mock.values['Me.XTarget[1].ID']='99'
 mock.values['Spawn[id 123].PctHPs']='90'
@@ -1281,12 +1300,12 @@ mock.values['Me.AltAbilityReady[Burst of Life]']='TRUE'
 policy:set({},'ClickHealTimer',0)
 policy.activeCast={spell='Fervid Renewal Rk. II',targetId=123}
 mock.values['Spawn[id 123].PctHPs']='24'
-mock.values['Cast.Timing']='2000'
+mock.values['Me.CastTimeLeft']='2000'
 policy.tankWaitNext=0
 eq(Tank.monitorWait(policy,true),false,'do not interrupt a tank cast for AA still paced after prior attempt')
 policy.tankAANext={};policy.tankWaitNext=0
 eq(Tank.monitorWait(policy,true),true,'near-death slow tank cast yields to ready instant AA')
-mock.values['Cast.Timing']='800'
+mock.values['Me.CastTimeLeft']='800'
 policy.tankWaitNext=0
 eq(Tank.monitorWait(policy,true),false,'nearly completed tank heal protected')
 print('PASS 40% emergency response and near-death preemption safeguards')
@@ -1295,7 +1314,7 @@ print('PASS 40% emergency response and near-death preemption safeguards')
 -- tank/group healing and equalization when direct heals would be too slow.
 policy.tankAANext={};policy.tankMinimum=nil
 policy:set({},'ClickHealTimer',0)
-mock.values['Cast.Status']='I'
+mock.values['Me.Casting.ID']='0'
 mock.values['Me.XTarget[1].Named']='TRUE'
 mock.values['Spawn[id 123].PctHPs']='95'
 mock.values['Me.ID']='101';mock.values['Me.PctHPs']='100'
@@ -1337,7 +1356,7 @@ do
         ['Spawn[id 123].PctHPs']='52',['Spawn[id 123].Distance']='10',
         ['Group.Members']='2',['Group.Member[1].ID']='111',['Group.Member[1].PctHPs']='100',
         ['Group.Member[2].ID']='123',['Group.Member[2].PctHPs']='52',
-        ['Cast.Status']='I',['Me.AltAbilityReady[Burst of Life]']='FALSE',
+        ['Me.Casting.ID']='0',['Me.AltAbilityReady[Burst of Life]']='FALSE',
         ['Me.AltAbilityReady[Divine Arbitration]']='FALSE',
         ['FindItem[=Aegis of Superior Divinity].ID']='1001',
         ['FindItem[=Aegis of Superior Divinity].Timer']='0',
@@ -1377,10 +1396,10 @@ do
     mock.values['Group.Member[1].PctHPs']='25'
     Tank.priorityHeal(emergency,{})
     eq(item,nil,'do not redistribute from a critically injured ally')
-    mock.values['Group.Member[1].PctHPs']='100';mock.values['Cast.Status']='C'
+    mock.values['Group.Member[1].PctHPs']='100';mock.values['Window[CastingWindow].Open']='TRUE'
     Tank.priorityHeal(emergency,{})
     eq(item,nil,'do not click epic while MQ2Cast is busy')
-    mock.values['Cast.Status']='I'
+    mock.values['Window[CastingWindow].Open']=nil
     emergency.funcs.itemnow=function(_,name)
         item=name;mock.values['FindItem[='..name..'].Timer']='100'
     end
@@ -1401,7 +1420,7 @@ print('PASS cleric Arbitration-to-Aegis fallback, direct-heal priority, cooldown
 do
     local saved=mock.values
     mock.values={['Me.XTarget']='4',['Me.XTarget[1].ID']='99',['Me.PctHPs']='100',
-        ['Spawn[id 123].PctHPs']='55',['Spawn[id 123].Distance']='10',['Cast.Status']='I',
+        ['Spawn[id 123].PctHPs']='55',['Spawn[id 123].Distance']='10',['Me.Casting.ID']='0',
         ['Me.Gem[Spiritual Remedy Rk. II]']='2',['Me.GemTimer[Spiritual Remedy Rk. II].Raw']='1000',
         ['Me.SpellReady[Spiritual Remedy Rk. II]']='FALSE'}
     policy:set({},'tankid',123);policy:set({},'tankname','Zeakus')
@@ -1423,7 +1442,7 @@ end
 do
     local saved=mock.values
     mock.values={['Me.XTarget']='0',['Me.XTarget[1].ID']='0',['Me.PctHPs']='100',
-        ['Me.PctMana']='100',['Me.CurrentMana']='20000',['Cast.Status']='I',
+        ['Me.PctMana']='100',['Me.CurrentMana']='20000',['Me.Casting.ID']='0',
         ['Group.Members']='2',['Group.Member[1].Class.ShortName']='WAR',
         ['Group.Member[1].ID']='123',['Group.Member[1].PctHPs']='100',
         ['Group.Member[2].Class.ShortName']='MNK',['Group.Member[2].ID']='124',
@@ -1451,7 +1470,7 @@ do
     mock.values={['Me.XTarget']='1',['Me.XTargetSlots']='13',['Me.XTarget[1].ID']='901',
         ['Me.XTarget[1].PctAggro']='10',['Spawn[id 901].Type']='NPC',
         ['Spawn[id 901].TargetOfTarget.ID']='123',['Me.ID']='101',['Me.PctHPs']='100',
-        ['Me.PctMana']='90',['Cast.Status']='I',['Spawn[id 123].PctHPs']='100',
+        ['Me.PctMana']='90',['Me.Casting.ID']='0',['Spawn[id 123].PctHPs']='100',
         ['Spawn[id 123].Type']='PC',['Group.Members']='2',
         ['Group.Member[1].Class.ShortName']='WAR',['Group.Member[1].ID']='123',
         ['Group.Member[1].PctHPs']='100',['Group.Member[1].Name']='Zeakus',

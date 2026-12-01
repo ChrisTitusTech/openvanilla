@@ -768,7 +768,7 @@ local function observeAbility(r,s,t)
     if read(a.ready())=='FALSE' or (a.kind=='disc' and read(TLO.Me.ActiveDisc.Name())==a.name) or
        (a.cast>0 and num(TLO.Me.Casting.ID())>0) or (a.buff and (buffActive(a.spell) or buffActive(a.trigger))) then
         s.abilityPending=nil;s.lastAbility=a.name
-        r:log('Monk ability confirmed: '..a.name)
+        r:trace('Monk ability confirmed: '..a.name)
     elseif t>=p.deadline then
         s.abilityPending=nil;s.abilityRetry[a.name]=t+3000
         r:log('Monk ability unconfirmed: '..a.name..'; retry deferred')
@@ -787,7 +787,7 @@ local function useAbility(r,s,a,options)
     local t=now()
     s.abilityPending={ability=a,deadline=t+math.max(1000,(a.cast or 0)+500)}
     s.abilityRetry[a.name]=t+500
-    r:log('Monk ability request: '..a.name..' ('..a.kind..')')
+    r:trace('Monk ability request: '..a.name..' ('..a.kind..')')
     return true
 end
 -- Pull the confirmed incoming mob to the monk, not an unengaged roamer
@@ -1756,7 +1756,7 @@ function M.main(r)
         if cfg(r,'changetoini')==1 then r:call('inichanges') end
         r:call('classmainloop')
         if yes(TLO.Me.Hovering()) then r:call('deathsub') end
-        mq.delay(100)
+        r:pace()
     end
 end
 return M

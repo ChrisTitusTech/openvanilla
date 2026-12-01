@@ -11,7 +11,7 @@ return function(setup,mock,eq)
     local b='Spell['..piety..']'
     mock.values={['Me.ID']='1',['Target.ID']='1',['Spawn[id 1].ID']='1',
         ['Me.Book['..spell..']']='1',['Me.Gem['..spell..']']='13',['Me.SpellReady['..spell..']']='TRUE',
-        ['Me.Casting.ID']='0',['Cast.Status']='I',['Cast.Return']='CAST_SUCCESS',['Cast.Result']='CAST_SUCCESS',
+        ['Me.Casting.ID']='0',
         [p..'.Mana']='7766',[p..'.Stacks']='TRUE',[p..'.NumEffects']='2',
         [p..'.Attrib[1]']='374',[p..'.Attrib[2]']='374',
         [p..'.Trigger[1].Name']=piety,[p..'.Trigger[2].Name']=surety,
@@ -65,8 +65,28 @@ return function(setup,mock,eq)
     local heal='Direct Heal'
     mock.values['Me.Gem['..heal..']']='2';mock.values['Me.SpellReady['..heal..']']='TRUE'
     mock.values['Spell['..heal..'].Stacks']='FALSE'
+    -- Model the client: the gem stops being ready once /cast is accepted.
+    local mq=require('mq');local send=mq.cmd
+    mq.cmd=function(line)
+        send(line)
+        if line=='/cast 2' then mock.values['Me.SpellReady['..heal..']']='FALSE' end
+    end
     eq(clr:call('autocastmemorized',heal),'CAST_SUCCESS','direct heal unaffected by stack gate')
-    eq(mock.commands[#mock.commands],'/casting "Direct Heal" gem2','heal is requested as usual')
+    eq(mock.commands[#mock.commands],'/cast 2','heal is cast from its gem')
+    -- A client message for the cast decides its outcome.
+    mock.values['Me.SpellReady['..heal..']']='TRUE'
+    mq.cmd=function(line)
+        send(line)
+        if line=='/cast 2' then
+            for name,event in pairs(mock.events) do
+                if name:match('^autolua_cast_') and event.pattern:find('fizzles',1,true) then event.cb() end
+            end
+        end
+    end
+    eq(clr:call('autocastmemorized',heal),'CAST_FIZZLE','fizzle reported from the client message')
+    -- No start and no message: the request was not accepted.
+    mq.cmd=send
+    eq(clr:call('autocastmemorized',heal),'CAST_NOTREADY','unaccepted cast is not reported as success')
     -- Songs use a short refresh window rather than rejecting their own
     -- existing near-expiry buff. A blocked song cannot starve other songs.
     mock.values={}

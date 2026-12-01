@@ -77,10 +77,10 @@ function M.read(r,key)
             age=math.max(age,delta)
         end
         if age<=2500 then
-            if not o.live then o.live=true;r:log('Actors observation live purpose='..key..' peer='..o.peer..' age_ms='..age) end
+            if not o.live then o.live=true;r:trace('Actors observation live purpose='..key..' peer='..o.peer..' age_ms='..age) end
             return o.value,age
         end
     end
-    if o.live then o.live=false;r:log('Actors observation stale purpose='..key..' peer='..o.peer) end
+    if o.live then o.live=false;r:trace('Actors observation stale purpose='..key..' peer='..o.peer) end
 end
 return M

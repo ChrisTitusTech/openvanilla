@@ -77,7 +77,7 @@ end
 local function queue(r,spell,reason,remaining)
     r.songAttempts=r.songAttempts or {}
     r.songAttempts[spell]=mq.gettime()+math.max(7000,castTime(r,spell)+2000)
-    r:log('Song schedule spell='..spell..' reason='..reason..' remaining_ms='..tostring(remaining))
+    r:trace('Song schedule spell='..spell..' reason='..reason..' remaining_ms='..tostring(remaining))
     r:call('songqueue',spell)
 end
 -- A non-mana melee class reports 0% mana. Only actual mana pools
@@ -833,6 +833,6 @@ function M.beforeSong(r,spell)
         remaining=read(TLO.Target.Buff(spell).Duration.Raw())
     end
     local time=read(TLO.Spell(spell).MyCastTime.Raw())
-    r:log('Song request='..spell..' gem='..gem..' remaining_ms='..remaining..' cast_time_ms='..time..' source='..source)
+    r:trace('Song request='..spell..' gem='..gem..' remaining_ms='..remaining..' cast_time_ms='..time..' source='..source)
 end
 return M

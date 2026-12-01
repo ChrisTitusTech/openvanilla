@@ -53,7 +53,7 @@ function M.main(r, ...)
     if not on(TLO.Me.XTarget(1).ID()) then
         r:call('autocampcheck')
     end
-    r:wait(100)
+    r:pace()
     goto mainloop
     do return nil end
 end
