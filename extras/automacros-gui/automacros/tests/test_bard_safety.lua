@@ -53,6 +53,21 @@ return function(setup, mock, eq)
     mock.values['Spawn[id 30].Y']='100';mock.values['Spawn[id 30].X']='0';mock.values['Spawn[id 30].Z']='0'
     snapshot={'autolua-assist','30','100','FALSE','1','0'}
     eq(Safety.hold(runtime,focus,list),true,'existing tanked fight does not hide returning monk')
+    mock.values['Me.XTarget']='1';mock.values['Me.XTargetSlots']='10'
+    mock.values['Me.XTarget[5].ID']='100'
+    mock.values['Spawn[id 100].TargetOfTarget.ID']='0'
+    mock.values['Spawn[id 100].PctHPs']='98'
+    before=#mock.commands
+    eq(Safety.hold(runtime,focus,list),false,'single damaged mob in camp releases hold despite missing victim and remote snapshot')
+    assert(not issued(before,'/squelch /attack off'),'established single fight does not disable melee')
+    mock.values['Spawn[id 100].PctHPs']='99'
+    eq(Safety.hold(runtime,focus,list),true,'99 percent does not meet below-99 exception')
+    mock.values['Spawn[id 100].PctHPs']='98';mock.values['Spawn[id 100].Y']='100'
+    eq(Safety.hold(runtime,focus,list),true,'damaged mob outside camp remains held')
+    mock.values['Spawn[id 100].Y']='10';mock.values['Me.XTarget']='2'
+    eq(Safety.hold(runtime,focus,list),true,'multiple extended targets retain handoff gate')
+    mock.values['Me.XTarget']='0';mock.values['Me.XTarget[5].ID']='0'
+    mock.values['Spawn[id 100].TargetOfTarget.ID']='20'
     mock.values['Spawn[id 30].Y']='10'
     eq(Safety.hold(runtime,focus,list),false,'in-camp monk fighting does not deadlock songs')
     snapshot={'autolua-assist','30','0','FALSE','0','0'}

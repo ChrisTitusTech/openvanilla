@@ -151,7 +151,10 @@ slow, melee and burns until each unsecured mob is inside the saved camp
 radius and targeting the living group tank. This also applies when automatic
 camp movement is paused. Fresh monk Actors snapshots cover incoming pulls
 before they appear on the bard's extended targets. Emergency mez remains
-available for adds already inside camp.
+available for adds already inside camp. A single living mob on extended
+targets, below 99% HP and inside camp, releases the hold even if its victim
+is unavailable or the monk's return snapshot is stale. This restores normal
+song and melee scheduling for an established single-target fight.
 
 An NPC confirmed to be attacking the bard triggers Fading Memories (AA 212)
 when ready and affordable. The bard stops attack, stick and casting first,

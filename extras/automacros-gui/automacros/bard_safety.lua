@@ -68,6 +68,23 @@ function M.hold(runtime, focus, enemies)
     end
     local tank = tankId()
     if not tank then runtime.bardPullHeld = false; return false end
+    -- A single damaged mob already in camp is an established fight.
+    -- Do not wait on missing victim data or a stale monk return snapshot.
+    if focus and #enemies == 1 and enemies[1].id == focus.id and
+        number(TLO.Me.XTarget()) == 1 and M.inCamp(runtime, focus.id) then
+        local hp = tonumber(TLO.Spawn('id ' .. focus.id).PctHPs())
+        if hp and hp > 0 and hp < 99 then
+            for index = 1, math.min(40, math.max(1, number(TLO.Me.XTargetSlots()))) do
+                if number(TLO.Me.XTarget(index).ID()) == focus.id then
+                    if runtime.bardPullHeld then
+                        runtime:log('Bard resuming songs: single damaged mob in camp')
+                    end
+                    runtime.bardPullHeld = false
+                    return false
+                end
+            end
+        end
+    end
     local unsecured = false
     for _, enemy in ipairs(enemies) do
         local controlled = runtime.bardControl and runtime.bardControl[enemy.id]
