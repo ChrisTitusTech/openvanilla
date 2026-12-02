@@ -2809,15 +2809,16 @@ public:
 			ColumnText("Cooldown duration", "%d", pWnd->CoolDownDuration);
 
 
-			if (ColumnTreeNodeType("Radio Group", "CRadioGroup*", "%s", pWnd->pGroup ? pWnd->pGroup->Name.c_str() : "")
-				&& pWnd->pGroup)
+			auto radioGroup = pWnd->GetRadioGroup();
+			if (ColumnTreeNodeType("Radio Group", "CRadioGroup*", "%s", radioGroup ? radioGroup->Name.c_str() : "")
+				&& radioGroup)
 			{
-				ColumnCXStr("Name", pWnd->pGroup->Name);
-				if (ColumnTreeNodeType("Buttons", "CButtonWnd*[]", "%d", pWnd->pGroup->Buttons.GetLength()))
+				ColumnCXStr("Name", radioGroup->Name);
+				if (ColumnTreeNodeType("Buttons", "CButtonWnd*[]", "%d", radioGroup->Buttons.GetLength()))
 				{
-					for (int i = 0; i < pWnd->pGroup->Buttons.GetLength(); ++i)
+					for (int i = 0; i < radioGroup->Buttons.GetLength(); ++i)
 					{
-						CButtonWnd* pButton = pWnd->pGroup->GetButton(i);
+						CButtonWnd* pButton = radioGroup->GetButton(i);
 
 						char szTemp[32];
 						sprintf_s(szTemp, "Button %d", i + 1);
@@ -2828,10 +2829,10 @@ public:
 					ImGui::TreePop();
 				}
 
-				ColumnText("Current Selection", "%d", pWnd->pGroup->CurSel);
-				ColumnText("Selection limit", "%d", pWnd->pGroup->nSelectionLimit);
-				ColumnCheckBox("Allow Multi-select", &pWnd->pGroup->bAllowMultiSelect);
-				ColumnCheckBox("Allow None", &pWnd->pGroup->bAllowNullable);
+				ColumnText("Current Selection", "%d", radioGroup->CurSel);
+				ColumnText("Selection limit", "%d", radioGroup->nSelectionLimit);
+				ColumnCheckBox("Allow Multi-select", &radioGroup->bAllowMultiSelect);
+				ColumnCheckBox("Allow None", &radioGroup->bAllowNullable);
 
 				ImGui::TreePop();
 			}

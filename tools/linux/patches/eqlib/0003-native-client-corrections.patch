@@ -1,0 +1,227 @@
+diff --git a/include/eqlib/game/CXWnd.h b/include/eqlib/game/CXWnd.h
+index dfdc35e..91b02e1 100644
+--- a/include/eqlib/game/CXWnd.h
++++ b/include/eqlib/game/CXWnd.h
+@@ -841,7 +841,7 @@ public:
+ 
+ /*0x260*/ bool               bUsesClassicUI;
+ /*0x261*/ bool               bMouseOverEvent;
+-/*0x264*/
++/*0x268*/
+ 
+ 	ALT_MEMBER_ALIAS(bool, bEscapable, CloseOnESC);
+ 	ALT_MEMBER_ALIAS_DEPRECATED(bool, bEnableShowBorder, bBorder, "Use bEnableShowBorder instead of bBorder");
+diff --git a/include/eqlib/game/EverQuest.h b/include/eqlib/game/EverQuest.h
+index e739f9f..3322633 100644
+--- a/include/eqlib/game/EverQuest.h
++++ b/include/eqlib/game/EverQuest.h
+@@ -701,7 +701,7 @@ struct [[offsetcomments]] CharSelectInfo
+ /*0x160*/ bool            bUseable;
+ /*0x162*/ uint16_t        HeroicType;
+ /*0x164*/ bool            bShrouded;
+-/*0x168*/ int64_t         Unknown0x15d;
++/*0x168*/ int64_t         Unknown0x168;
+ /*0x170*/
+ };
+ 
+diff --git a/include/eqlib/game/Items.h b/include/eqlib/game/Items.h
+index 921ba83..261649f 100644
+--- a/include/eqlib/game/Items.h
++++ b/include/eqlib/game/Items.h
+@@ -1070,6 +1070,8 @@ using ItemEvolutionDataPtr = SoeUtil::SharedPtr<ItemEvolutionData>;
+ // ItemBase
+ //============================================================================
+ 
++constexpr size_t ItemBase_size = 0x110; // Verified against the Live 2026-11-24 ItemClient base.
++
+ class [[offsetcomments]] ItemBase : public IChildItemContainer
+ {
+ public:
+@@ -1110,7 +1112,7 @@ public:
+ /*0x101*/ bool                  bCopied;
+ /*0x104*/ unsigned int          LastCastTime;
+ /*0x108*/ bool                  bCollected;
+-/*0x10c*/
++/*0x110*/
+ 
+ // @end: ItemBase Members
+ 
+@@ -1257,6 +1259,8 @@ public:
+ 	__declspec(property(get = get_Item2)) ItemDefinition* Item2;
+ };
+ 
++SIZE_CHECK(ItemBase, ItemBase_size);
++
+ constexpr size_t ItemClient_size = 0x128; // @sizeof(ItemClient) :: 2026-11-24 (live) @ 0x1401F70F9
+ 
+ class [[offsetcomments]] ItemClient : public ItemBase
+diff --git a/include/eqlib/game/KeyCombo.h b/include/eqlib/game/KeyCombo.h
+index 6135ff5..2da80e1 100644
+--- a/include/eqlib/game/KeyCombo.h
++++ b/include/eqlib/game/KeyCombo.h
+@@ -132,7 +132,7 @@ public:
+ /*0x0000*/ KeyCombo     NormalKey[nEQMappableCommands];
+ /*0x08a8*/ KeyCombo     AltKey[nEQMappableCommands];
+ /*0x1150*/ char         CommandState[nEQMappableCommands];
+-/*0x137c*/
++/*0x137a*/
+ };
+ 
+ } // namespace eqlib
+diff --git a/include/eqlib/game/LoginFrontend.h b/include/eqlib/game/LoginFrontend.h
+index e759de6..ce4acd3 100644
+--- a/include/eqlib/game/LoginFrontend.h
++++ b/include/eqlib/game/LoginFrontend.h
+@@ -64,7 +64,7 @@ public:
+ class LoginServerAPI
+ {
+ public:
+-	EQLIB_OBJECT unsigned int JoinServer(int serverID, void* userdata = 0, int timeoutseconds = 10);
++	EQLIB_OBJECT unsigned int JoinServer(int serverID, void* userdata = 0, int timeoutseconds = 10, bool unknownFlag = false);
+ };
+ 
+ namespace EQLS {
+@@ -248,10 +248,11 @@ public:
+ /*0x150*/ CXStr                   AccountKey;
+ /*0x158*/ int                     accountId;
+ /*0x160*/ EQLS::EQClientServerData* selectedServer;
+-/*0x168*/ int                     displayDeviceIndex;
+-/*0x16c*/ bool                    isLoggingIn;
+-/*0x170*/ uint32_t                unknown1;
+-/*0x174*/ uint32_t                unknown2;
++/*0x168*/ int                     joinedServerID;
++/*0x16c*/ int                     displayDeviceIndex;
++/*0x170*/ bool                    isLoggedIn;
++/*0x171*/ bool                    connectionTerminated;
++/*0x172*/ uint8_t                 Unknown0x172[6];
+ /*0x178*/ DoublyLinkedList<EQLS::EQClientServerData*> ServerList;
+ /*0x1b0*/ EQLS::EQClientServerData QuickConnectServer;
+ /*0x238*/
+@@ -264,7 +265,7 @@ namespace eqmain {
+ // CXWnd
+ //============================================================================
+ 
+-constexpr size_t CXWnd_size = 0x260; // @sizeof(CXWnd, eqmain) :: 2026-11-24 (live) @ 0x1800D963B
++constexpr size_t CXWnd_size = 0x260; // @sizeof(CXWnd, eqmain) :: 2026-11-24 (live) @ 0x1800778E9
+ constexpr size_t CXWnd_vftable_size = 0x2D0;
+ 
+ class [[offsetcomments]] CXWnd
+@@ -786,7 +787,7 @@ SIZE_CHECK2(CXWnd_vftable, CXWnd::VirtualFunctionTable, CXWnd_vftable_size);
+ class CStmlWnd : public CXWnd
+ {
+ public:
+-/*0x248*/ CXStr              STMLText;
++/*0x260*/ CXStr              STMLText;
+ };
+ 
+ class [[offsetcomments]] CEditBaseWnd : public CXWnd
+diff --git a/include/eqlib/game/PcClient.h b/include/eqlib/game/PcClient.h
+index f8ec92a..4d4188a 100644
+--- a/include/eqlib/game/PcClient.h
++++ b/include/eqlib/game/PcClient.h
+@@ -1660,7 +1660,7 @@ public:
+ 
+ class [[offsetcomments]] PcZoneClient : public PcBase, public CharacterZoneClient, public DebugText
+ {
+-/*0x2e18*/ // vftable
++/*0x2e98*/ // DebugText vftable
+ public:
+ /*0x2ea0*/ uint32_t                              Flags[3];
+ /*0x2eac*/ uint32_t                              TransfersReceived;
+diff --git a/include/eqlib/game/PlayerClient.h b/include/eqlib/game/PlayerClient.h
+index 04fa7ad..b49c35c 100644
+--- a/include/eqlib/game/PlayerClient.h
++++ b/include/eqlib/game/PlayerClient.h
+@@ -553,7 +553,7 @@ public:
+ /*0x04b8*/ bool                     bBuffTimersOnHold;
+ /*0x04b9*/ bool                     Sneak;
+ /*0x04bc*/ unsigned int             CorpseDragCount;
+-/*0x04c0*/ uint8_t                  TitleVisible;
++/*0x04c0*/ uint8_t                  Unknown0x4c0; // Legacy CharClass/TitleVisible identities are unresolved.
+ /*0x04c4*/ unsigned int             LastTimeStoodStill;
+ /*0x04c8*/ bool                     bBetaBuffed;
+ /*0x04cc*/ int                      Buyer;
+@@ -570,7 +570,7 @@ public:
+ /*0x0588*/ unsigned int             Zone;
+ /*0x058c*/ bool                     Linkdead;
+ /*0x058d*/ uint8_t                  Level;
+-/*0x058e*/ uint8_t                  CharClass;
++/*0x058e*/ uint8_t                  Unknown0x58e; // Use GetClass() for the verified actor class.
+ /*0x0590*/ float                    GetMeleeRangeVar1;
+ /*0x0598*/ int64_t                  HPMax;
+ /*0x05a0*/ unsigned int             LoginSerial;
+diff --git a/include/eqlib/game/UI.h b/include/eqlib/game/UI.h
+index 7dbb620..3525e9f 100644
+--- a/include/eqlib/game/UI.h
++++ b/include/eqlib/game/UI.h
+@@ -2039,7 +2039,7 @@ public:
+ /*0x22c8*/ UILabelComponent       sharedBankLabelComponent;                    // BNK_SharedBankLabel
+ /*0x2368*/ UILabelComponent       bankerNameComponent;                         // BNK_BankerName
+ /*0x2408*/ int                    BankSize;
+-/*0x240c*/
++/*0x2410*/ // Includes tail alignment.
+ 
+ 	CBankWnd(CXWnd*, CXStr);
+ 	virtual ~CBankWnd();
+@@ -5674,15 +5674,18 @@ struct [[offsetcomments]] KeyboardAssignmentData
+ {
+ /*0x00*/ CXStr Description;
+ /*0x08*/ int nAssignmentNumber;
+-/*0x0c*/
++/*0x10*/
+ };
+ 
++SIZE_CHECK(KeyboardAssignmentData, 0x10);
++
+ inline namespace deprecated {
+ 	using EQKBASSIGN DEPRECATE("Use KeyboardAssignmentData instead of EQKBASSIGN") = KeyboardAssignmentData;
+ 	using PEQKBASSIGN DEPRECATE("Use KeyboardAssignmentData* instead of PEQKBASSIGN") = KeyboardAssignmentData*;
+ }
+ 
+-// size 0x904 3-10-2004
++constexpr size_t COptionsWnd_size = 0x2978; // @sizeof(COptionsWnd) :: 2026-11-24 (live) @ 0x1404C5FF7
++
+ class [[offsetcomments]] COptionsWnd : public CSidlScreenWnd, public PopDialogHandler, public WndEventHandler
+ {
+ public:
+@@ -5725,12 +5728,14 @@ public:
+ 	//----------------------------------------------------------------------------
+ 	// data members
+ 
+-	// this is incorrect and needs to be updated
+-/*0x2e0*/ KeyboardAssignmentData   Binds[0xA1];
+-/*0xcf0*/
+-/*0x904*/
++/*0x02e0*/ alignas(8) uint8_t       Unknown0x2e0[0x4c0];
++/*0x07a0*/ KeyboardAssignmentData   Binds[nNormalEQMappableCommands];
++/*0x28e0*/ uint8_t                  Unknown0x28e0[0x98];
++/*0x2978*/
+ };
+ 
++SIZE_CHECK(COptionsWnd, COptionsWnd_size);
++
+ inline namespace deprecated {
+ 	using EQOPTIONSWINDOW DEPRECATE("Use COptionsWnd instead of EQOPTIONSWINDOW") = COptionsWnd;
+ 	using PEQOPTIONSWINDOW DEPRECATE("Use COptionsWnd* instead of PEQOPTIONSWINDOW") = COptionsWnd*;
+@@ -6978,7 +6983,7 @@ public:
+ /*0xfbf9*/ bool              includeBindZoneInPath;
+ /*0xfbfa*/ bool              autoFindActivePath;
+ /*0xfbfb*/ bool              findActivePath;
+-/*0xfbfc*/
++/*0xfc00*/ // Includes tail alignment.
+ 
+ 	EQLIB_OBJECT static ZoneGuideManagerClient& Instance();
+ };
+diff --git a/src/game/FunctionDefs.cpp b/src/game/FunctionDefs.cpp
+index 9d39e2d..f245510 100644
+--- a/src/game/FunctionDefs.cpp
++++ b/src/game/FunctionDefs.cpp
+@@ -2137,7 +2137,7 @@ FUNCTION_AT_ADDRESS(void, CEverQuest::initCustom(), CEverQuest__initCustom);
+ 
+ // We use CLoginViewManager to find the ServerInfo instance
+ FUNCTION_AT_ADDRESS(int, CLoginViewManager::HandleLButtonUp(CXPoint&), EQMain__CLoginViewManager__HandleLButtonUp);
+-FUNCTION_AT_ADDRESS(unsigned int, LoginServerAPI::JoinServer(int, void*, int), EQMain__LoginServerAPI__JoinServer);
++FUNCTION_AT_ADDRESS(unsigned int, LoginServerAPI::JoinServer(int, void*, int, bool), EQMain__LoginServerAPI__JoinServer);
+ 
+ //============================================================================
+ // Function Addresses: GraphicsEngine

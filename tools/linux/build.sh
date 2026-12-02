@@ -13,6 +13,16 @@ export XWIN_ROOT="${XWIN_ROOT:-$HOME/.local/share/xwin}"
 export VCPKG_ROOT="$repo/contrib/vcpkg"
 export PATH="$linux/bin:$PATH"
 
+# A patched old checkout can pass patch-idempotency checks while still missing
+# upstream changes. Check the parent's recorded pin before modifying sources.
+expected_eqlib="$(git -C "$repo" rev-parse :src/eqlib)"
+actual_eqlib="$(git -C "$repo/src/eqlib" rev-parse HEAD)"
+if [[ "$actual_eqlib" != "$expected_eqlib" ]]; then
+    printf 'eqlib is at %s, but this checkout pins %s.\n' "$actual_eqlib" "$expected_eqlib" >&2
+    printf 'Preserve local edits and update src/eqlib before building; see docs/client-migrations/PATCH-HOWTO.md.\n' >&2
+    exit 1
+fi
+
 for tool in python3 iconv clang-cl lld-link llvm-rc llvm-lib llvm-mt nasm ninja cmake pwsh; do
     command -v "$tool" >/dev/null || { echo "missing required tool: $tool" >&2; exit 1; }
 done

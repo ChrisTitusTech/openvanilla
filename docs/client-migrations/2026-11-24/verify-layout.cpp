@@ -1,9 +1,11 @@
 #include <cstddef>
+#include <type_traits>
 #include "eqlib/game/EverQuest.h"
 #include "eqlib/game/KeyCombo.h"
 #include "eqlib/game/LoginFrontend.h"
 #include "eqlib/game/Items.h"
 #include "eqlib/game/UI.h"
+#include "eqlib/game/Spells.h"
 static_assert(sizeof(eqlib::ItemDefinition) == 0x6a8);
 static_assert(sizeof(eqlib::ItemBase) == 0x110);
 static_assert(sizeof(eqlib::ItemClient) == 0x128);
@@ -752,6 +754,41 @@ static_assert(sizeof(eqlib::KeypressHandler) == 0x137a);
 
 static_assert(eqlib::eItemContainerCollectionDepot == 46);
 static_assert(eqlib::eNumItemContainers == 47);
+
+// Upstream e182ce6: Collection Depot and radio-group ownership model.
+// These check our compiler layout against upstream, not new native evidence.
+static_assert(HAS_COLLECTION_DEPOT);
+static_assert(eqlib::ALTCURRENCY_LAST == eqlib::ALTCURRENCY_DUPLICITOUSMARKS);
+static_assert(eqlib::TargetType_SingleEnemyOrTargetsTarget == 55);
+static_assert(sizeof(eqlib::CCollectionDepotWnd) == 0x3a0);
+static_assert(offsetof(eqlib::CCollectionDepotWnd, pItemList) == 0x2d8);
+static_assert(offsetof(eqlib::CCollectionDepotWnd, pInspectButton) == 0x2e0);
+static_assert(offsetof(eqlib::CCollectionDepotWnd, pSelectedItemLabel) == 0x2e8);
+static_assert(offsetof(eqlib::CCollectionDepotWnd, pNoDataLabel) == 0x2f0);
+static_assert(offsetof(eqlib::CCollectionDepotWnd, pScreenHideList) == 0x2f8);
+static_assert(offsetof(eqlib::CCollectionDepotWnd, pSelectedItemSlot) == 0x300);
+static_assert(offsetof(eqlib::CCollectionDepotWnd, pWithdrawButton) == 0x308);
+static_assert(offsetof(eqlib::CCollectionDepotWnd, pExitButton) == 0x310);
+static_assert(offsetof(eqlib::CCollectionDepotWnd, pItemCountNumber) == 0x318);
+static_assert(offsetof(eqlib::CCollectionDepotWnd, pSearchItemInput) == 0x320);
+static_assert(offsetof(eqlib::CCollectionDepotWnd, pSearchItemButton) == 0x328);
+static_assert(offsetof(eqlib::CCollectionDepotWnd, pWithdrawUncollectedButton) == 0x330);
+static_assert(offsetof(eqlib::CCollectionDepotWnd, Items) == 0x338);
+static_assert(offsetof(eqlib::CCollectionDepotWnd, bNeedsUpdate) == 0x370);
+static_assert(offsetof(eqlib::CCollectionDepotWnd, pSelectedItem) == 0x378);
+static_assert(offsetof(eqlib::CCollectionDepotWnd, SelectedItemID) == 0x388);
+static_assert(offsetof(eqlib::CCollectionDepotWnd, lastUpdateTime) == 0x390);
+static_assert(offsetof(eqlib::CCollectionDepotWnd, bUnknown5) == 0x398);
+static_assert(sizeof(eqlib::CRadioGroup) == 0x40);
+static_assert(!std::has_virtual_destructor_v<eqlib::CRadioGroup>);
+static_assert(std::is_base_of_v<eqstd::enable_shared_from_this<eqlib::CRadioGroup>, eqlib::CRadioGroup>);
+static_assert(std::is_same_v<decltype(eqlib::CSidlScreenWnd::RadioGroup),
+    eqlib::ArrayClass<eqstd::shared_ptr<eqlib::CRadioGroup>>>);
+static_assert(std::is_same_v<decltype(eqlib::CButtonWnd::pRadioGroup),
+    eqstd::weak_ptr<eqlib::CRadioGroup>>);
+static_assert(offsetof(eqlib::CButtonWnd, pRadioGroup) == 0x270);
+static_assert(offsetof(eqlib::CRadioGroup, Name) == 0x10);
+static_assert(offsetof(eqlib::CRadioGroup, Buttons) == 0x18);
 static_assert(offsetof(eqlib::EverQuestinfo, LastTellFromList) == 0xfa2);
 static_assert(offsetof(eqlib::EverQuestinfo, LastTellFromIndex) == 0x1c24);
 

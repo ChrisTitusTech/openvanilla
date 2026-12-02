@@ -237,6 +237,11 @@ python3 tools/linux/apply-patches.py --check \
   src/eqlib tools/linux/patches/eqlib/*.patch
 ```
 
+`build.sh` also requires eqlib's checked-out commit to match the parent's
+recorded gitlink. A fully patched checkout at the old pin can pass patch
+idempotency checks while still missing new upstream fields and feature flags.
+Passing the patch check alone does not prove that the submodule is current.
+
 Use the series applicator through `build.sh`. A later patch can change lines
 introduced by an earlier patch, making individual reverse checks fail even
 though the full series is already applied.
@@ -269,6 +274,30 @@ python3 /absolute/path/to/openvanilla/tools/linux/apply-patches.py \
 Compare all task-owned resulting files against the intended source, then
 repeat the application and confirm no content changes. Do not reset the
 real submodule to perform this test.
+
+### When upstream incorporates our port
+
+Merge the parent upstream commits so Git records them as ancestors. Updating
+equivalent source lines alone leaves the fork behind in commit history.
+Check the new eqlib pin as well as the parent source changes.
+
+Rebase the patch series onto that pin in a disposable checkout. Remove patches
+whose source changes are now upstream, retain verified fork corrections, and
+adopt upstream changes that were missing locally. Compare ownership semantics
+and feature flags as well as sizes and offsets: radio-group shared/weak
+pointers and `HAS_COLLECTION_DEPOT` were gaps in the November 24 port.
+
+Before switching the real submodule, save its binary diff and the old patch
+series outside Git. Replay the old series from its old pin in a disposable
+checkout and compare every patch-owned file. Reverse only reproduced changes;
+preserve unrelated edits and stop on conflicts. Never force a submodule update
+over an unexplained dirty checkout. Generated CMake differences are checked
+separately from source patches.
+
+The old patch series remains in Git history. After removing it from the active
+series, do not apply it to the new pin. Prove a fresh replay and idempotency of
+the reduced series, then regenerate CMake and repeat the ABI and build gates.
+The [December 1 reconciliation](2026-11-24/upstream-sync.md) records this transition.
 
 ## 7. Compile against the actual MSVC ABI
 

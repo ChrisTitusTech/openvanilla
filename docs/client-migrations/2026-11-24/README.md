@@ -4,6 +4,11 @@ For the reusable procedure, read the [migration README](../README.md) and
 [Patch HowTo](../PATCH-HOWTO.md). This dated record applies only to its
 identified binaries.
 
+December 1 source update: both missing OpenVanilla commits and eqlib
+`e182ce6` are incorporated. See [upstream reconciliation](upstream-sync.md)
+for the retained fork corrections, validation, and installation boundary.
+The normal installation has not been replaced during active play.
+
 Status: the normal installation includes the native review-feedback fixes.
 All four reported issues were present in the earlier port: character-select
 packing, the STML binding, the expansion level, and the Options binding stub.
@@ -23,8 +28,8 @@ preferred base `0x140000000`. The target's version strings read `Nov 24 2026`
 and `11:49:18`. Exact file sizes and SHA-256 fingerprints, including those of
 the target companion DLLs, are in `offset-candidates.json`.
 
-The current eqlib checkout is `510d3f3` (November 12 Live definitions). Its
-existing Linux compatibility edits were preserved. The fetched RedGuides Live
+The original investigation used eqlib `510d3f3` (November 12 Live definitions).
+Its existing Linux compatibility edits were preserved. The fetched RedGuides Live
 head, `65d7230`, still declares the November 12 client. MacroQuest's separate
 public Live head, `b5598ba`, declares March 10, 2026. Neither was applied.
 The November 19 Test branch is a different client; its layouts cannot be
