@@ -1110,7 +1110,14 @@ local function abilityTick(r,s,mode,hostile)
     local e=spawn(s.combatId)
     local range=num(TLO.Target.MaxRangeTo())
     local dist=tonumber(e.Distance3D())
-    if range<=0 or not dist or dist>range*0.95 or not yes(e.LineOfSight()) then return false end
+    local los=yes(e.LineOfSight())
+    if range<=0 or not dist or dist>range*0.95 or not los then
+        local reason=(range<=0 or not dist) and 'range-unavailable' or
+            (dist>range*0.95 and 'outside-ability-range' or 'line-of-sight')
+        r:traceAction('monk-offense-blocked','Monk offensive abilities deferred target='..s.combatId..
+            ' reason='..reason..' distance='..tostring(dist)..' melee_range='..range..' los='..tostring(los))
+        return false
+    end
     local targetHP=num(e.PctHPs())
     -- Shed hate before spending more endurance or starting damage burns.
     if math.max(s.maxAggro or 0,num(TLO.Me.PctAggro()))>=80 and aa('Silent Strikes',buff) then return true end
