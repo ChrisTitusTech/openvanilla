@@ -734,7 +734,10 @@ At camp, the monk scans all occupied extended-target slots for living
 NPCs. It follows the eligible tank/group assist focus; without one, it
 prioritizes named NPCs before ordinary adds and holds a damaged target
 within that tier. It confirms the target, closes to melee range
-with stick when needed, and only then enables attack. Other mobs already in camp can be fought immediately,
+with stick when needed, and only then enables attack. When both monk and target
+are within the saved camp's combat boundary, melee does not require spell line
+of sight; the configured assist HP threshold still applies. Pull tags and ranged
+abilities retain their LOS checks. Other mobs already in camp can be fought immediately,
 even while the pulled mob is still on its way. After a target dies, AutoLua
 releases its attack and stick before engaging the next NPC.
 

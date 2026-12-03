@@ -1159,12 +1159,18 @@ local function engageCombat(r,s,hostile,assist)
     if cfg(r,'ReturnToCamp')==1 and campDistance(s)>cfg(r,'AutoCampRadius')+40 then
         stopCombat(r,s);return
     end
+    local function inSavedCamp(id)
+        local radius=cfg(r,'AutoCampRadius')+40
+        return s.camp and campDistance(s)<=radius and distance(position(spawn(id)),s.camp)<=radius
+    end
     local function valid(id)
         if not npc(id) or trap(id) then return false end
         local e=spawn(id)
         local hp=num(e.PctHPs())
         local threshold=cfg(r,'AutoAssistAt')
-        return read(e.CanEngage())~='FALSE' and yes(e.LineOfSight()) and
+        -- Camp melee can engage through a false spell LOS report, like the
+        -- tank. Outside the saved camp, retain the existing LOS requirement.
+        return read(e.CanEngage())~='FALSE' and (inSavedCamp(id) or yes(e.LineOfSight())) and
             hp<=threshold and
             combatTargetInCamp(r,s,id)
     end
@@ -1212,7 +1218,7 @@ local function engageCombat(r,s,hostile,assist)
     s.combatId=id
     local maxRange=num(TLO.Target.MaxRangeTo())
     local targetDistance=tonumber(spawn(id).Distance3D())
-    local inRange=maxRange>0 and targetDistance and targetDistance<=maxRange*0.95 and yes(spawn(id).LineOfSight())
+    local inRange=maxRange>0 and targetDistance and targetDistance<=maxRange*0.95
     local name=read(spawn(id).CleanName()):lower()
     -- The client can report a longer reach than the server allows on
     -- large NPCs. When swings are rejected as too far, stick closer and
