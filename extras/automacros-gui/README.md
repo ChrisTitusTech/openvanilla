@@ -146,6 +146,11 @@ Bladed Song, Song of Stone, the epic and Thousand Blades on named or
 three-plus nearby hostile NPCs. Only one burn action is attempted per
 safe inter-song slot so core song deadlines remain protected.
 
+Core song deadlines remain reserved while a gem recovers or a recent cast is
+waiting to be observed. Secondary songs, item clicks and downtime recovery
+cannot use that interval as free casting time. A failed slow confirmation logs
+the selected target, buff-cache state and retry delay for diagnosis.
+
 During a pull, the bard stops repeating songs, normal song refreshes,
 slow, melee and burns while incoming mobs are outside the saved camp radius.
 Once the mobs reach camp, normal slow and melee scheduling resumes without

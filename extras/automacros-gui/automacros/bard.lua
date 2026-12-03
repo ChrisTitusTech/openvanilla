@@ -542,6 +542,10 @@ function M.control(r,focus,list)
                 r:log('Bard '..p.kind..' confirmed id='..p.id..' duration_ms='..duration)
             else
                 e.nextTry=now+3500
+                if p.kind=='slow' then
+                    r:log('Bard slow unconfirmed id='..p.id..' target_id='..num(TLO.Target.ID())..
+                        ' buffs_populated='..read(TLO.Target.BuffsPopulated())..' retry_ms=3500')
+                end
                 if p.kind=='mez' then
                     e.failures=(e.failures or 0)+1
                     if e.failures>=2 or p.failed then
@@ -777,13 +781,18 @@ function M.scheduleCombat(r,downtime)
             local remaining=num(TLO.Me.BuffDuration(spell).Raw())
             local time=castTime(r,spell)
             local slack=remaining-time
-            -- If a missing spell's last attempt has not had time to land,
-            -- give the others their turn rather than cycling one failure.
-            if known(r,spell) and Buffs.songAllowed(spell) and now>=(r.songAttempts[spell] or 0) then
+            local allowed=Buffs.songAllowed(spell)
+            -- A core deadline still exists while its gem recovers or its
+            -- last request is awaiting observation. Optional casts must not
+            -- treat that temporary ineligibility as unlimited free time.
+            if entry[3] and (remaining>0 or allowed) then coreSlack=math.min(coreSlack,slack) end
+            -- Do not retry a missing song before its prior request has had
+            -- time to land; keep its deadline reserved during that guard.
+            if known(r,spell) and allowed and now>=(r.songAttempts[spell] or 0) then
                 local candidate={spell=spell,remaining=remaining,slack=slack,rank=entry[2]}
                 if entry[3] and (not earliestCore or slack<earliestCore.slack or
                     (slack==earliestCore.slack and candidate.rank<earliestCore.rank)) then
-                    earliestCore=candidate;coreSlack=slack
+                    earliestCore=candidate
                 end
                 if remaining<=math.max(5000,time+2500) then
                     local current=entry[3] and bestCore or bestOther
@@ -794,7 +803,7 @@ function M.scheduleCombat(r,downtime)
             end
         end
     end
-    if bestCore then queue(r,bestCore.spell,downtime and 'downtime-core' or 'core-expiry',bestCore.remaining);return true end
+    if bestCore and bestCore.slack<=coreSlack then queue(r,bestCore.spell,downtime and 'downtime-core' or 'core-expiry',bestCore.remaining);return true end
     -- Keep essential songs warm while the puller is recovering, without
     -- touching targets or spending periodic combat-only bursts.
     if downtime then
@@ -802,7 +811,7 @@ function M.scheduleCombat(r,downtime)
         if known(r,regen) and now>=(r.songAttempts[regen] or 0) and num(TLO.Me.PctMana())>80 and groupNeedsRecovery(r) then
             if coreSlack>castTime(r,regen)+750 then
                 queue(r,regen,'downtime-regen',0);return true
-            elseif earliestCore then
+            elseif earliestCore and earliestCore.slack<=coreSlack then
                 queue(r,earliestCore.spell,'core-before-regen',earliestCore.remaining);return true
             end
         end
@@ -827,7 +836,7 @@ function M.scheduleCombat(r,downtime)
     if bestOther then
         if coreSlack>castTime(r,bestOther.spell)+750 then
             queue(r,bestOther.spell,'secondary-expiry',bestOther.remaining);return true
-        elseif earliestCore then
+        elseif earliestCore and earliestCore.slack<=coreSlack then
             -- Refresh a core song early if a secondary would consume its
             -- final safe casting window, rather than let it expire.
             queue(r,earliestCore.spell,'core-before-secondary',earliestCore.remaining);return true
