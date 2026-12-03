@@ -48,6 +48,7 @@ local function assign(r,s,m,reason)
             -- Cooldowns belong to the previous target, not a newly assigned tank.
             if r:entry(s,'PromisedTimer') then r:set(s,'PromisedTimer',0) end
             r.tankMinimum=nil
+            r.tankHealHold=nil
         end
         r.tankReason=reason
         local msg='Tank selected='..m.name..' id='..m.id..' class='..m.class..' level='..m.level..' reason='..reason
@@ -67,7 +68,7 @@ local function tankHP(r,id)
     local direct=payload and payload[1]=='autolua-hp' and tonumber(payload[3]) or nil
     if direct and direct>0 and direct<=100 then
         if direct<localHp then return direct,'Actors',localHp,direct,age end
-        return localHp,'local',localHp,direct
+        return localHp,'local',localHp,direct,age
     end
     return localHp,'local',localHp,nil
 end
@@ -347,8 +348,8 @@ function M.priorityPullerHeal(r,s)
     return false
 end
 
-local function priorityAA(r,s,id,name,hp,threshold)
-    local hard=hardEncounter(r) or
+local function priorityAA(r,s,id,name,hp,threshold,encounterHard)
+    local hard=encounterHard or
         (r.tankMinimum or 100)<=55
     local now=mq.gettime()
     r.tankAANext=r.tankAANext or {}
@@ -364,7 +365,7 @@ local function priorityAA(r,s,id,name,hp,threshold)
     end
     -- On a hard fight, use instant lifesaving AAs while there is still room
     -- to survive another hit, rather than waiting for near-death health.
-    if hp<=math.max(hardEncounter(r) and 75 or (hard and 55 or 40),r:get(s,'clickhealpoint') or 35) and
+    if hp<=math.max(encounterHard and 75 or (hard and 55 or 40),r:get(s,'clickhealpoint') or 35) and
        (hard or (r:get(s,'ClickHealTimer') or 0)==0) and ready('Burst of Life','Burst of Life') then
         if castBusy(r) then return true end
         r:set(s,'ClickHealTimer','2s')
@@ -384,7 +385,7 @@ local function priorityAA(r,s,id,name,hp,threshold)
         local m=TLO.Group.Member(i)
         sample(num(m.ID()),num(m.PctHPs()))
     end
-    if hp<=(hardEncounter(r) and 60 or 35) and arbitrationSafe(r,id,hp) and
+    if hp<=(encounterHard and 60 or 35) and arbitrationSafe(r,id,hp) and
        (hard or (r:get(s,'ClickHealTimer') or 0)==0) then
         if ready('Divine Arbitration','Divine Arbitration') then
             if castBusy(r) then return true end
@@ -451,6 +452,7 @@ function M.priorityHeal(r,s)
     local name=r:get(s,'tankname')
     local combat=num(TLO.Me.XTarget(1).ID())>0
     if not combat then
+        r.tankHealHold=nil
         if r.tankMinimum then
             r:log('Tank combat end tank='..tostring(name)..' minimum_sampled_hp='..r.tankMinimum)
             r.tankMinimum=nil
@@ -459,19 +461,21 @@ function M.priorityHeal(r,s)
     end
     if id<=0 then return false end
     local base=TLO.Spawn('id '..id)
-    local hp,source,localHp,peerHp=tankHP(r,id)
+    local hp,source,localHp,peerHp,age=tankHP(r,id)
     if hp<=0 then return false end
     local low=not r.tankMinimum or hp<r.tankMinimum
     if low then r.tankMinimum=hp end
-    local sample='Tank sample tank='..tostring(name)..' hp='..hp..' heal_threshold='..tostring(r:get(s,'healpoint'))..' mana='..read(TLO.Me.PctMana())..' source='..source..' local_hp='..localHp..' peer_hp='..tostring(peerHp)
+    local sample='Tank sample tank='..tostring(name)..' hp='..hp..' heal_threshold='..tostring(r:get(s,'healpoint'))..' mana='..read(TLO.Me.PctMana())..' source='..source..' local_hp='..localHp..' peer_hp='..tostring(peerHp)..' peer_age_ms='..tostring(age)
     if low then r:trace(sample..' new_minimum=true')
     else r:traceAction('tank-sample',sample) end
     local threshold=r:get(s,'healpoint') or 80
-    if hardEncounter(r) then threshold=math.max(threshold,95) end
+    local encounterHard=hardEncounter(r)
+    if encounterHard then threshold=math.max(threshold,95) end
     local critical=math.min(threshold,math.max(70,(r:get(s,'bighealpoint') or 60)+10))
+    if hp>critical then r.tankHealHold=nil end
     if num(TLO.Me.Casting.ID())>0 or read(base.Hovering())=='TRUE' or
        read(base.Type())=='Corpse' or num(base.Distance())>(r:get(s,'healspellrange') or 200) then return false end
-    if priorityAA(r,s,id,name,hp,threshold) then return true end
+    if priorityAA(r,s,id,name,hp,threshold,encounterHard) then return true end
     if hp>threshold then return false end
     -- Prevent moderate tank damage from starving a critically injured group member.
     if hp>critical then
@@ -489,7 +493,7 @@ function M.priorityHeal(r,s)
     order[#order+1]='remedyheal1'; order[#order+1]='remedyheal2'
     -- The pack was dealing a full heal's worth of damage in one round.
     -- Use a ready patch heal instead of falling into a slow ward or nuke.
-    if hardEncounter(r) and hp<=critical then
+    if encounterHard and hp<=critical then
         order[#order+1]='patchheal2';order[#order+1]='patchheal'
     end
     -- If both quick remedies are recovering, use an available big direct heal
@@ -511,7 +515,8 @@ function M.priorityHeal(r,s)
             end
             r:log('Priority tank heal tank='..name..' hp='..hp..' spell='..spell)
             local result=r:call('spellqueue',spell,id)
-            if result=='CAST_SUCCESS' or result=='CAST_DISTRACTED' then return true end
+            if result=='CAST_SUCCESS' then r.tankHealHold=nil;return true end
+            if result=='CAST_DISTRACTED' then return true end
             break
         end
     end
@@ -527,14 +532,20 @@ function M.priorityHeal(r,s)
         r:logAction('critical-no-heal','Emergency tank no ready direct heal hp='..hp..
             ' burst='..read(TLO.Me.AltAbilityReady('Burst of Life')())..' choices='..table.concat(readiness,';'))
     end
-    if hardEncounter(r) and hp<=critical then
+    -- Ordinary fights can also become lethal between fast-heal cooldowns.
+    -- Hold optional casts briefly, but never wait indefinitely on a stuck gem.
+    if hp<=critical then
         for _,key in ipairs({'patchheal2','patchheal','remedyheal1','remedyheal2'}) do
             local spell=r:get(s,key)
             local timer=spell and tonumber(TLO.Me.GemTimer(spell).Raw())
-            if spell and spell~='NULL' and num(TLO.Me.Gem(spell)())>0 and timer and timer<=1800 and
+            if spell and spell~='NULL' and num(TLO.Me.Gem(spell)())>0 and timer and timer>=0 and timer<=1800 and
                 num(TLO.Me.CurrentMana())>=num(TLO.Spell(spell).Mana()) then
-                r:logAction('priority-heal-recovery','Holding optional casts for imminent direct heal tank='..name..' hp='..hp..' spell='..spell..' timer_ms='..timer)
-                return true
+                local now=mq.gettime()
+                if not r.tankHealHold or r.tankHealHold.id~=id then r.tankHealHold={id=id,deadline=now+1800} end
+                if now<r.tankHealHold.deadline then
+                    r:logAction('priority-heal-recovery','Holding optional casts for imminent direct heal tank='..name..' hp='..hp..' spell='..spell..' timer_ms='..timer)
+                    return true
+                end
             end
         end
     end

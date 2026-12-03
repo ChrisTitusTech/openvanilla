@@ -42,7 +42,12 @@ function M.busy()
     return num(TLO.Me.Casting.ID())>0 or TLO.Window('CastingWindow').Open()==true
 end
 -- Milliseconds until the current cast completes.
-function M.remaining() return num(TLO.Me.CastTimeLeft()) end
+function M.remaining()
+    local ms=num(TLO.Me.CastTimeLeft())
+    -- The native unsigned countdown can wrap when the cast has just ended.
+    if ms>=2147483648 then ms=ms-4294967296 end
+    return math.max(0,ms)
+end
 function M.stop(r) r:command({},'/stopcast') end
 
 -- Spell gems and protective AAs share completion and client-error handling.

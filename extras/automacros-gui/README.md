@@ -194,6 +194,14 @@ successful casts respect the observed gem cooldown even if a stale buff cache
 requests another refresh. Stacking rejections retain the shared 60-second
 backoff. Protection casts recheck group health before starting.
 
+At critical tank HP, ordinary encounters also hold optional casts for a fast
+heal recovering within 1.8 seconds. The wait is bounded to 1.8 seconds per
+episode so an unusable gem cannot stall the rotation; healing, health recovery
+or combat ending resets it. Detailed HP samples include the Actors snapshot
+age. Encounter classification is reused within a healing decision, with fresh
+checks after protective target acquisition. Wrapped negative cast countdowns
+are treated as finished, preserving the near-completion interruption guard.
+
 ## Shared group camp coordinates
 
 `group-camp.patch` and `camp.lua` add an exact, zone-scoped Y/X/Z camp

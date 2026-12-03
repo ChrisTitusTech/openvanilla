@@ -89,6 +89,10 @@ return function(setup,mock,eq)
     mock.values['Me.CastTimeLeft']='2000'
     r.activeCast={spell='Guardian',targetId=123,protection=true};r.tankWaitNext=0
     eq(Tank.monitorWait(r,true),true,'Guardian yields to a ready heal at 77 percent')
+    mock.values['Me.CastTimeLeft']='4294967230';r.tankWaitNext=0
+    eq(Cast.remaining(),0,'wrapped negative cast countdown is already finished')
+    eq(Tank.monitorWait(r,true),false,'timer underflow cannot interrupt a completed protective cast')
+    mock.values['Me.CastTimeLeft']='2000'
     r.activeCast={spell='Remedy',targetId=123};r.tankWaitNext=0
     eq(Tank.monitorWait(r,true),false,'ordinary tank heal is not cancelled at moderate HP')
     r.activeCast=nil

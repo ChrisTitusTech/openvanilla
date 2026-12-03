@@ -2395,6 +2395,7 @@ require('automacros.tests.test_quests')(setup,mock,eq)
 require('automacros.tests.test_transport')(setup,mock,eq)
 require('automacros.tests.test_buffs')(setup,mock,eq)
 require('automacros.tests.test_divine')(setup,mock,eq)
+require('automacros.tests.test_cleric_recovery')(setup,mock,eq)
 
 require('automacros.tests.test_monk')(setup,mock,eq)
 
