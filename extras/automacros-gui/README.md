@@ -150,7 +150,9 @@ During a pull, the bard stops repeating songs, normal song refreshes,
 slow, melee and burns while incoming mobs are outside the saved camp radius.
 Once the mobs reach camp, normal slow and melee scheduling resumes without
 requiring tank-victim confirmation or a particular mob HP percentage. The
-configured melee assist threshold still applies. This also works when camp
+configured melee assist threshold still applies. Nearby melee engagement and
+stick do not require spell line of sight, matching tank engagement; the
+configured distance limit still applies. This also works when camp
 movement is paused. Fresh monk Actors snapshots detect a separate incoming
 mob during an existing camp fight; the monk's position alone cannot hold an
 already-arrived fight. Emergency mez remains available for in-camp adds.

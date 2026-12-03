@@ -1937,6 +1937,29 @@ for _,id in ipairs({2001,2005,2009}) do mock.values['Spawn[id '..id..'].Distance
 eq(Bard.urgent(rotation),true,'support AA before incoming pack reaches melee')
 eq(bardAA[1],'3506','early Fierce Eye')
 for _,id in ipairs({2001,2005,2009}) do mock.values['Spawn[id '..id..'].Distance']='25' end
+-- A close kill target can be meleeable even when spell LOS reports false.
+do
+    local saved=mock.values
+    mock.values={['Target.ID']='2001',['Me.Combat']='FALSE',['Stick.Status']='OFF',
+        ['Target.MaxRangeTo']='20'}
+    local melee={get=function(_,_,key)
+        return ({UseMelee=1,AutoCampRadius=60,AutoAssistAt=98})[key]
+    end,command=function(_,_,line) mock.commands[#mock.commands+1]=line end}
+    local close={id=2001,hp=98,dist=20,los=false}
+    eq(Bard.engageFocus(melee,close),true,'nearby attack starts without spell LOS')
+    eq(mock.commands[#mock.commands],'/squelch /attack on','attack enabled through false LOS')
+    mock.values['Me.Combat']='TRUE'
+    Bard.engageFocus(melee,close)
+    eq(mock.commands[#mock.commands],'/stick 16 moveback loose uw','close to melee range through false LOS')
+    mock.values['Me.Combat']='FALSE'
+    local before=#mock.commands
+    close.dist=81;Bard.engageFocus(melee,close)
+    close.dist=20;close.hp=99;Bard.engageFocus(melee,close)
+    eq(#mock.commands,before,'distance and assist threshold still prevent engagement')
+    mock.values=saved
+end
+print('PASS bard nearby melee without spell LOS retains distance and assist limits')
+
 -- Single-target mez on adds, no indiscriminate area mez on the kill target.
 rotation:set({},'UseMez',1);rotation:set({},'mezsong','Test Mez');rotation:set({},'UseSlow',1)
 rotation:set({},'slowsong','Test Slow')

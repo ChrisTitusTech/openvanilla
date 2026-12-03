@@ -674,7 +674,9 @@ function M.engageFocus(r,focus)
         stopMelee(r);r:command({},'/squelch /target id '..focus.id);return true
     end
     local range=(r:get({},'AutoCampRadius') or 60)+20
-    if r:get({},'UseMelee')==1 and focus.los and focus.dist<=range and focus.hp<=(r:get({},'AutoAssistAt') or 100) then
+    -- Nearby melee engagement does not require spell line of sight, matching
+    -- the tank. Pull handoff safety runs before this; keep range and assist gates.
+    if r:get({},'UseMelee')==1 and focus.dist<=range and focus.hp<=(r:get({},'AutoAssistAt') or 100) then
         if read(TLO.Me.Combat())~='TRUE' then r:command({},'/squelch /attack on');return true end
         if read(TLO.Stick.Status())=='OFF' then
             local stick=num(TLO.Target.MaxRangeTo())*0.8
