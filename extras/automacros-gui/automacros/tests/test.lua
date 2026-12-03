@@ -1001,7 +1001,7 @@ policy.tankWaitNext=0
 eq(Tank.monitorWait(policy,true),false,'do not abandon equally critical member')
 mock.values['Spawn[id 111].PctHPs']='60'
 policy.tankWaitNext=0
-policy:waitCast(30000)
+eq(policy:waitCast(30000),'CAST_INTERRUPTED','preemption returns an interrupted result')
 eq(mock.commands[#mock.commands],'/stopcast','cast stopped outside predicate')
 print('PASS in-cast HP sampling and guarded emergency cast preemption')
 policy.tankWaitNext=0
@@ -1412,19 +1412,28 @@ policy.tankAANext={};policy.tankMinimum=nil
 policy:set({},'ClickHealTimer',0)
 mock.values['Me.Casting.ID']='0'
 mock.values['Me.XTarget[1].Named']='TRUE'
-mock.values['Spawn[id 123].PctHPs']='95'
+mock.values['Spawn[id 123].PctHPs']='96'
 mock.values['Me.ID']='101';mock.values['Me.PctHPs']='100'
 mock.values['Group.Member[1].ID']='111';mock.values['Group.Member[1].PctHPs']='100'
 mock.values['Group.Member[2].ID']='123';mock.values['Group.Member[2].PctHPs']='95'
 mock.values['Group.Member[3].ID']='124';mock.values['Group.Member[3].PctHPs']='100'
 mock.values['Me.AltAbilityReady[463]']='TRUE'
 mock.values['Me.AltAbilityReady[1065]']='TRUE'
+local protectionCast=require('automacros.cast')
+local originalProtectionAA=protectionCast.aa
+protectionCast.aa=function(r,id) r.funcs.aanow(r,tostring(id),123);return 'CAST_SUCCESS' end
+mock.values['Target.ID']='123';mock.values['Target.BuffsPopulated']='TRUE'
+for _,id in ipairs({463,1065}) do
+    mock.values['Me.AltAbility['..id..'].Spell.Name']='Protection '..id
+    mock.values['Spell[Protection '..id..'].StacksTarget']='TRUE'
+end
 aa=nil
 eq(Tank.priorityHeal(policy,{}),true,'preventive guardian before tank is hurt')
 eq(aa[1],'463','Divine Guardian priority')
 eq(aa[2],123,'guardian applied to tank')
 eq(Tank.priorityHeal(policy,{}),true,'guardian retry paced, regen next')
 eq(aa[1],'1065','Focused Celestial Regeneration priority')
+protectionCast.aa=originalProtectionAA
 mock.values['Spawn[id 123].PctHPs']='52'
 eq(Tank.priorityHeal(policy,{}),true,'hard fight burst before critical HP')
 eq(aa[1],'7689','early Burst of Life')
@@ -2385,6 +2394,7 @@ require('automacros.tests.test_travel')(setup,mock,eq)
 require('automacros.tests.test_quests')(setup,mock,eq)
 require('automacros.tests.test_transport')(setup,mock,eq)
 require('automacros.tests.test_buffs')(setup,mock,eq)
+require('automacros.tests.test_divine')(setup,mock,eq)
 
 require('automacros.tests.test_monk')(setup,mock,eq)
 

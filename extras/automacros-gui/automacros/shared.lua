@@ -649,6 +649,7 @@ function M.buffqueue(r,spell,id)
     local needed,reason=Buffs.needed(spell,id)
     Buffs.logDecision(r,spell,id,reason)
     if not needed then return 'CAST_SKIPPED' end
+    if spell==r:get({},'DivineBuff') and not require('automacros.tank').protectionSafe(r) then return 'CAST_SKIPPED' end
     local result=r:call('spellqueue',spell,id,1)
     if result=='CAST_TAKEHOLD' then Buffs.takeHold(r,spell,id) end
     return result

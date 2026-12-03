@@ -180,6 +180,19 @@ Beacon of Life is prioritized for multiple injured members.
 A cast already in progress is allowed to finish instead of falling through to
 optional actions after a distracted priority heal.
 
+Divine Guardian and Focused Celestial Regeneration check the recipient's
+populated buff cache and stacking before casting. They wait for cast completion
+and record the result; interrupted or unconfirmed requests wait 30 seconds
+before retrying. Needed tank and group heals take priority over these buffs.
+A long protective cast can yield to a ready tank heal when health drops,
+without changing the safeguards for direct and group heal casts.
+
+Divine Intermediation checks spell readiness before queueing and uses the Lua
+cast result to clear its pending request. Failed attempts wait 10 seconds;
+successful casts respect the observed gem cooldown even if a stale buff cache
+requests another refresh. Stacking rejections retain the shared 60-second
+backoff. Protection casts recheck group health before starting.
+
 ## Shared group camp coordinates
 
 `group-camp.patch` and `camp.lua` add an exact, zone-scoped Y/X/Z camp

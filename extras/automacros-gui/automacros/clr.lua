@@ -5,6 +5,8 @@ local TLO, num, on, str, text, eqi, findi = tlo.TLO, tlo.num, tlo.on, tlo.str, t
 local Tank = require('automacros.tank')
 local Catalog = require('automacros.ability_catalog')
 local Buffs = require('automacros.buffs')
+local Cast = require('automacros.cast')
+local mq = require('mq')
 local M = {}
 M.events = {}
 M.binds = {}
@@ -776,7 +778,8 @@ function M.healgroup(r, ...)
     end
     -- =============Main Tank Buff Check
     if num(TLO.Target.ID())==num(r:read(s, 'tankid')) and num(TLO.Target.BuffsPopulated())==1 then
-        if not on(TLO.Spell(str(TLO.Target.Buff(text(r:read(s, 'divinebuff')))())).ID()) and num(r:read(s, 'divinebuffrecast'))~=1 then
+        local divineNeeded=Buffs.needed(r:get(s,'DivineBuff'),r:get(s,'tankid'))
+        if divineNeeded and num(r:read(s, 'divinebuffrecast'))~=1 then
             r:set(s, 'DivineBuffRecast', '1')
             r:set(s, 'bufftimer', '10s')
         end
@@ -791,7 +794,7 @@ function M.healgroup(r, ...)
             r.groupBuffTarget=r:get({},'tankid')
             r:set(s, 'bufftimer', '10s')
         end
-        if on(TLO.Spell(str(TLO.Target.Buff(text(r:read(s, 'divinebuff')))())).ID()) and num(r:read(s, 'divinebuffrecast'))~=0 then
+        if not divineNeeded and num(r:read(s, 'divinebuffrecast'))~=0 then
             r:set(s, 'DivineBuffRecast', '0')
         end
         if on(TLO.Spell(str(TLO.Target.Buff(text(r:read(s, 'tankbuffmatch')))())).ID()) and num(r:read(s, 'tankbuffrecast'))~=0 then
@@ -1014,7 +1017,6 @@ function M.buffcheck(r, ...)
         r:set(s, 'ShiningBuffRecast', '0')
     elseif num(r:read(s, 'divinebuffon'))==1 and num(r:read(s, 'divinebuffrecast'))==1 and not on(TLO.Me.Casting.ID()) and num(TLO.Spell(text(r:read(s, 'divinebuff'))).Range())>num(TLO.Group.Member(text(r:read(s, 'tankname'))).Distance()) and num(TLO.Group.Member(text(r:read(s, 'tankname'))).PctHPs())>=1 and not on(TLO.Group.Member(text(r:read(s, 'tankname'))).Hovering()) and on(TLO.Me.Book(text(r:read(s, 'divinebuff')))()) and num(r:read(s, 'bufftimer'))==0 and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'divinebuff'))).Mana()) then
         r:call('divineusage')
-        r:set(s, 'DivineBuffRecast', '0')
     elseif (on(TLO.Bool(text(r:read(s, 'aurabuff1')))()) and (not on(TLO.Me.Casting.ID())) and not on(TLO.Me.Aura(1).Name.Find(text(r:read(s, 'cleanaura1')))()) and not on(TLO.Me.Aura(2).Name.Find(text(r:read(s, 'cleanaura1')))()) and on(TLO.Me.Book(text(r:read(s, 'aurabuff1')))()) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'aurabuff1'))).Mana())) and needSelf('aurabuff1') then
         r:call('buffqueue', text(r:read(s, 'aurabuff1')), str(TLO.Me.ID()))
     elseif (on(TLO.Bool(text(r:read(s, 'aurabuff2')))()) and (not on(TLO.Me.Casting.ID())) and not on(TLO.Me.Aura(1).Name.Find(text(r:read(s, 'cleanaura2')))()) and not on(TLO.Me.Aura(2).Name.Find(text(r:read(s, 'cleanaura2')))()) and on(TLO.Me.Book(text(r:read(s, 'aurabuff2')))()) and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'aurabuff2'))).Mana())) and needSelf('aurabuff2') then
@@ -1137,6 +1139,12 @@ end
 
 function M.divineusage(r, ...)
     local s = r:frame({}, ...)
+    local spell,id=r:get(s,'DivineBuff'),tonumber(r:get(s,'tankid')) or 0
+    local key=tostring(spell)..':'..id
+    r.divineNext=r.divineNext or {}
+    if r:get(s,'DivineBuffOn')~=1 or id<=0 or Cast.busy() or not Tank.protectionSafe(r) or
+       mq.gettime()<(r.divineNext[key] or 0) or not Buffs.canRetry(r,spell,id) or
+       not on(TLO.Me.Gem(spell)()) or not on(TLO.Me.SpellReady(spell)()) then return 'CAST_SKIPPED' end
     r:set(s, 'Emeralds', str(TLO.FindItem('=Emerald').StackCount()))
     r:set(s, 'Pearls', str(TLO.FindItem('=Pearl').StackCount()))
     if (num(r:read(s, 'emeralds'))<2 and not eqi(text(r:read(s, 'divinebuff')), 'Death Pact')) or (eqi(text(r:read(s, 'divinebuff')), 'Death Pact') and num(r:read(s, 'pearls'))<2) then
@@ -1144,10 +1152,18 @@ function M.divineusage(r, ...)
         r:set(s, 'DivineBuffOn', '0')
         r:set(s, 'changetoini', '1')
     else
-        r:call('buffqueue', text(r:read(s, 'divinebuff')), text(r:read(s, 'tankid')))
-        if on(TLO.Macro.Return.Equal('CAST_SUCCESS')()) or on(TLO.Macro.Return.Equal('CAST_TAKEHOLD')()) then
+        -- Guard before attempting: a cache miss or failed cast must not retry
+        -- every pass. Cooldowns belong to this spell and recipient.
+        r.divineNext[key]=mq.gettime()+10000
+        local result=r:call('buffqueue',spell,id)
+        r.divineNext[key]=mq.gettime()+10000
+        if result=='CAST_SUCCESS' or result=='CAST_TAKEHOLD' then
             r:set(s, 'DivineBuffRecast', '0')
+            local timer=num(TLO.Me.GemTimer(spell).Raw())
+            r.divineNext[key]=mq.gettime()+math.max(3000,timer)
         end
+        r:log('Divine protection result='..tostring(result)..' spell='..spell..' target='..id)
+        return result
     end
     do return nil end
     -- ----------------------------------------------------------------------------

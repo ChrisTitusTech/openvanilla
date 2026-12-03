@@ -5,6 +5,7 @@ local TLO=tlo.TLO
 local read,num=tlo.str,tlo.number
 local Obs=require('automacros.observer')
 local Cast=require('automacros.cast')
+local Buffs=require('automacros.buffs')
 local M={}
 local tankClass={WAR=true,PAL=true,SHD=true}
 local function member(r,base)
@@ -248,14 +249,16 @@ function M.monitorWait(r,canPreempt)
     if source=='Actors' and (age or 9999)>1500 and localHp>40 then return false end
     local cast=r.activeCast
     local hard=hardEncounter(r)
-    if not canPreempt or not cast or hp>(hard and 65 or 40) or Cast.remaining()<=1000 or cast.targetId<=0 then return false end
+    local protection=cast and (cast.protection or cast.spell==r:get({},'DivineBuff'))
+    local limit=protection and math.max(r:get({},'healpoint') or 80,hard and 95 or 0) or (hard and 65 or 40)
+    if not canPreempt or not cast or hp>limit or Cast.remaining()<=1000 or cast.targetId<=0 then return false end
     local retry=r.tankAANext or {}
     local emergency=(hard or (r:get({},'ClickHealTimer') or 0)==0) and
         ((now>=(retry['Burst of Life'] or 0) and read(TLO.Me.AltAbilityReady('Burst of Life')())=='TRUE') or
          (hard and now>=(retry['Divine Arbitration'] or 0) and read(TLO.Me.AltAbilityReady('Divine Arbitration')())=='TRUE' and arbitrationSafe(r,id,hp)))
     -- A nearly finished or quick tank heal is never interrupted. Only an
     -- extended tank cast at near-death HP may give way to a ready instant AA.
-    if cast.targetId==id and not (hp<=(hard and 55 or 25) and Cast.remaining()>(hard and 1000 or 1500) and emergency) then return false end
+    if cast.targetId==id and not protection and not (hp<=(hard and 55 or 25) and Cast.remaining()>(hard and 1000 or 1500) and emergency) then return false end
     -- Group heals can aid the tank; do not interrupt them.
     if cast.spell==r:get({},'groupheal') or cast.spell==r:get({},'groupfastheal') then return false end
     local target=TLO.Spawn('id '..cast.targetId)
@@ -277,6 +280,22 @@ function M.monitorWait(r,canPreempt)
 end
 local function castBusy(r)
     return Cast.busy(),'casting'
+end
+function M.protectionSafe(r)
+    local id=tonumber(r:get({},'tankid')) or 0
+    if id<=0 then return false end
+    if read(TLO.Spawn('id '..id).Hovering())=='TRUE' or read(TLO.Spawn('id '..id).Type())=='Corpse' then return false end
+    local threshold=math.max(r:get({},'healpoint') or 80,hardEncounter(r) and 95 or 0)
+    if tankHP(r,id)<=threshold then return false end
+    local groupThreshold=r:get({},'grouphealpoint') or 75
+    local hp=num(TLO.Me.PctHPs())
+    if hp>0 and hp<=groupThreshold then return false end
+    for i=1,math.min(5,num(TLO.Group.Members())) do
+        local m=TLO.Group.Member(i)
+        local mhp=num(m.PctHPs())
+        if num(m.ID())~=id and mhp>0 and mhp<=groupThreshold then return false end
+    end
+    return true
 end
 -- A puller can be under attack before the cleric acquires an XTarget.
 -- Do not require a damaged XTarget or the legacy 50-unit group-heal gate.
@@ -328,7 +347,7 @@ function M.priorityPullerHeal(r,s)
     return false
 end
 
-local function priorityAA(r,s,id,name,hp,critical)
+local function priorityAA(r,s,id,name,hp,threshold)
     local hard=hardEncounter(r) or
         (r.tankMinimum or 100)<=55
     local now=mq.gettime()
@@ -353,11 +372,11 @@ local function priorityAA(r,s,id,name,hp,critical)
     end
     if hp>75 and not hard then return false end
     local selfHp=num(TLO.Me.PctHPs())
-    local hurt,otherCritical=0,false
+    local hurt,otherNeedsHeal=0,false
     local function sample(memberId,memberHp)
         if memberId~=id and memberId>0 and memberHp>0 then
             if memberHp<=75 then hurt=hurt+1 end
-            if memberHp<=35 then otherCritical=true end
+            if memberHp<=(r:get(s,'grouphealpoint') or 75) then otherNeedsHeal=true end
         end
     end
     sample(num(TLO.Me.ID()),selfHp)
@@ -397,9 +416,32 @@ local function priorityAA(r,s,id,name,hp,critical)
     end
     -- Protective/regen AAs must get a turn before a hard fight's tank is
     -- critical. Do not spend that time on cooldowns when a direct heal is urgent.
-    if hard and hp>critical and not otherCritical then
+    if hard and hp>threshold and not otherNeedsHeal then
         for _,aa in ipairs({{'Divine Guardian',463},{'Focused Celestial Regeneration',1065}}) do
-            if ready(aa[1],aa[2]) then return activate(aa[1],aa[2],id,'preventive') end
+            if ready(aa[1],aa[2]) then
+                local spell=read(TLO.Me.AltAbility(aa[2]).Spell.Name())
+                if spell~='NULL' and spell~='' and not castBusy(r) then
+                    if num(TLO.Target.ID())~=id then
+                        r:command({},'/target id '..id)
+                        r:wait(1000,function() return num(TLO.Target.ID())==id end)
+                    end
+                    -- Unknown target buffs defer protection; heals never depend on this cache.
+                    if M.protectionSafe(r) and Buffs.needed(spell,id) then
+                        if read(TLO.Me.Standing())~='TRUE' then r:command({},'/stand');return true end
+                        if read(TLO.Window('SpellBookWnd').Open())=='TRUE' then r:command({},'/book');return true end
+                        r.tankAANext[aa[1]]=mq.gettime()+30000
+                        r:log('Priority preventive AA tank='..name..' hp='..hp..' ability='..aa[1])
+                        r.activeCast={spell=spell,targetId=id,protection=true}
+                        local result=Cast.aa(r,aa[2])
+                        r.activeCast=nil
+                        local confirmed=result=='CAST_SUCCESS' and read(TLO.Me.AltAbilityReady(aa[2])())=='FALSE'
+                        r.tankAANext[aa[1]]=mq.gettime()+(confirmed and 3000 or 30000)
+                        r:log('Preventive AA result='..result..' ability='..aa[1]..' confirmed='..tostring(confirmed)..
+                            ' retry_ms='..math.max(0,r.tankAANext[aa[1]]-mq.gettime()))
+                        return true
+                    end
+                end
+            end
         end
     end
     return false
@@ -429,7 +471,7 @@ function M.priorityHeal(r,s)
     local critical=math.min(threshold,math.max(70,(r:get(s,'bighealpoint') or 60)+10))
     if num(TLO.Me.Casting.ID())>0 or read(base.Hovering())=='TRUE' or
        read(base.Type())=='Corpse' or num(base.Distance())>(r:get(s,'healspellrange') or 200) then return false end
-    if priorityAA(r,s,id,name,hp,critical) then return true end
+    if priorityAA(r,s,id,name,hp,threshold) then return true end
     if hp>threshold then return false end
     -- Prevent moderate tank damage from starving a critically injured group member.
     if hp>critical then

@@ -45,15 +45,13 @@ end
 function M.remaining() return num(TLO.Me.CastTimeLeft()) end
 function M.stop(r) r:command({},'/stopcast') end
 
--- Cast a memorized, ready spell on the current target and wait for it.
-function M.cast(r,spell)
+-- Spell gems and protective AAs share completion and client-error handling.
+local function perform(r,spell,command,ready)
     local c=state(r)
-    local gem=num(TLO.Me.Gem(spell)())
-    if gem<=0 or TLO.Me.SpellReady(spell)()~=true then return 'CAST_NOTREADY' end
     if M.busy() then return 'CAST_DISTRACTED' end
     mq.doevents()
     c.spell=spell;c.outcome=nil
-    r:command({},'/cast '..gem)
+    r:command({},command)
     -- The cast has started once the client is casting, or, for an instant
     -- spell, once its gem is no longer ready.
     local started=false
@@ -61,7 +59,7 @@ function M.cast(r,spell)
     while mq.gettime()<deadline do
         mq.doevents()
         if c.outcome then break end
-        if M.busy() or TLO.Me.SpellReady(spell)()~=true then started=true;break end
+        if M.busy() or not ready() then started=true;break end
         mq.delay(20)
     end
     if not started then
@@ -69,12 +67,24 @@ function M.cast(r,spell)
         c.spell=nil
         return outcome
     end
-    r:waitCast(num(TLO.Spell(spell).MyCastTime.Raw())+5000)
+    local waitResult=r:waitCast(num(TLO.Spell(spell).MyCastTime.Raw())+5000)
     -- Fizzle, interrupt and take-hold messages arrive as the cast ends.
     mq.delay(50);mq.doevents()
     local outcome=c.outcome
     c.spell=nil
+    if waitResult=='CAST_INTERRUPTED' then return 'CAST_INTERRUPTED' end
     if M.busy() then return 'CAST_UNKNOWN' end
     return outcome or 'CAST_SUCCESS'
+end
+-- Cast a memorized, ready spell on the current target and wait for it.
+function M.cast(r,spell)
+    local gem=num(TLO.Me.Gem(spell)())
+    if gem<=0 or TLO.Me.SpellReady(spell)()~=true then return 'CAST_NOTREADY' end
+    return perform(r,spell,'/cast '..gem,function() return TLO.Me.SpellReady(spell)()==true end)
+end
+function M.aa(r,id)
+    local spell=tlo.str(TLO.Me.AltAbility(id).Spell.Name())
+    if spell=='NULL' or TLO.Me.AltAbilityReady(id)()~=true then return 'CAST_NOTREADY' end
+    return perform(r,spell,'/squelch /alt act '..id,function() return TLO.Me.AltAbilityReady(id)()==true end)
 end
 return M

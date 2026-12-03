@@ -188,7 +188,7 @@ function R:waitCast(ms)
             if self.tankMonitor(self,not done) then
                 Cast.stop(self)
                 mq.delay(1000,idle)
-                return
+                return 'CAST_INTERRUPTED'
             end
             if done then return end
             mq.delay(20)
