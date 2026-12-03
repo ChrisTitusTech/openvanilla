@@ -56,6 +56,7 @@ return function(setup,mock,eq)
     value('Me.AltAbilityReady[Distant Strike]','TRUE');value('Me.AltAbility[Distant Strike].ID',12345)
     value('Me.AltAbility[Distant Strike].Spell.MyRange',300)
     value('Me.AltAbility[Distant Strike].Spell.MyCastTime.Raw',0)
+    value('Me.AltAbility[Distant Strike].Spell.ID',23456)
     value('Me.CombatAbilityReady[Throw Stone]','TRUE');value('Spell[Throw Stone].Range',70)
     value('Me.AltAbility[Moving Mountains].ID',797)
     value('Me.AltAbility[Moving Mountains].Spell.MyRange',100)
@@ -265,8 +266,15 @@ return function(setup,mock,eq)
     assert(commandsSince(before,'/alt act 12345'),'instant tag fires without waiting for movement to stop')
     value('Navigation.Active','FALSE');value('Me.Moving','FALSE')
     eq(r.monk.phase,'awaitAggro','await confirmed aggro')
+    value('Me.Casting.ID',999)
+    tick(r,100)
+    eq(r.monk.action.confirmed,false,'an unrelated self-protection cast cannot confirm the pull tag')
+    value('Me.Casting.ID',0)
     before=#mock.commands;tick(r,100)
     eq(#mock.commands,before,'do not immediately spam ability')
+    tick(r,500)
+    eq(#mock.commands,before,'allow delayed client confirmation before retrying the pull tag')
+    eq(r.monk.action.reported,nil,'do not warn before the full confirmation window')
     tick(r,500)
     assert(commandsSince(before,'/alt act 12345'),'retry unconfirmed AA request')
     value('Me.AltAbilityReady[Distant Strike]','FALSE')
@@ -875,6 +883,23 @@ return function(setup,mock,eq)
     readyDisc(aura,true)
     before=#mock.commands;tick(monk)
     eq(#mock.commands,before,'do not recast existing aura')
+
+    local function abilitySummaries()
+        local n=0
+        for _,line in ipairs(monk.messages) do
+            if line:find('Monk abilities resolved:',1,true) then n=n+1 end
+        end
+        return n
+    end
+    local summaries=abilitySummaries()
+    tick(monk,61000)
+    eq(abilitySummaries(),summaries,'unchanged ability scans do not repeat the full summary')
+    value('Me.CombatAbility[4].Name','NULL')
+    tick(monk,61000)
+    eq(monk.monk.abilities.disc.synergy.name,"Doomwalker's Synergy Rk. II",'idle scans still detect changed learned ranks')
+    eq(abilitySummaries(),summaries+1,'changed learned abilities receive a fresh summary')
+    value('Me.CombatAbility[4].Name',synergy)
+    tick(monk,61000)
 
     -- Post-resurrection recovery: a rejected Breather above its actual
     -- endurance cap must not prevent the monk from sitting and healing.

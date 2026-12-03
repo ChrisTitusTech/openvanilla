@@ -406,7 +406,7 @@ local function pullMethod(r)
         range=math.min(range,300)
         if id>0 and range>0 then
             return {name='Distant Strike',range=range,
-                command='/alt act '..id,ready=aaReady,castTime=num(aa.Spell.MyCastTime.Raw())}
+                command='/alt act '..id,ready=aaReady,castTime=num(aa.Spell.MyCastTime.Raw()),spellId=num(aa.Spell.ID())}
         end
     end
 end
@@ -649,12 +649,14 @@ local function requestTag(r,s,method,t)
     if crowdedTarget(s.pullId) then rejectCrowded(r,s);return end
     if s.faceId~=s.pullId then command(r,'/face fast');s.faceId=s.pullId end
     local ping=math.max(0,num(TLO.EverQuest.Ping()))
-    local confirmWindow=math.max(300,3*ping)
+    -- Native readiness can lag an instant tag by more than one pulse.
+    -- Do not warn or send another tag while that update is still arriving.
+    local confirmWindow=math.max(1000,3*ping)
     s.engageDeadline=s.engageDeadline or (t+5000)
     s.pullTagAt=t
     command(r,method.command)
     s.navApproachRange=nil
-    s.action={name=method.name,ready=method.ready,requested=t,confirmed=false,
+    s.action={name=method.name,ready=method.ready,spellId=method.spellId,requested=t,confirmed=false,
         confirmAt=t+method.castTime+confirmWindow}
     s.nextAction=t+math.max(500,method.castTime+confirmWindow)
     s.phase='awaitAggro'
@@ -665,9 +667,11 @@ end
 local function observeAction(r,s,t)
     local a=s.action
     if not a or a.confirmed then return end
-    if read(a.ready())=='FALSE' or num(TLO.Me.Casting.ID())>0 then
+    -- Self-protection (for example Purify Body) may cast while awaiting
+    -- the tag. Only the tag's own spell can prove pull activation.
+    if read(a.ready())=='FALSE' or ((a.spellId or 0)>0 and num(TLO.Me.Casting.ID())==a.spellId) then
         a.confirmed=true;a.aggroGrace=t+2000
-        r:log('Monk pull activation confirmed: '..a.name..' target='..s.pullId)
+        r:log('Monk pull activation confirmed: '..a.name..' target='..s.pullId..' elapsed_ms='..(t-a.requested))
         status(r,s,'Activated '..a.name..'; waiting for aggro')
     elseif t>=a.confirmAt and not a.reported then
         a.reported=true
@@ -770,14 +774,18 @@ local function discoverAbilities(r,s)
     table.sort(summary)
     s.abilities={disc=disc,aa=aa,skill=skill};s.abilityRetry={};s.abilityPending=nil
     s.abilityLevel=num(TLO.Me.Level());s.nextAbilityScan=now()+60000
-    r:log('Monk abilities resolved: '..(#summary>0 and table.concat(summary,'; ') or 'no classified abilities learned'))
     local unclassified={}
     for base,entry in pairs(learned) do
         if not classified[base] then unclassified[#unclassified+1]=entry.name end
     end
-    if #unclassified>0 then
-        table.sort(unclassified)
-        r:log('Monk learned disciplines not auto-used: '..table.concat(unclassified,'; '))
+    table.sort(unclassified)
+    local resolved=#summary>0 and table.concat(summary,'; ') or 'no classified abilities learned'
+    local unused=table.concat(unclassified,'; ')
+    local signature=resolved..'\n'..unused
+    if s.abilitySummary~=signature then
+        s.abilitySummary=signature
+        r:log('Monk abilities resolved: '..resolved)
+        if unused~='' then r:log('Monk learned disciplines not auto-used: '..unused) end
     end
 end
 local function discActive()

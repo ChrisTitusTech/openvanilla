@@ -708,8 +708,13 @@ the **closest approach** setting (`PullBlockedStandoff`, default 100 units,
 50-250) is skipped. Crowd, path-failure and stalled-movement checks still
 apply.
 It resolves the actual AA ID, confirms its target and ability activation
-using casting/cooldown state, and retries from the same safe position until
+using Distant Strike's own casting/cooldown state, and retries from the same safe position until
 actual extended-target aggro is confirmed (internal safety limit: 5 seconds).
+Unrelated self-protection casts cannot confirm the tag. Confirmation may
+complete immediately, but warnings and retries wait at least one second
+(or three times the client ping, if longer) for the client state update.
+Successful confirmations log elapsed milliseconds. Periodic ability scans
+report their full learned-ability summary only when its contents change.
 The activation-timeout setting and GUI control have been removed; old INI
 entries are ignored. During approach, a closer mob previously rejected for
 blocked LOS becomes eligible immediately when it is visible and in AA range.
