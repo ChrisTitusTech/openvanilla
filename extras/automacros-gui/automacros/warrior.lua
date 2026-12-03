@@ -238,18 +238,17 @@ function M.mitigate(r,hard)
         end
         return false
     end
-    -- Long defensive cooldowns are reserved for named or three-plus actual
-    -- encounter NPCs. Routine absorption and short Flash of Anger remain
-    -- available on ordinary fights; never overwrite a strong active disc.
+    -- Near-death avoidance must precede sustained mitigation and may replace
+    -- a failing major defense. A small fight can also overwhelm healing,
+    -- and starting another sustained disc costs a pulse.
+    if hard and hp<=25 and disc('missall',25,true,true) then return true end
+    -- Named, three-plus and health-escalated encounters may spend long
+    -- cooldowns. Routine fights retain absorption and short Flash of Anger.
     if hard and disc('meleemit',100,true) then return true end
     if hard and aa('Brace for Impact',1686,100) then return true end
     if disc('absorball',hard and 85 or 65,false) then return true end
     if hard and aa("Warlord's Tenacity",300,85) then return true end
     if hard and disc('bmdisc',80,false) then return true end
-    -- At near-death HP a sustained mitigation disc alone is demonstrably
-    -- insufficient. Allow short complete avoidance to take over in a hard
-    -- encounter, without replacing a healthy tank's active major defense.
-    if hard and hp<=25 and disc('missall',25,true,true) then return true end
     if disc('parryall',50,true) then return true end
     if hard and disc('missall',35,true) then return true end
     if hp<=40 then
@@ -554,13 +553,30 @@ function M.tick(r)
         M.stopCampReturn(r)
         if w.firstHostile then r:log('Engagement ended');w.firstHostile=nil;w.confirmed=nil end
         r.warriorBadAggro=0;r.warriorHardEncounter=false;w.threat=nil;w.threatRetry={};w.pickupNext={}
+        w.criticalSince=nil;w.healthEscalated=nil
         Coord.publish(r,0)
         if not yes(TLO.Me.Combat()) and num(TLO.Me.XTarget(1).ID())==0 then r:call('downtimediscs') end
         r:call('sitcheck')
         return
     end
     w.firstHostile=w.firstHostile or now
-    local hard=#list>=3
+    -- Latch danger until combat clears. One transient dip preserves long
+    -- cooldowns, but two critical samples 1-10s apart (even across a heal)
+    -- or a single near-death sample must unlock them on small encounters.
+    local hp=num(TLO.Me.PctHPs())
+    if hp>0 and not w.healthEscalated then
+        local reason
+        if hp<=15 then reason='near-death'
+        elseif hp<=35 then
+            if not w.criticalSince or now-w.criticalSince>10000 then w.criticalSince=now
+            elseif now-w.criticalSince>=1000 then reason='repeated-critical-health' end
+        end
+        if reason then
+            w.healthEscalated=true
+            r:log('Warrior defense escalation reason='..reason..' hp='..hp..' hostile_count='..#list)
+        end
+    end
+    local hard=#list>=3 or w.healthEscalated==true
     for _,mob in ipairs(list) do if mob.named then hard=true;break end end
     if r.warriorHardEncounter~=hard then
         r:log('Warrior defense policy hard='..tostring(hard)..' hostile_count='..#list)

@@ -296,7 +296,13 @@ direct heals, cures and damage remain independent of buff-stack checks.
 ## Hard-encounter survival and recovery
 
 The warrior starts major mitigation on named or three-plus hostile encounters
-before routine threat actions. Cleric instant heals and safe Divine
+before routine threat actions. Smaller encounters also escalate after two HP
+samples at or below 35%, 1-10 seconds apart, or immediately at 15% HP or below.
+Healing between samples does not hide repeated damage spikes. Escalation stays
+active until no encounter hostiles remain. At 25% HP or below in an escalated
+or hard fight, ready Fortitude takes priority over starting sustained mitigation
+and may replace a failing active defense. Unavailable abilities still fall
+through to the next ready defense. Cleric instant heals and safe Divine
 Arbitration are eligible earlier on hard fights, including guarded
 preemption of long casts. Bard crowd control and critical group-support
 AAs receive priority as packs approach camp. The monk rejects crowded

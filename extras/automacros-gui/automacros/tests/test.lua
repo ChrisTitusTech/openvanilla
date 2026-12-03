@@ -1247,7 +1247,7 @@ do
 end
 print('PASS hard-fight emergency avoidance overrides sustained mitigation at near-death HP')
 
--- A low-health ordinary encounter must not spend long defensive cooldowns.
+-- A single moderate dip in an ordinary encounter preserves long cooldowns.
 -- The count is unique living hostile NPCs, not the number of nearby spawns.
 do
     local saved=mock.values
@@ -1288,6 +1288,64 @@ do
     mock.values=saved
 end
 print('PASS warrior named and three-hostile long-defense policy')
+
+-- Replay the wipe's small-encounter health collapse through the full tick:
+-- recovery between critical samples must not hide a failing defense.
+do
+    local saved,savedTime=mock.values,mock.time
+    mock.values={['Me.PctHPs']='35',['Me.Combat']='TRUE',['Me.Standing']='TRUE',
+        ['Me.ActiveDisc.Name']='Courageous Defense',['Me.Endurance']='20000',
+        ['Me.XTarget']='1',['Me.XTargetSlots']='13',['Target.ID']='801',
+        ['Me.XTarget[1].ID']='801',['Me.XTarget[1].Type']='NPC',
+        ['Me.XTarget[1].PctHPs']='100',['Me.XTarget[1].Distance']='10',
+        ['Me.XTarget[1].Named']='FALSE',['Me.XTarget[1].PctAggro']='100',
+        ['Me.CombatAbilityReady[Last Stand Discipline]']='TRUE',
+        ['Me.CombatAbilityReady[Fortitude Discipline]']='TRUE'}
+    local function fighter()
+        local w=setup('war')
+        w.funcs.checkaggro=function() end;w.funcs.sitcheck=function() end
+        w:set({},'meleemit','Last Stand Discipline');w:set({},'missall','Fortitude Discipline')
+        return w
+    end
+    local w=fighter()
+    War.tick(w);eq(w.warriorHardEncounter,false,'first 35 percent sample preserves cooldowns')
+    mock.time=mock.time+999
+    War.tick(w);eq(w.warriorHardEncounter,false,'rapid pulses are not separate critical samples')
+    mock.values['Me.PctHPs']='100';War.tick(w)
+    mock.time=mock.time+1;mock.values['Me.PctHPs']='35'
+    War.tick(w);eq(w.warriorHardEncounter,true,'second critical sample escalates one ordinary mob')
+    eq(w.warrior.pending.spell,'Last Stand Discipline','escalation replaces weak AC defense')
+    mock.values['Me.ActiveDisc.Name']='NULL';War.updateDisc(w)
+    eq(mock.commands[#mock.commands],'/doability "Last Stand Discipline"','activate sustained mitigation after replacement')
+    mock.values['Me.CombatAbilityReady[Last Stand Discipline]']='FALSE';War.updateDisc(w)
+    mock.values['Me.PctHPs']='100';War.tick(w)
+    eq(w.warriorHardEncounter,true,'healing does not clear escalation mid-fight')
+    mock.values['Me.XTarget']='0';mock.values['Me.XTarget[1].ID']='0';War.tick(w)
+    eq(w.warriorHardEncounter,false,'combat clear resets defense policy')
+    eq(w.warrior.healthEscalated,nil,'combat clear resets health latch')
+    eq(w.warrior.criticalSince,nil,'combat clear resets critical sampling')
+
+    mock.values['Me.XTarget']='1';mock.values['Me.XTarget[1].ID']='801'
+    mock.values['Me.CombatAbilityReady[Last Stand Discipline]']='TRUE'
+    mock.values['Me.PctHPs']='30'
+    local stale=fighter();War.tick(stale)
+    mock.time=mock.time+10001;War.tick(stale)
+    eq(stale.warriorHardEncounter,false,'old isolated critical sample expires')
+
+    mock.values['Me.PctHPs']='15';mock.values['Me.ActiveDisc.Name']='Courageous Defense'
+    local dying=fighter();War.tick(dying)
+    eq(dying.warriorHardEncounter,true,'single near-death sample escalates immediately')
+    eq(dying.warrior.pending.spell,'Fortitude Discipline','near-death avoidance precedes ready sustained mitigation')
+    eq(mock.commands[#mock.commands],'/stopdisc','near-death replacement requested')
+    mock.values['Me.ActiveDisc.Name']='NULL';War.updateDisc(dying)
+    eq(mock.commands[#mock.commands],'/doability "Fortitude Discipline"','near-death avoidance activated')
+
+    mock.values['Me.CombatAbilityReady[Fortitude Discipline]']='FALSE'
+    local fallback=fighter();War.tick(fallback)
+    eq(fallback.warrior.pending.spell,'Last Stand Discipline','unavailable avoidance falls back to sustained mitigation')
+    mock.values=saved;mock.time=savedTime
+end
+print('PASS small-encounter health escalation, emergency priority, cooldown fallback and combat reset')
 
 -- Defense family can be confirmed by its effect even if the UI label
 -- and readiness report are unreliable. Record diagnostic equipment data.
