@@ -30,10 +30,10 @@
         <tbody id="characters"></tbody>
       </table>
     </div>
-    <section aria-label="Party chat"><h2>Party chat</h2><div id="chat" class="chat-feed"></div></section>
+    <section aria-label="Party chat"><h2>Party chat</h2><form id="tell-form"><label>From <select id="tell-from"></select></label> <label>To <input id="tell-to" required pattern="[A-Za-z][A-Za-z0-9_.]*"></label> <label>Message <input id="tell-message" required maxlength="500"></label> <button>Send tell</button> <span id="tell-status" role="status"></span></form><div id="chat" class="chat-feed"></div></section>
     <noscript><p class="notice">Enable JavaScript to load character status.</p></noscript>
   </main>
-  <footer><span id="snapshot">Waiting for data.</span><span>Refresh 10s · Stale after 30s · Read-only</span></footer>
+  <footer><span id="snapshot">Waiting for data.</span><span>Refresh 10s · Stale after 30s</span></footer>
   <template id="character-template">
     <tr class="character">
       <th scope="row" class="character-cell"><div class="character-heading"><span class="name"></span><span class="badge freshness"></span></div><span class="identity"></span><div class="xp"><span>XP</span><progress class="meter xp-meter" max="100" value="0" aria-label="Level experience"></progress><span class="xp-value">--</span></div></th>

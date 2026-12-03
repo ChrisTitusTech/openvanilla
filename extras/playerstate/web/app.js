@@ -24,6 +24,9 @@ function render() {
   const collectorStale = !latest || latest.stale || latest.age_seconds + elapsed > 30;
   const stale = char => connectionError || collectorStale || char.stale || char.age_seconds + elapsed > 30;
   const fresh = characters.filter(char => !stale(char));
+  const selected = byId('tell-from').value;
+  byId('tell-from').replaceChildren(...fresh.map(c => new Option(c.character, JSON.stringify([c.server, c.character]))));
+  if ([...byId('tell-from').options].some(o => o.value === selected)) byId('tell-from').value = selected;
   byId('total').textContent = latest ? characters.length : '--';
   byId('fresh').textContent = latest ? fresh.length : '--';
   byId('combat').textContent = latest ? fresh.filter(char => char.in_combat).length : '--';
@@ -110,6 +113,19 @@ function render() {
     const row = document.createElement('p');
     const time = new Date(message.at * 1000).toLocaleTimeString();
     row.textContent = `${time} [${message.channel}${message.channel === 'Tell' ? ' to ' + message.recipient : ''}] ${message.text}`;
+    if (message.channel === 'Tell') {
+      const sender = message.text.match(/^(.+?) tells you,/);
+      if (sender) {
+        const reply = document.createElement('button');
+        reply.textContent = 'Reply';
+        reply.onclick = () => {
+          byId('tell-from').value = JSON.stringify([message.server, message.recipient]);
+          byId('tell-to').value = sender[1];
+          byId('tell-message').focus();
+        };
+        row.append(reply);
+      }
+    }
     return row;
   }));
   if (atBottom) feed.scrollTop = feed.scrollHeight;
@@ -145,3 +161,16 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) refr
 setInterval(() => { if (!document.hidden) refresh(); }, 10000);
 setInterval(() => { if (!document.hidden && latest) render(); }, 5000);
 refresh();
+
+byId('tell-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  try {
+    const [server, character] = JSON.parse(byId('tell-from').value);
+    const response = await fetch('/api/tell', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({server, character, recipient: byId('tell-to').value, message: byId('tell-message').value})});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    byId('tell-status').textContent = 'Queued for delivery';
+    byId('tell-message').value = '';
+  } catch (error) { byId('tell-status').textContent = error.message; }
+});

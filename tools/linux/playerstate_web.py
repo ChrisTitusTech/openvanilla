@@ -5,6 +5,9 @@ from functools import partial
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
+import re
+import uuid
+import time
 from pathlib import Path
 import sys
 from urllib.parse import urlsplit
@@ -59,6 +62,36 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self.respond(200, (ASSETS / name).read_bytes(), content_type, head)
         else:
             self.respond(404, b'Not found\n', 'text/plain; charset=utf-8', head)
+
+    def do_POST(self):
+        try:
+            if self.path != '/api/tell' or self.headers.get('Sec-Fetch-Site') == 'cross-site':
+                raise ValueError('Invalid request')
+            if self.headers.get('Content-Type') != 'application/json':
+                raise ValueError('JSON required')
+            size = int(self.headers.get('Content-Length', '0'))
+            if not 0 < size <= 4096:
+                raise ValueError('Invalid request size')
+            data = json.loads(self.rfile.read(size))
+            recipient, message = data['recipient'], data['message']
+            if not isinstance(recipient, str) or not re.fullmatch(r'[A-Za-z][A-Za-z0-9_.]*', recipient):
+                raise ValueError('Invalid recipient')
+            if not isinstance(message, str) or not message.strip() or len(message) > 500 or any(ord(c) < 32 for c in message):
+                raise ValueError('Invalid message')
+            state = read_state(self.snapshot_path, self.max_age)
+            if not any(c['character'] == data['character'] and c['server'] == data['server'] and not c['stale'] for c in state['characters']):
+                raise ValueError('Character is not active')
+            queue = self.snapshot_path.parent / 'playerstate-tells'
+            queue.mkdir(exist_ok=True)
+            if not all(re.fullmatch(r'[A-Za-z0-9_]+', data[k]) for k in ('character', 'server')):
+                raise ValueError('Invalid character identity')
+            target = queue / (data['server'] + '-' + data['character'] + '.tell')
+            temp = queue / (uuid.uuid4().hex + '.tmp')
+            temp.write_text(str(int(time.time()) + 30) + '\n' + recipient + '\n' + message, encoding='utf-8')
+            os.replace(temp, target)
+            self.respond(202, b'{"status":"queued"}', 'application/json')
+        except (ValueError, KeyError, TypeError, OSError) as error:
+            self.respond(400, json.dumps({'error': str(error)}).encode(), 'application/json')
 
     def do_GET(self):
         self.serve()

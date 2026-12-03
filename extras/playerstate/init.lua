@@ -31,7 +31,8 @@ end
 local chat={}
 local events={}
 local function capture(channel)
-    return function(line)
+    return function(line, speaker)
+        if channel == 'Shout' and not mq.TLO.Spawn('pc =' .. tostring(speaker)).ID() then return end
         chat[#chat+1]={channel=channel,text=line:sub(1,2048),at=os.time(),zone=mq.TLO.Zone.ID()}
         while #chat>100 do table.remove(chat,1) end
     end
@@ -49,6 +50,17 @@ end)
 print('playerstate: automatic collector selection enabled')
 while running do
     mq.doevents()
+    local path = mq.configDir .. '/playerstate-tells/' .. mq.TLO.EverQuest.Server() .. '-' .. mq.TLO.Me.CleanName() .. '.tell'
+    local file = io.open(path, 'rb')
+    if file then
+        local expires, recipient, message = tonumber(file:read('*l')), file:read('*l'), file:read('*a')
+        file:close()
+        os.remove(path)
+        if expires and expires >= os.time() and recipient and recipient:match('^[%a][%w_.]*$')
+            and message and #message <= 500 and not message:find('%c') then
+            mq.cmd('/tell ' .. recipient .. ' ' .. message)
+        end
+    end
     elect()
     local now = os.time()
     local sample = state.sample(mq, now)
