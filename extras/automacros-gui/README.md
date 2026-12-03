@@ -184,6 +184,7 @@ Divine Guardian and Focused Celestial Regeneration check the recipient's
 populated buff cache and stacking before casting. They wait for cast completion
 and record the result; interrupted or unconfirmed requests wait 30 seconds
 before retrying. Needed tank and group heals take priority over these buffs.
+The legacy heal queue cannot dispatch a second, unpaced protective-AA rotation.
 A long protective cast can yield to a ready tank heal when health drops,
 without changing the safeguards for direct and group heal casts.
 

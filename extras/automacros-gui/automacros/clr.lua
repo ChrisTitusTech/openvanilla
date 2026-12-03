@@ -583,14 +583,8 @@ function M.healqueue(r, ...)
     if num(r:read(s, 'nextid'))==num(TLO.Me.ID()) and num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())<=num(r:read(s, 'healpoint')) and on(TLO.Me.AltAbilityReady('Divine Retribution')()) then
         r:call('aanow', '392')
     end
-    if num(r:read(s, 'nextid'))==num(r:read(s, 'tankid')) and num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())>num(r:read(s, 'bighealpoint')) and (num(TLO.Me.XTarget())>2 or on(TLO.Spawn('id '..str(TLO.Me.XTarget(1).ID())..' radius 100').Named())) then
-        if on(TLO.Me.AltAbilityReady(463)()) then
-            r:call('aanow', '463', text(r:read(s, 'tankid')))
-        end
-        if on(TLO.Me.AltAbilityReady(1065)()) then
-            r:call('aanow', '1065', text(r:read(s, 'tankid')))
-        end
-    end
+    -- Preventive AAs belong to Tank.priorityHeal's confirmed, paced policy.
+    -- The legacy heal fallback must never interrupt a heal to retry them.
     -- =====Determine which heal to use
     if on(TLO.Me.SpellReady(text(r:read(s, 'patchheal2')))()) and (num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())<=num(r:read(s, 'patchheal2point'))) and (num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())>=1) and num(TLO.Me.XTarget())>=1 and num(TLO.Me.CurrentMana())>num(TLO.Spell(text(r:read(s, 'patchheal2'))).Mana()) then
         r:set(s, 'nexthealspell', text(r:read(s, 'patchheal2')))

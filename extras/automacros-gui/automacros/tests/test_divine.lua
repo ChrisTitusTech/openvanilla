@@ -122,6 +122,17 @@ return function(setup,mock,eq)
     local before=heals
     eq(require('automacros.shared').buffqueue(r,'Divine',123),'CAST_SKIPPED','buffqueue rechecks healing need after target acquisition')
     eq(heals,before,'unsafe protection never reaches spellqueue')
+    -- The legacy fallback previously bypassed the preventive-AA policy.
+    mock.values['Spawn[id 123].PctHPs']='77';mock.values['Spawn[id 123].Type']='PC'
+    mock.values['Me.XTarget']='3';mock.values['Me.AltAbilityReady[463]']='TRUE'
+    mock.values['Me.AltAbilityReady[1065]']='TRUE'
+    r.tankAANext={['Divine Guardian']=mq.gettime()+30000}
+    local fallbackAAs,fallbackHeal=0,nil
+    r.funcs.aanow=function() fallbackAAs=fallbackAAs+1 end
+    r.funcs.autocastmemorized=function(_,spell) fallbackHeal=spell;return 'CAST_SUCCESS' end
+    r:call('healqueue',123)
+    eq(fallbackAAs,0,'legacy healqueue cannot bypass Guardian/regen retry policy')
+    eq(fallbackHeal,'Remedy','legacy fallback still delivers the needed direct heal')
     mock.values=saved;mock.time=time
     print('PASS Divine completion, target effects, failure backoff, Lua results and healing priority')
 end
