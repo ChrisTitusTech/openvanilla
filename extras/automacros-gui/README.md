@@ -370,6 +370,9 @@ for named NPCs or at least three distinct living hostile NPCs within
 100 units. Nearby neutral spawns and duplicate extended-target slots do
 not count. Routine AC defense, absorption, shield reactions and short
 emergency Flash of Anger remain available on ordinary encounters.
+AC defense activation allows 2.5 seconds for client confirmation before
+counting a failure toward rank fallback. Ready Fortitude can preempt that
+confirmation wait at 25% HP or below on a hard or health-escalated fight.
 
 The tank can engage a validated
 living encounter beyond the legacy 60-unit gate when it is visible and
@@ -381,7 +384,10 @@ Before starting melee, the warrior
 may draw a confirmed living extended target toward camp with a learned
 Warlord's Grasp or Grappling Strike AA, or use single-target hate (Blast
 of Anger, learned Roar/Shout discipline, Ageless Enmity). It checks actual
-ability range, line of sight and readiness. A native spawn scan covering
+ability range, line of sight and readiness.
+Forced-movement pickup requires more than 30 units and more than the native
+melee range; nearby lost aggro still permits single-target hate abilities.
+The native spawn scan covering
 45 units around both the tank and target defers distant pickup if three
 or more NPCs are present or the local encounter already has three mobs.
 Normal melee taunt still works. Area hate abilities are eligible only

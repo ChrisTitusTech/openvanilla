@@ -55,7 +55,10 @@ local function request(r,spell,now)
     local w=state(r)
     defenseDiagnostic(r,spell)
     cmd(r,string.format('/doability %q',spell))
-    w.pending={spell=spell,kind='activate',deadline=now+1000,requested=now}
+    -- The AC defense's active effect can arrive after its readiness update.
+    -- A one-second timeout falsely disabled Courageous Defense in live play.
+    local confirmationMs=spell==r:get({},'defenseac') and 2500 or 1000
+    w.pending={spell=spell,kind='activate',deadline=now+confirmationMs,requested=now}
     w.retry[spell]=now+1000
 end
 -- Two failed attempts to activate a selected AC defense are enough to
@@ -110,7 +113,7 @@ function M.updateDisc(r)
         w.pending=nil
         w.failures[p.spell]=0
         w.retry[p.spell]=math.max(now+500,p.requested+recast)
-        r:log('Discipline confirmed spell='..p.spell..' active='..active..' ready_after='..tostring(ready)..' hp='..read(TLO.Me.PctHPs())..' endurance='..read(TLO.Me.Endurance()))
+        r:log('Discipline confirmed spell='..p.spell..' active='..active..' ready_after='..tostring(ready)..' hp='..read(TLO.Me.PctHPs())..' endurance='..read(TLO.Me.Endurance())..' elapsed_ms='..(now-p.requested))
     elseif now>=p.deadline then
         w.pending=nil
         w.retry[p.spell]=now+math.max(3000,math.min(recast,12000))
@@ -241,6 +244,16 @@ function M.mitigate(r,hard)
     -- Near-death avoidance must precede sustained mitigation and may replace
     -- a failing major defense. A small fight can also overwhelm healing,
     -- and starting another sustained disc costs a pulse.
+    if hard and hp<=25 and w.pending and w.pending.spell==r:get({},'defenseac') then
+        -- The AC confirmation grace must not hold a ready emergency defense.
+        local pending=w.pending
+        w.pending=nil
+        if disc('missall',25,true,true) then
+            r:log('Discipline confirmation preempted spell='..pending.spell..' reason=emergency-avoidance')
+            return true
+        end
+        w.pending=pending
+    end
     if hard and hp<=25 and disc('missall',25,true,true) then return true end
     -- Named, three-plus and health-escalated encounters may spend long
     -- cooldowns. Routine fights retain absorption and short Flash of Anger.
@@ -401,7 +414,11 @@ local function pickup(r,chosen,threatOnly)
     end
     -- A learned grasp actually pulls a straggler closer; use targeted hate
     -- as the fallback. Never spend either on a non-XTarget NPC.
-    if not threatOnly and outside and (aa("Warlord's Grasp") or aa('Grappling Strike')) then return true end
+    -- Normal stick positioning can leave a mob just outside weapon range.
+    -- Reserve forced movement for a real straggler; nearby lost hate can
+    -- still use the targeted threat abilities below.
+    if not threatOnly and distance>math.max(30,melee) and
+        (aa("Warlord's Grasp") or aa('Grappling Strike')) then return true end
     if not needHate then return false end
     if not outside and yes(TLO.Me.AbilityReady('Taunt')()) and action(r,'ability:Taunt',1000,'/squelch /doability Taunt') then return issued('Taunt') end
     -- A sleeping add must never receive damage or forced movement.

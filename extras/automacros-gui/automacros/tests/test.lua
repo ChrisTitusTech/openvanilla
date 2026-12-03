@@ -627,6 +627,28 @@ do
     War.tick(w);eq(#mock.commands,count,'no ranged ability through geometry')
     value('Target.LineOfSight','TRUE');aa("Warlord's Grasp",1234,70,true)
     War.tick(w);eq(#mock.commands,count,'respect actual ability range')
+    -- Camp melee positioning fluctuates around the native weapon range.
+    -- Do not spend forced movement whenever a mob steps a few units out.
+    value('Me.Combat','TRUE');value('Stick.Status','ON')
+    value('Me.XTarget[1].Distance',22);value('Target.Distance3D',22)
+    value('Me.XTarget[1].PctAggro',100);value('Target.MaxRangeTo',18)
+    mock.time=mock.time+3300;count=#mock.commands
+    War.tick(w)
+    for i=count+1,#mock.commands do
+        assert(mock.commands[i]~='/squelch /alt act 1234','no grasp on a nearby mob already held by the tank')
+    end
+    value('Me.XTarget[1].PctAggro',10);aa('Blast of Anger',3646,80,true)
+    mock.time=mock.time+3300;count=#mock.commands
+    War.tick(w)
+    local hate=false
+    for i=count+1,#mock.commands do if mock.commands[i]=='/squelch /alt act 3646' then hate=true end end
+    assert(hate,'nearby lost hate still gets a targeted pickup')
+    value('Me.XTarget[1].Distance',40);value('Target.Distance3D',40)
+    value('Me.XTarget[1].PctAggro',100);mock.time=mock.time+3300;count=#mock.commands
+    War.tick(w)
+    local grasp=false
+    for i=count+1,#mock.commands do if mock.commands[i]=='/squelch /alt act 1234' then grasp=true end end
+    assert(grasp,'a real straggler still gets pulled closer')
     nearby={target,spawn(902,84,0),spawn(903,86,0)};mock.time=mock.time+600
     w.warriorHostileCount=2;w.warriorXTIds={[901]=true,[902]=true}
     eq(War.safeAreaAggro(w),false,'area threat cannot acquire a neutral bystander')
@@ -1124,6 +1146,35 @@ eq(Tank.priorityHeal(policy,{}),false,'stale remote low HP ignored')
 print('PASS conservative direct tank HP selection and local fallback')
 
 -- Explicit learned defensive fallback after repeated unconfirmed activations.
+do
+    local saved=mock.values
+    mock.values={['Me.ActiveDisc.Name']='NULL',['Me.Endurance']=10000,
+        ['Me.CombatAbilityReady[Stout Defense Rk. II]']='TRUE',
+        ['Spell[Stout Defense Rk. II].RecastTime.Raw']=12000}
+    local delayed=setup('war');delayed:set({},'defenseac','Stout Defense Rk. II')
+    eq(War.discipline(delayed,'Stout Defense Rk. II',true),'PENDING','delayed AC defense request')
+    mock.time=mock.time+1100;War.updateDisc(delayed)
+    assert(delayed.warrior.pending,'allow AC defense client state more than one second to arrive')
+    eq(delayed.warrior.failures['Stout Defense Rk. II'],nil,'latency is not an activation failure')
+    mock.time=mock.time+700;mock.values['Me.ActiveDisc.Name']='Stout Defense Rk. II'
+    War.updateDisc(delayed)
+    eq(delayed.warrior.pending,nil,'late active defense confirms without retrying')
+    eq(delayed.warrior.failures['Stout Defense Rk. II'],0,'late success clears failure counter')
+    eq(delayed:get({},'defenseac'),'Stout Defense Rk. II','retain strongest learned defense')
+    mock.values['Me.ActiveDisc.Name']='NULL'
+    local emergency=setup('war');emergency:set({},'defenseac','Stout Defense Rk. II')
+    emergency:set({},'missall','Fortitude Discipline')
+    eq(War.discipline(emergency,'Stout Defense Rk. II',true),'PENDING','AC confirmation before health crash')
+    mock.values['Me.PctHPs']=15
+    eq(War.mitigate(emergency,true),false,'unavailable Fortitude does not discard pending AC defense')
+    eq(emergency.warrior.pending.spell,'Stout Defense Rk. II','retain pending defense without emergency alternative')
+    mock.values['Me.CombatAbilityReady[Fortitude Discipline]']='TRUE'
+    eq(War.mitigate(emergency,true),true,'ready Fortitude preempts AC confirmation grace')
+    eq(emergency.warrior.pending.spell,'Fortitude Discipline','emergency avoidance is pending immediately')
+    mock.values=saved
+end
+print('PASS delayed warrior AC defense confirmation without false failure')
+
 local fallback=setup('war')
 fallback:set({},'defenseac','Stout Defense Rk. II')
 mock.values['Me.ActiveDisc.Name']='NULL'
@@ -1136,12 +1187,12 @@ mock.values['Me.CombatAbility[Steadfast Defense Rk. II]']='7'
 mock.values['Me.CombatAbilityReady[Steadfast Defense Rk. II]']='TRUE'
 eq(War.discipline(fallback,'Stout Defense Rk. II',true),'PENDING','first attempt')
 fallback:call('event_discreject','You must meet the combat ability requirements.')
-mock.time=mock.time+1100
+mock.time=mock.time+2600
 War.updateDisc(fallback)
 assert(fallback.messages[#fallback.messages]:find('You must meet',1,true))
 mock.time=mock.time+12000
 eq(War.discipline(fallback,'Stout Defense Rk. II',true),'PENDING','second attempt')
-mock.time=mock.time+1100
+mock.time=mock.time+2600
 War.updateDisc(fallback)
 eq(fallback:get({},'defenseac'),'Steadfast Defense Rk. II','learned fallback selected')
 eq(War.ready(fallback,'Stout Defense Rk. II'),false,'unconfirmed original suppressed')
