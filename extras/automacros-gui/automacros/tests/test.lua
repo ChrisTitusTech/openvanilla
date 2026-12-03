@@ -1693,7 +1693,8 @@ for _,name in pairs(names) do mock.values['Me.BuffDuration['..name..'].Raw']='60
 mock.values['FindItem[Test Click].ID']='1'
 mock.values['Me.ItemReady[Test Click]']='TRUE'
 mock.values["Me.BuffDuration[Item Benefit: Doben's Spry Sonata Rk. II].Raw"]='0'
-eq(Bard.scheduleCombat(rotation),false,'do not click item when core deadline is close')
+eq(Bard.scheduleCombat(rotation),true,'refresh core instead of clicking when deadlines are close')
+assert(selected~='Test Click','core deadline cannot be spent on the item')
 for _,name in pairs(names) do mock.values['Me.BuffDuration['..name..'].Raw']='15000' end
 eq(Bard.scheduleCombat(rotation),true,'item only when core has time')
 eq(selected,'Test Click','item after core schedule')
@@ -1711,7 +1712,8 @@ eq(Bard.scheduleCombat(rotation),true,'secondary if core has sufficient slack')
 eq(selected,'Arcane','secondary still refreshed when safe')
 for _,name in pairs(names) do mock.values['Me.BuffDuration['..name..'].Raw']='10000' end
 mock.values['FindItem[Test Click].CastTime.Raw']='8000'
-eq(Bard.scheduleCombat(rotation),false,'actual long item cast must fit core deadline')
+eq(Bard.scheduleCombat(rotation),true,'refresh core when a long item cannot fit upcoming deadlines')
+assert(selected~='Test Click','long item cast cannot consume core refresh budget')
 mock.values['FindItem[Test Click].CastTime.Raw']='0'
 
 -- Keep only essential support warm out of combat. Neither a selected

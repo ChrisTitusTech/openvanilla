@@ -40,14 +40,23 @@ return function(setup,mock,eq)
     eq(Bard.scheduleCombat(r),true,'secondary rotation resumes once core has time')
     eq(selected,'Arcane','secondary stays useful after core recovery')
     r.songAttempts={};selected=nil
+    mock.values['Me.BuffDuration[Aria].Raw']='9000'
+    mock.values['Me.BuffDuration[March].Raw']='10000'
+    mock.values['Me.BuffDuration[Pulse].Raw']='11000'
+    mock.values['Me.BuffDuration[Arcane].Raw']='15000'
+    eq(Bard.scheduleCombat(r),true,'clustered core refresh starts even without a due secondary')
+    eq(selected,'Aria','reserve the full refresh sequence instead of idling until individual expiry')
+    mock.values['Me.BuffDuration[Pulse].Raw']='15000'
+    mock.values['Me.BuffDuration[Arcane].Raw']='0'
+    r.songAttempts={};selected=nil
     mock.values['Me.BuffDuration[Aria].Raw']='8000'
     mock.values['Me.BuffDuration[March].Raw']='9000'
     eq(Bard.scheduleCombat(r),true,'clustered core expirations reserve both refresh casts')
     eq(selected,'Aria','refresh core early instead of letting secondary delay the second core')
     r.songAttempts={};selected=nil
     mock.values['Me.BuffDuration[Arcane].Raw']='15000'
-    eq(Bard.scheduleCombat(r),false,'item cannot fit only the first of two approaching core deadlines')
-    eq(selected,nil,'clustered deadlines suppress optional item')
+    eq(Bard.scheduleCombat(r),true,'proactive core refresh replaces item before clustered deadlines')
+    eq(selected,'Aria','clustered deadlines suppress item and refresh core first')
     for _,spell in pairs(songs) do mock.values['Me.BuffDuration['..spell..'].Raw']='15000' end
     -- Recovery songs obey the same deadline rule during downtime.
     r:set({},'regensong','Crescendo')

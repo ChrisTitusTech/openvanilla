@@ -855,6 +855,11 @@ function M.scheduleCombat(r,downtime)
         optionalSlack=math.min(optionalSlack,deadline.remaining-reserved)
     end
     if bestCore and bestCore.slack<=coreSlack then queue(r,bestCore.spell,downtime and 'downtime-core' or 'core-expiry',bestCore.remaining);return true end
+    if optionalSlack<=2500 and earliestCore and earliestCore.slack<=coreSlack then
+        -- Do not idle into a collision of core expirations merely because
+        -- there is currently no secondary song or item requesting a slot.
+        queue(r,earliestCore.spell,'core-refresh-budget',earliestCore.remaining);return true
+    end
     -- Keep essential songs warm while the puller is recovering, without
     -- touching targets or spending periodic combat-only bursts.
     if downtime then

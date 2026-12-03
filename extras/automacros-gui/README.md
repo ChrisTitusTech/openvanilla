@@ -161,6 +161,9 @@ excluded from mez selection.
 Optional-cast budgeting reserves each approaching core refresh in deadline
 order, including its inter-song guard. Closely spaced core expirations cannot
 be hidden by enough slack before only the first buff expires.
+When that combined budget becomes tight, the bard starts a core refresh even
+if no secondary song, recovery song or item is currently due. It does not idle
+until each core song individually reaches its expiry threshold.
 
 During a pull, the bard stops repeating songs, normal song refreshes,
 slow, melee and burns while incoming mobs are outside the saved camp radius.
