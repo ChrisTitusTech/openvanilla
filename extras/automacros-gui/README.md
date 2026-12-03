@@ -158,6 +158,9 @@ Add-mez refresh lead includes the longest configured ordinary song, the mez's
 actual cast time and a retargeting margin. This avoids waiting until too little
 of the previous mez remains to complete its replacement. Kill targets remain
 excluded from mez selection.
+Optional-cast budgeting reserves each approaching core refresh in deadline
+order, including its inter-song guard. Closely spaced core expirations cannot
+be hidden by enough slack before only the first buff expires.
 
 During a pull, the bard stops repeating songs, normal song refreshes,
 slow, melee and burns while incoming mobs are outside the saved camp radius.

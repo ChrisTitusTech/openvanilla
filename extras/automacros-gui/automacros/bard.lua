@@ -813,6 +813,7 @@ function M.scheduleCombat(r,downtime)
     -- Aria, War March and Pulse are the core group's sustained support.
     local order={{'song3',1,true},{'song2',2,true},{'song5',3,true},{'song1',4,false},{'song4',5,false}}
     local bestCore,bestOther,earliestCore
+    local deadlines={}
     local coreSlack=math.huge
     for _,entry in ipairs(order) do
         local spell=r:get({},entry[1])
@@ -824,7 +825,10 @@ function M.scheduleCombat(r,downtime)
             -- A core deadline still exists while its gem recovers or its
             -- last request is awaiting observation. Optional casts must not
             -- treat that temporary ineligibility as unlimited free time.
-            if entry[3] and (remaining>0 or allowed) then coreSlack=math.min(coreSlack,slack) end
+            if entry[3] and (remaining>0 or allowed) then
+                coreSlack=math.min(coreSlack,slack)
+                deadlines[#deadlines+1]={remaining=remaining,cast=time}
+            end
             -- Do not retry a missing song before its prior request has had
             -- time to land; keep its deadline reserved during that guard.
             if known(r,spell) and allowed and now>=(r.songAttempts[spell] or 0) then
@@ -842,13 +846,21 @@ function M.scheduleCombat(r,downtime)
             end
         end
     end
+    -- Optional work must leave time for every approaching core refresh,
+    -- including back-to-back expirations, not just the first deadline.
+    table.sort(deadlines,function(a,b) return a.remaining<b.remaining end)
+    local reserved,optionalSlack=0,math.huge
+    for _,deadline in ipairs(deadlines) do
+        reserved=reserved+deadline.cast+500 -- normal inter-song guard
+        optionalSlack=math.min(optionalSlack,deadline.remaining-reserved)
+    end
     if bestCore and bestCore.slack<=coreSlack then queue(r,bestCore.spell,downtime and 'downtime-core' or 'core-expiry',bestCore.remaining);return true end
     -- Keep essential songs warm while the puller is recovering, without
     -- touching targets or spending periodic combat-only bursts.
     if downtime then
         local regen=r:get({},'regensong')
         if known(r,regen) and now>=(r.songAttempts[regen] or 0) and num(TLO.Me.PctMana())>80 and groupNeedsRecovery(r) then
-            if coreSlack>castTime(r,regen)+750 then
+            if optionalSlack>castTime(r,regen)+750 then
                 queue(r,regen,'downtime-regen',0);return true
             elseif earliestCore and earliestCore.slack<=coreSlack then
                 queue(r,earliestCore.spell,'core-before-regen',earliestCore.remaining);return true
@@ -856,9 +868,9 @@ function M.scheduleCombat(r,downtime)
         end
         return false
     end
-    if burn(r,coreSlack) then return true end
+    if burn(r,optionalSlack) then return true end
     local burst=r:get({},'bmsong')
-    if known(r,burst) and (r:get({},'bmsongtimer') or 0)==0 and coreSlack>castTime(r,burst)+750 and
+    if known(r,burst) and (r:get({},'bmsongtimer') or 0)==0 and optionalSlack>castTime(r,burst)+750 and
         num(TLO.Me.CurrentEndurance())>=num(TLO.Spell(burst).EnduranceCost()) then
         local reason=burstReason(r)
         if reason then
@@ -867,13 +879,13 @@ function M.scheduleCombat(r,downtime)
             return true
         end
     end
-    if slowDue and now>=(r.slowNext or 0) and coreSlack>castTime(r,slow)+750 then
+    if slowDue and now>=(r.slowNext or 0) and optionalSlack>castTime(r,slow)+750 then
         r.slowTarget=targetId;r.slowNext=now+12000
         queue(r,slow,'slow-retry',0)
         return true
     end
     if bestOther then
-        if coreSlack>castTime(r,bestOther.spell)+750 then
+        if optionalSlack>castTime(r,bestOther.spell)+750 then
             queue(r,bestOther.spell,'secondary-expiry',bestOther.remaining);return true
         elseif earliestCore and earliestCore.slack<=coreSlack then
             -- Refresh a core song early if a secondary would consume its
@@ -886,11 +898,11 @@ function M.scheduleCombat(r,downtime)
        read(TLO.Me.ItemReady(item)())=='TRUE' and (r:get({},'darkswordtimer') or 0)==0 and
        Buffs.songAllowed("Item Benefit: Doben's Spry Sonata Rk. II") and
        num(TLO.Me.BuffDuration('Item Benefit: Doben\'s Spry Sonata Rk. II').Raw())<4000 and
-       coreSlack>math.max(4000,num(TLO.FindItem(item).CastTime.Raw())+1500) then
+       optionalSlack>math.max(4000,num(TLO.FindItem(item).CastTime.Raw())+1500) then
         local issued=r:call('songitem',item)
         if issued then
             r:log('Song item request='..item..' reason=core-buffs-have-time cast_time_ms='..
-                num(TLO.FindItem(item).CastTime.Raw())..' core_slack_ms='..coreSlack)
+                num(TLO.FindItem(item).CastTime.Raw())..' core_slack_ms='..optionalSlack)
         end
         return issued
     end
