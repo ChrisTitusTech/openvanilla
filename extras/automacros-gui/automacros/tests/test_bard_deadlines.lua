@@ -8,6 +8,7 @@ return function(setup,mock,eq)
     local selected
     r.funcs.songqueue=function(_,spell) selected=spell end
     r.funcs.itemnow=function(_,item) selected=item end
+    r.funcs.songitem=function(_,item) selected=item;return true end
     r:set({},'UseSlow',0);r:set({},'darksword','Test Click')
     r:set({},'bmsong','NULL');r:set({},'regensong','NULL')
     local songs={song3='Aria',song2='March',song5='Pulse',song1='Arcane',song4='Suffering'}
@@ -48,6 +49,30 @@ return function(setup,mock,eq)
     selected=nil
     eq(Bard.scheduleCombat(r,true),false,'downtime regen cannot spend a recovering core deadline')
     eq(selected,nil,'no downtime song delays the urgent core')
+    -- Use the real single-attempt click path; native readiness can stay true
+    -- until the cast completes and must never cause a second useitem.
+    mock.values['FindItem[Test Click].CastTime.Raw']='6000'
+    local before,started=#mock.commands,mock.time
+    eq(Bard.songItem(r,'Test Click'),true,'optional click issued once')
+    eq(mock.time,started,'single-attempt click does not wait on item readiness')
+    eq(r:get({},'castready'),65,'actual six-second item cast reserves its song slot')
+    eq(#mock.commands,before+1,'one useitem command without a retry')
+    eq(Bard.songItem(r,'Test Click'),false,'pending click cannot be duplicated')
+    mock.values['Me.Casting.ID']='123';mock.time=mock.time+3000
+    Bard.updateSongItem(r)
+    assert(r.bardSongItem,'ready flag while casting is not completion')
+    mock.values['Me.Casting.ID']='0';mock.values['Me.ItemReady[Test Click]']='FALSE'
+    Bard.updateSongItem(r)
+    eq(r.bardSongItem,nil,'cooldown after cast confirms item activation')
+    mock.values['Me.ItemReady[Test Click]']='TRUE'
+    eq(Bard.songItem(r,'Test Click'),true,'new request can be observed independently')
+    mock.time=r.bardSongItem.deadline
+    before=#mock.commands;Bard.updateSongItem(r)
+    eq(r.bardSongItem,nil,'failed click observation has a bounded timeout')
+    eq(#mock.commands,before,'unconfirmed click is logged without another useitem')
+    assert(r.messages[#r.messages]:find('unconfirmed',1,true),'failed click diagnosis')
+    mock.values['Me.Standing']='FALSE'
+    eq(Bard.songItem(r,'Test Click'),false,'optional click cannot spend time standing before a core deadline')
     mock.values=saved;mock.time=time
     print('PASS bard recovering-core deadlines, retry guards, optional item and downtime safety')
 end

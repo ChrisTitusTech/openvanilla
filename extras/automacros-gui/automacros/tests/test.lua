@@ -1681,6 +1681,7 @@ mock.values['Me.BuffDuration[Arcane].Raw']='0'
 local selected
 rotation.funcs.songqueue=function(_,name) selected=name end
 rotation.funcs.itemnow=function(_,name) selected=name end
+rotation.funcs.songitem=function(_,name) selected=name;return true end
 eq(Bard.scheduleCombat(rotation),true,'choose urgent core song')
 eq(selected,'War March','earliest-expiring critical song')
 mock.time=mock.time+4000

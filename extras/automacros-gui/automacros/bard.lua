@@ -162,6 +162,31 @@ local function releaseSong(r)
     end
     return num(TLO.Me.Casting.ID())==0
 end
+-- Optional song clickies must fit one known cast budget. The shared item
+-- helper may retry the command, which can consume a core song's deadline.
+function M.songItem(r,item)
+    if r.bardSongItem or read(TLO.Me.Standing())~='TRUE' or read(TLO.Me.ItemReady(item)())~='TRUE' or
+       read(TLO.Window('SpellBookWnd').Open())=='TRUE' or not releaseSong(r) then return false end
+    local cast=num(TLO.FindItem(item).CastTime.Raw())
+    local effect="Item Benefit: Doben's Spry Sonata Rk. II"
+    r.bardSongItem={name=item,effect=effect,before=num(TLO.Me.BuffDuration(effect).Raw()),
+        deadline=mq.gettime()+cast+1500}
+    r:command({},'/useitem "'..item..'"')
+    r:set({},'castready',tostring(cast/100+5))
+    r:set({},'darkswordtimer','15s')
+    return true
+end
+function M.updateSongItem(r)
+    local p=r.bardSongItem
+    if not p then return end
+    local now=mq.gettime()
+    local confirmed=read(TLO.Me.ItemReady(p.name)())=='FALSE' or
+        num(TLO.Me.BuffDuration(p.effect).Raw())>p.before
+    if num(TLO.Me.Casting.ID())>0 and now<p.deadline then return end
+    if not confirmed and now<p.deadline then return end
+    r:log('Bard song item '..(confirmed and 'confirmed' or 'unconfirmed')..' item='..p.name)
+    r.bardSongItem=nil
+end
 local function aa(r,name,id,target,slack,reason)
     local now=mq.gettime()
     r.bardAANext=r.bardAANext or {}
@@ -848,10 +873,12 @@ function M.scheduleCombat(r,downtime)
        Buffs.songAllowed("Item Benefit: Doben's Spry Sonata Rk. II") and
        num(TLO.Me.BuffDuration('Item Benefit: Doben\'s Spry Sonata Rk. II').Raw())<4000 and
        coreSlack>math.max(4000,num(TLO.FindItem(item).CastTime.Raw())+1500) then
-        r:set({},'darkswordtimer','15s')
-        r:log('Song item request='..item..' reason=core-buffs-have-time')
-        r:call('itemnow',item)
-        return true
+        local issued=r:call('songitem',item)
+        if issued then
+            r:log('Song item request='..item..' reason=core-buffs-have-time cast_time_ms='..
+                num(TLO.FindItem(item).CastTime.Raw())..' core_slack_ms='..coreSlack)
+        end
+        return issued
     end
     return false
 end

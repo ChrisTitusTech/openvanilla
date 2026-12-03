@@ -150,6 +150,10 @@ Core song deadlines remain reserved while a gem recovers or a recent cast is
 waiting to be observed. Secondary songs, item clicks and downtime recovery
 cannot use that interval as free casting time. A failed slow confirmation logs
 the selected target, buff-cache state and retry delay for diagnosis.
+The optional Darkened Breath of Harmony click releases the held song and sends
+one item request. Its actual cast time reserves the song slot; cooldown or a
+refreshed effect confirms activation. Failed requests are logged without the
+shared item helper's automatic second click or readiness waits.
 
 During a pull, the bard stops repeating songs, normal song refreshes,
 slow, melee and burns while incoming mobs are outside the saved camp radius.

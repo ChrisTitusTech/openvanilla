@@ -60,6 +60,7 @@ function M.main(r, ...)
 end
 
 function M.classmainloop(r, ...)
+    Bard.updateSongItem(r)
     local focus,list=Bard.updateFocus(r)
     if Safety.escape(r,focus,list) then return end
     if Bard.defense(r) then return end
@@ -172,6 +173,8 @@ function M.downtimesongs(r, ...)
     -- SUB: SongQueue
     -- ----------------------------------------------------------------------------
 end
+
+function M.songitem(r,item) return Bard.songItem(r,item) end
 
 function M.songqueue(r, ...)
     local s = r:frame({{'nextsong', 'string'}}, ...)
