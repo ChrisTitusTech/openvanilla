@@ -444,9 +444,22 @@ local function buffRemaining(r,kind,spell)
     end
     return 0
 end
-local function refreshLead(kind) return kind=='mez' and 6000 or 2500 end
-local function rememberControl(e,kind,duration,now)
-    e[kind..'Until']=now+math.max(500,duration-refreshLead(kind))
+local function refreshLead(r,kind,spell)
+    if kind~='mez' then return 2500 end
+    -- A due refresh can arrive just after an ordinary song starts. Reserve
+    -- that song, the mez cast, and retarget/pulse margin before the add wakes.
+    local ordinary=0
+    for _,key in ipairs({'song1','song2','song3','song4','song5','bmsong','regensong'}) do
+        local name=r:get({},key)
+        if name and name~='NULL' then ordinary=math.max(ordinary,castTime(r,name)) end
+    end
+    local budget=ordinary+castTime(r,spell or r:get({},'mezsong'))+1500
+    return math.max(6000,math.ceil(budget/1000)*1000)
+end
+local function rememberControl(r,e,kind,spell,duration,now)
+    local lead=refreshLead(r,kind,spell)
+    e[kind..'Lead']=lead
+    e[kind..'Until']=now+math.max(500,duration-lead)
     if kind=='mez' then e.mezExpires=now+duration;e.failures=0 end
 end
 local function markAttempt(r,p,untilTime)
@@ -534,7 +547,7 @@ local function processAreaSlow(r,list,now)
     end
     local duration=num(TLO.Target.ID())==id and buffRemaining(r,'slow',p.spell) or 0
     if duration>0 then
-        rememberControl(e,'slow',duration,now)
+        rememberControl(r,e,'slow',p.spell,duration,now)
         r:log('Bard area slow confirmed id='..id..' duration_ms='..duration)
     elseif now<p.checkUntil then return true
     else
@@ -563,8 +576,9 @@ function M.control(r,focus,list)
             if (r:get({},'castready') or 0)>0 or now<p.verifyAt then return true end
             local duration=num(TLO.Target.ID())==p.id and buffRemaining(r,p.kind,p.spell) or 0
             if duration>0 then
-                rememberControl(e,p.kind,duration,now)
-                r:log('Bard '..p.kind..' confirmed id='..p.id..' duration_ms='..duration)
+                rememberControl(r,e,p.kind,p.spell,duration,now)
+                r:log('Bard '..p.kind..' confirmed id='..p.id..' duration_ms='..duration..
+                    (p.kind=='mez' and ' refresh_lead_ms='..e.mezLead or ''))
             else
                 e.nextTry=now+3500
                 if p.kind=='slow' then
@@ -591,7 +605,7 @@ function M.control(r,focus,list)
         if (r:get({},'castready') or 0)>0 then return true end
         if p.kind=='mez' and e.brokenAt and now-e.brokenAt<500 then return true end
         local duration=buffRemaining(r,p.kind,p.spell)
-        if duration>refreshLead(p.kind) then rememberControl(e,p.kind,duration,now);r.bardCC=nil;return false end
+        if duration>refreshLead(r,p.kind,p.spell) then rememberControl(r,e,p.kind,p.spell,duration,now);r.bardCC=nil;return false end
         if p.aa then
             p.verifyAt=now+1500
             markAttempt(r,p,p.verifyAt+2000)

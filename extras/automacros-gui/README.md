@@ -154,6 +154,10 @@ The optional Darkened Breath of Harmony click releases the held song and sends
 one item request. Its actual cast time reserves the song slot; cooldown or a
 refreshed effect confirms activation. Failed requests are logged without the
 shared item helper's automatic second click or readiness waits.
+Add-mez refresh lead includes the longest configured ordinary song, the mez's
+actual cast time and a retargeting margin. This avoids waiting until too little
+of the previous mez remains to complete its replacement. Kill targets remain
+excluded from mez selection.
 
 During a pull, the bard stops repeating songs, normal song refreshes,
 slow, melee and burns while incoming mobs are outside the saved camp radius.

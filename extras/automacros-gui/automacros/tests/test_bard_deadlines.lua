@@ -73,6 +73,26 @@ return function(setup,mock,eq)
     assert(r.messages[#r.messages]:find('unconfirmed',1,true),'failed click diagnosis')
     mock.values['Me.Standing']='FALSE'
     eq(Bard.songItem(r,'Test Click'),false,'optional click cannot spend time standing before a core deadline')
+    -- Refresh before the old six-second lead: an ordinary song plus mez
+    -- and retargeting can otherwise leave less than one mez cast to expiry.
+    mock.values['Me.Standing']='TRUE';mock.values['Me.Casting.ID']='0'
+    mock.values['Target.ID']='124';mock.values['Target.Mezzed.SpellID']='1234'
+    mock.values['Target.Mezzed.Duration.Raw']='17000'
+    mock.values['Me.Gem[Guard Mez]']='7';mock.values['Me.GemTimer[Guard Mez].Raw']='0'
+    mock.values['Spell[Guard Mez].MyCastTime.Raw']='2850';mock.values['Spell[Guard Mez].Range']='200'
+    r:set({},'mezsong','Guard Mez');r:set({},'UseMez',1);r:set({},'castready',0)
+    r.bardControl={[124]={}};r.bardCC={id=124,kind='mez',spell='Guard Mez',issued=true,verifyAt=mock.time}
+    local focus={id=123,hp=50,dist=20,los=true,level=110}
+    local add={id=124,hp=100,dist=20,los=true,level=110}
+    Bard.control(r,focus,{focus,add})
+    eq(r.bardControl[124].mezLead,8000,'mez lead covers ordinary cast, refresh cast and retarget margin')
+    local expires=r.bardControl[124].mezExpires
+    mock.time=mock.time+10000;mock.values['Target.Mezzed.Duration.Raw']='7000'
+    selected=nil
+    eq(Bard.control(r,focus,{focus,add}),true,'refresh add while seven seconds remain')
+    eq(selected,'Guard Mez','mez refresh gets ahead of the next ordinary song')
+    assert(r.bardCC.issued,'refresh was issued rather than deferred by old six-second guard')
+    assert(expires-mock.time>2850+3350,'refresh leaves time for an ordinary song plus mez')
     mock.values=saved;mock.time=time
     print('PASS bard recovering-core deadlines, retry guards, optional item and downtime safety')
 end
