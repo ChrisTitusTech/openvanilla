@@ -931,6 +931,29 @@ they also work without MQ. Bring your own spells preserves a manually
 memorized lineup on restart; leave it off for automatic fixed-gem setup.
 Divine/Promised setup and temporary buffing still use their reserved gems.
 
+### Automatic cleric self-preservation
+
+The class loop checks critical self-preservation before routine tank/puller
+healing. At 45% HP or below in combat, it tries Sanctuary, then Veturika's
+Perseverance. Armor of Experience requires 30% HP or below and a reported
+nearby NPC targeting the cleric; Divine Retribution also requires that melee
+pressure. Divine Peace is a last fallback with high aggro/pressure and at
+least 8% mana. These paths never deliberately interrupt or retarget a cast.
+
+After priority tank/puller heals, sustained support can use Celestial
+Regeneration, current Spire of the Vicar (1470), and Exquisite Benediction
+when the cleric is at 70% HP or below or at least two group members are at
+75% or below. It yields to a tank needing healing or any group member at
+45% or below. The established harder-fight AA routine also uses the corrected
+Spire and paced group regeneration. Veturika retains its mana-recovery use.
+
+All these activations require a ready, stacking-compatible, zero-cast-time
+learned ability. One attempt per 1.5 seconds; unconfirmed/rejected abilities
+back off for 15 seconds across self, group, mana and aggro paths. Failed
+self-saves release normal healing immediately. There is no automatic
+invulnerability, glyph spending, or new cure behavior. No hotkey/config
+change is required; gracefully reload only the cleric when safely idle.
+
 ### Standalone manual healing aliases
 
 `cleric-heal-aliases.cfg` provides direct MQ aliases with no running AutoLua,

@@ -6,6 +6,7 @@ local Tank = require('automacros.tank')
 local Catalog = require('automacros.ability_catalog')
 local Buffs = require('automacros.buffs')
 local Cast = require('automacros.cast')
+local Survival = require('automacros.cleric_survival')
 local mq = require('mq')
 local M = {}
 M.events = {}
@@ -60,8 +61,10 @@ function M.classmainloop(r, ...)
     local s = r:frame({}, ...)
     r:call('tankchangecheck')
     r:call('configheal')
+    if Survival.critical(r) then return end
     if Tank.priorityHeal(r, s) then return end
     if Tank.priorityPullerHeal(r,s) then return end
+    if Survival.support(r) then return end
     if Catalog.refresh(r,'clr') then return end
     r:call('extraheal')
     if on(TLO.Me.Song('"Touch of the Divine"').ID()) then
@@ -483,14 +486,14 @@ function M.extraheal(r, ...)
     if (num(r:read(s, 'numoftargets'))>2 or on(TLO.Me.XTarget(1).Named())) and not on(TLO.Me.Casting.ID()) and num(r:read(s, 'extrahealcasttime'))==0 and on(TLO.Me.XTarget(1).ID()) then
         r:set(s, 'extrahealcasttime', '20')
         -- ---First Line of Defence
-        if on(TLO.Me.AltAbilityReady(1472)()) and Buffs.aaAllowed(1472) then
-            r:call('aanow', '1472')
+        if on(TLO.Me.AltAbilityReady(1470)()) and Buffs.aaAllowed(1470) then
+            Survival.activate(r,1470,'hard-fight-spire')
         elseif on(TLO.Me.AltAbilityReady(8500)()) and Buffs.aaAllowed(8500) then
             r:call('aanow', '8500')
         elseif (not on(TLO.Me.Buff('Healing Frenzy').ID()) and on(TLO.Me.AltAbilityReady(997)())) and Buffs.aaAllowed(997) then
             r:call('aanow', '997')
-        elseif (not on(TLO.Me.Buff('Third Spire of Divinity').ID()) and on(TLO.Me.AltAbilityReady(38)())) and Buffs.aaAllowed(38) then
-            r:call('aanow', '38')
+        elseif on(TLO.Me.AltAbilityReady(38)()) and Buffs.aaAllowed(38) then
+            Survival.activate(r,38,'group-recovery')
             -- ---Second Ability to go with First Line
         elseif (not on(TLO.Me.Buff('Channeling the Divine').ID()) and on(TLO.Me.AltAbilityReady(515)())) and Buffs.aaAllowed(515) then
             r:call('aanow', '515')
@@ -584,9 +587,7 @@ function M.healqueue(r, ...)
         r:call('aanow', '626', str(TLO.Me.ID()))
     end
     -- ====Cleric AAs before heals
-    if num(r:read(s, 'nextid'))==num(TLO.Me.ID()) and num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())<=num(r:read(s, 'healpoint')) and on(TLO.Me.AltAbilityReady('Divine Retribution')()) then
-        r:call('aanow', '392')
-    end
+    -- Self melee defenses are handled by the paced survival policy.
     -- Preventive AAs belong to Tank.priorityHeal's confirmed, paced policy.
     -- The legacy heal fallback must never interrupt a heal to retry them.
     -- =====Determine which heal to use
@@ -599,7 +600,7 @@ function M.healqueue(r, ...)
         r:set(s, 'ClickHealTimer', '20')
         r:call('aanow', '169')
         if on(TLO.Me.AltAbilityReady(38)()) then
-            r:call('aanow', '38')
+            Survival.activate(r,38,'group-recovery')
         end
     elseif on(TLO.FindItem(text(r:read(s, 'epicshield'))).ID()) and num(TLO.FindItem(text(r:read(s, 'epicshield'))).Timer())==0 and num(TLO.Spawn('id '..text(r:read(s, 'nextid'))).PctHPs())<=num(r:read(s, 'clickhealpoint')) and num(r:read(s, 'clickhealtimer'))==0 and on(TLO.Spawn('id '..text(r:read(s, 'nextid'))).Type.NotEqual('Pet')()) and num(TLO.Me.XTarget())>=1 then
         r:set(s, 'ClickHealTimer', '20')
@@ -895,7 +896,7 @@ function M.medtime(r, ...)
     local s = r:frame({}, ...)
     r:command(s, '/doevents')
     if on(TLO.Me.AltAbilityReady('Veturika\'s Perseverance')()) and num(TLO.Me.PctMana())<=60 and num(TLO.Select(str(TLO.Zone.ID())..',344,345,202')())==0 and on(TLO.Me.XTarget(1).ID()) then
-        r:call('aanow', '798')
+        Survival.activate(r,798,'mana-recovery')
     elseif on(TLO.Me.AltAbilityReady('Quiet Miracle')()) and num(TLO.Me.PctMana())<=55 and num(TLO.Select(str(TLO.Zone.ID())..',344,345,202')())==0 and on(TLO.Me.XTarget(1).ID()) then
         r:call('aanow', '135', str(TLO.Me.ID()))
     end
@@ -1028,15 +1029,16 @@ end
 
 function M.dalogic(r, ...)
     local s = r:frame({}, ...)
+    if Cast.busy() then return end
     if on(TLO.Me.Song('"Touch of the Divine"').ID()) then
         r:command(s, '/echo Touch of the Divine detected!')
         r:command(s, '/removebuff Touch of the Divine')
         r:wait(500, function() return not on(TLO.Me.Song('"Touch of the Divine"').ID()) end)
     end
-    if on(TLO.Me.AltAbilityReady('Divine Peace')()) then
-        r:call('aanow', '464')
+    if on(TLO.Me.AltAbilityReady('Divine Peace')()) and num(TLO.Me.PctMana())>=8 then
+        Survival.activate(r,464,'aggro-escape')
     elseif on(TLO.Me.AltAbilityReady('Sanctuary')()) then
-        r:call('aanow', '396')
+        Survival.activate(r,396,'aggro-self-heal')
     elseif on(TLO.Me.AltAbilityReady('Silent Casting')()) then
         r:call('aanow', '494')
     end
@@ -1048,10 +1050,11 @@ end
 
 function M.aggrocheck(r, ...)
     local s = r:frame({}, ...)
-    if on(TLO.Me.AltAbilityReady('Divine Peace')()) then
-        r:call('aanow', '464')
+    if Cast.busy() then return end
+    if on(TLO.Me.AltAbilityReady('Divine Peace')()) and num(TLO.Me.PctMana())>=8 then
+        Survival.activate(r,464,'aggro-escape')
     elseif on(TLO.Me.AltAbilityReady('Sanctuary')()) then
-        r:call('aanow', '396')
+        Survival.activate(r,396,'aggro-self-heal')
     elseif on(TLO.Me.AltAbilityReady('Silent Casting')()) then
         r:call('aanow', '494')
     end
