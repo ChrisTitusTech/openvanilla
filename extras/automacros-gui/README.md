@@ -939,21 +939,27 @@ and run `/loadcfg cleric-heal-aliases` on the cleric. MQ saves the aliases.
 Use a one-line EQ social for each command:
 
 - `/qheal`: gem 2, then 3, then 8 (Remedies, then Renewal).
-- `/eheal`: Burst of Life, then gem 4, then 5 (emergency spells).
+- `/eheal`: Burst of Life, Divine Arbitration, Aegis of Superior Divinity
+  (cleric epic 2.0 shield), then gem 4, then 5 (emergency spells).
 - `/gheal`: Beacon of Life, then gem 7, then 6 (Syllable, then Word).
 
 Loading also removes the previous `/gpanic` alias. If it was never installed,
 MQ may report that the alias was not found; the three healing aliases still load.
 Beacon is used whenever ready on a group-heal press, so this spends its
 cooldown without an HP threshold. Burst behaves the same way for emergency
-healing. Neither AA is activated by the routine quick-heal alias.
+healing. Arbitration and the epic shield are also used whenever ready on
+subsequent emergency presses, with the shield checked only after Arbitration
+is unavailable. An absent or cooling-down shield falls through to spells.
+The routine quick-heal alias spends none of these AA/item cooldowns.
 
 Each press attempts only the first ready action. Press again for a subsequent
 heal. There is no cast queue, automatic retry, cast interruption, or automatic
 target selection. Quick/emergency require a selected PC. Readiness does not
 check range, mana, line of sight, or cure safety; normal game restrictions
 still apply. Renewal and Word include cures. Use individual non-cure heals
-when cures must be withheld. Keep Divine Arbitration separately controlled.
+when cures must be withheld. The emergency alias does not assess group HP
+before Arbitration or the epic; press it only when their group-health
+redistribution is appropriate.
 These aliases assume the fixed gem layout above; do not use with other spell
 sets or on other classes. Loading does not activate any heals. To remove an
 alias, use `/alias /qheal delete` (and likewise for the other names).
