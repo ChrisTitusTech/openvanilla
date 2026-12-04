@@ -43,6 +43,10 @@ local function incomingPull(runtime)
 end
 
 function M.hold(runtime, focus, enemies)
+    if not runtime.campAnchorSet and runtime:get({}, 'ReturnToCamp') ~= 1 then
+        runtime.bardPullHeld = false
+        return false
+    end
     -- Pausing automatic camp movement does not disable pull handoff safety.
     if runtime:get({}, 'AutoCampZone') ~= number(TLO.Zone.ID()) or
         not tonumber(runtime:get({}, 'AutoCampY')) or not tonumber(runtime:get({}, 'AutoCampX')) or
@@ -50,6 +54,7 @@ function M.hold(runtime, focus, enemies)
         runtime.bardPullHeld = false
         return false
     end
+    runtime.campAnchorSet = true
     local unsecured = false
     for _, enemy in ipairs(enemies) do
         local controlled = runtime.bardControl and runtime.bardControl[enemy.id]

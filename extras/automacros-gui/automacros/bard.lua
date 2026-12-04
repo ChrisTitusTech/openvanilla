@@ -712,6 +712,7 @@ function M.control(r,focus,list)
     return M.control(r,focus,list)
 end
 function M.engageFocus(r,focus)
+    if r:get({},'UseMelee')~=1 then stopMelee(r);return false end
     if not focus then stopMelee(r);return false end
     if num(TLO.Target.ID())~=focus.id then
         stopMelee(r);r:command({},'/squelch /target id '..focus.id);return true

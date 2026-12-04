@@ -34,6 +34,10 @@ return function(setup, mock, eq)
     local focus={id=100}
     local list={focus}
     local before=#mock.commands
+    settings.ReturnToCamp=0
+    runtime.campAnchorSet=nil
+    eq(Safety.hold(runtime,focus,list),false,'startup coordinates without a camp do not block songs')
+    settings.ReturnToCamp=1
     eq(Safety.hold(runtime,focus,list),true,'hold songs on incoming monk pull')
     assert(issued(before,'/stopcast'),'cancel repeating song at handoff')
     assert(issued(before,'/squelch /attack off'),'hold melee during handoff')

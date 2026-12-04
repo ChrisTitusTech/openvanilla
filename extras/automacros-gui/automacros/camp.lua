@@ -17,6 +17,7 @@ function M.stop(r)
     r.campMovement=nil
 end
 local function coordinates(r,y,x,z,zone)
+    r.campAnchorSet=true
     r:set({},'AutoCampY',y);r:set({},'AutoCampX',x);r:set({},'AutoCampZ',z)
     r:set({},'AutoCampZone',zone)
 end
