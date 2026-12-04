@@ -27,6 +27,12 @@ function render() {
   const selected = byId('tell-from').value;
   byId('tell-from').replaceChildren(...fresh.map(c => new Option(c.character, JSON.stringify([c.server, c.character]))));
   if ([...byId('tell-from').options].some(o => o.value === selected)) byId('tell-from').value = selected;
+  const sameZone = fresh.length > 0 && fresh.every(char =>
+    char.server === fresh[0].server && Number.isInteger(char.zone_id) && char.zone_id > 0 &&
+    char.zone_id === fresh[0].zone_id && Number.isInteger(char.players_in_zone) &&
+    char.players_in_zone >= fresh.length);
+  byId('players-in-zone').textContent = sameZone
+    ? Math.max(...fresh.map(char => char.players_in_zone)) : '--';
   byId('total').textContent = latest ? characters.length : '--';
   byId('fresh').textContent = latest ? fresh.length : '--';
   byId('combat').textContent = latest ? fresh.filter(char => char.in_combat).length : '--';

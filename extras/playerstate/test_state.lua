@@ -25,12 +25,13 @@ local mq = {TLO = {
     Group = {Members = node(2), Member = function(i)
         return {Name = node(({'Healer', 'Merc'})[i])}
     end},
-    SpawnCount = function(search) assert(search == 'pccorpse Tank'); return node(#corpses) end,
+    SpawnCount = function(search) if search == 'pc' then return node(4) end; assert(search == 'pccorpse Tank'); return node(#corpses) end,
     NearestSpawn = function(search) return corpses[tonumber(search:match('^(%d+),'))] end,
 }}
 local sample = state.sample(mq, 100)
 assert(sample.character == 'Tank' and sample.in_combat)
 assert(sample.xp_pct == 42.75)
+assert(sample.players_in_zone == 4)
 assert(#sample.group == 3 and sample.group[3] == 'Merc')
 assert(sample.target.id == 20)
 assert(sample.corpses_in_zone == 2 and sample.corpses[2].id == 12)

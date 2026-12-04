@@ -38,6 +38,7 @@ function M.sample(mq, now)
     return {
         character = name, server = server, class = me.Class.Name(), level = me.Level(),
         xp_pct = me.PctExp(),
+        players_in_zone = mq.TLO.SpawnCount('pc')(),
         zone = mq.TLO.Zone.Name(), zone_short = mq.TLO.Zone.ShortName(),
         zone_id = mq.TLO.Zone.ID(), hp_pct = me.PctHPs(), mana_pct = me.PctMana(),
         endurance_pct = me.PctEndurance(), group = group, combat_status = combat,
