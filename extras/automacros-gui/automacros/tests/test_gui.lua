@@ -50,6 +50,17 @@ return function(setup,mock,eq)
         r:pump()
         eq(gui.ready,true,'ready on runtime pump')
         eq(gui.phase,'Ready','startup phase complete')
+        local compactButtons={}
+        gui:draw({
+            SetNextWindowSize=noop, Begin=function() return true,true end,
+            End=noop, Text=noop, TextWrapped=noop, SameLine=noop,
+            Button=function(label) compactButtons[label]=true;return false end,
+        })
+        assert(compactButtons['Camp here'] and compactButtons['Travel: OFF'] and compactButtons.Settings,
+            'compact bar exposes camp, travel and settings for every class')
+        assert(not compactButtons['Stop AutoLua'],'session actions stay in settings')
+        eq(gui.settingsOpen,false,'compact view remains collapsed by default')
+        gui.settingsOpen=true
         -- Simulate an actual checkbox click; no game actions occur while drawing.
         r:set({},'UseMelee',1)
         local ended,labels,buttons=0,{},{}

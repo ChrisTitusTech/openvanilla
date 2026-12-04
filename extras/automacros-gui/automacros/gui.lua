@@ -60,7 +60,7 @@ local none = {}
 
 function G.new(r, class)
     local self = setmetatable({r=r, class=class, open=true, ready=false, loaded=false,
-        phase='Starting AutoLua', started=mq.gettime(),
+        phase='Starting AutoLua', started=mq.gettime(), settingsOpen=false,
         fields={}, drafts={}, excludeDraft='', message='Changes apply to this character only.'}, G)
     for _,group in ipairs({common, assert(classes[class])}) do
         for _,field in ipairs(group) do self.fields[field[1]]=field end
@@ -199,13 +199,14 @@ function G:drawField(imgui, field)
         self.drafts[key]=draft
     end
     imgui.PushID(key)
-    imgui.Text(label)
-    imgui.SetNextItemWidth(-75)
+    imgui.SetNextItemWidth(110)
     if kind=='number' then
         draft.value=imgui.SliderInt('##value',draft.value,field[4],field[5])
     else
         draft.value=imgui.InputText('##value',draft.value)
     end
+    imgui.SameLine()
+    imgui.Text(label)
     imgui.SameLine()
     if imgui.Button('Apply') then self:queue(key,draft.value) end
     imgui.PopID()
@@ -272,11 +273,15 @@ end
 
 function G:draw(imgui)
     if not self.open then return end
-    imgui.SetNextWindowSize(510,640,ImGuiCond.FirstUseEver)
+    local sizeMode=tostring(self.settingsOpen)..tostring(self.ready)
+    if self.sizeMode~=sizeMode then
+        imgui.SetNextWindowSize(430,self.settingsOpen and 520 or (self.ready and 100 or 155),ImGuiCond.Always or ImGuiCond.FirstUseEver)
+        self.sizeMode=sizeMode
+    end
     local visible
     self.open,visible=imgui.Begin('AutoLua - '..self.r.character..'###AutoLuaConfig',self.open)
     if visible then
-        imgui.Text(names[self.class]..' | '..self.r.character)
+        imgui.Text(names[self.class]..' | '..(self.ready and 'Running' or 'Starting'))
         if not self.ready then
             imgui.TextWrapped(self.phase)
             imgui.Text(string.format('Starting for %.1f seconds', (mq.gettime()-self.started)/1000))
@@ -286,6 +291,17 @@ function G:draw(imgui)
                 imgui.TextWrapped('Settings loaded. Controls will unlock after setup.')
                 imgui.BeginDisabled()
             end
+            local leader=self.r.travel and self.r.travel.leader or self.r:get(none,'FollowToonName') or 'None'
+            if leader=='NULL' or leader=='NULLNULLNULLNULLNULL' then leader='None' end
+            imgui.Text('Follow: '..leader)
+            if imgui.Button('Camp here') then self:queue('groupCampHere') end
+            imgui.SameLine()
+            if imgui.Button(self.r.travel and 'Travel: ON' or 'Travel: OFF') then
+                self:queue(self.r.travel and 'travelOff' or 'travelOn')
+            end
+            imgui.SameLine()
+            if imgui.Button(self.settingsOpen and 'Less' or 'Settings') then self.settingsOpen=not self.settingsOpen end
+            if self.settingsOpen then
             imgui.TextWrapped(self.message)
             imgui.Separator()
             imgui.Text('General')
@@ -338,9 +354,12 @@ function G:draw(imgui)
             if imgui.Button('Stop AutoLua') then self:queue('stop') end
             imgui.SameLine()
             if imgui.Button('Reload AutoLua') then self:queue('reload') end
+            end -- expanded settings
             if not self.ready then imgui.EndDisabled() end
-            imgui.SameLine()
-            if imgui.Button('Hide') then self.open=false end
+            if self.settingsOpen then
+                imgui.SameLine()
+                if imgui.Button('Hide') then self.open=false end
+            end
         end
     end
     imgui.End()

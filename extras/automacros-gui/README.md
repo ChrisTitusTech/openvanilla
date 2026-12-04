@@ -6,7 +6,10 @@ configuration, class logic, shared runtime and offline tests.
 ## In-game use
 
 Start AutoLua normally with `/lua run automacros`. The configuration
-window opens automatically. Close or hide it without stopping the script;
+window opens automatically as a compact bar for cleric, monk, warrior and bard.
+Use **Camp here** or the **Travel** toggle for group movement. **Settings**
+expands the full controls; **Less** returns to the compact bar. Numeric fields
+keep their label, value and Apply button on one line. The window remains resizable. Close or hide it without stopping the script;
 `/autolua gui` opens it again. During startup, the window shows the
 current startup phase and elapsed time. Settings become visible as soon as
 they are loaded and unlock once the runtime can process changes.

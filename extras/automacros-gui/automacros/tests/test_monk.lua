@@ -124,6 +124,7 @@ return function(setup,mock,eq)
         'old pull fields removed from GUI')
     local labels,buttons={},{};local noop=function() end
     _G.ImGuiCond={FirstUseEver=1}
+    r.gui.settingsOpen=true
     r.gui:draw({
         SetNextWindowSize=noop, Begin=function() return true,true end, End=noop,
         Text=noop, TextWrapped=noop, Separator=noop, SameLine=noop,
