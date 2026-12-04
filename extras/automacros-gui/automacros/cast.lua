@@ -51,7 +51,7 @@ end
 function M.stop(r) r:command({},'/stopcast') end
 
 -- Spell gems and protective AAs share completion and client-error handling.
-local function perform(r,spell,command,ready)
+local function performCast(r,spell,command,ready)
     local c=state(r)
     if M.busy() then return 'CAST_DISTRACTED' end
     mq.doevents()
@@ -80,6 +80,22 @@ local function perform(r,spell,command,ready)
     if waitResult=='CAST_INTERRUPTED' then return 'CAST_INTERRUPTED' end
     if M.busy() then return 'CAST_UNKNOWN' end
     return outcome or 'CAST_SUCCESS'
+end
+-- Pause the existing route while a cleric casts, then resume it.
+local function perform(r,spell,command,ready)
+    local paused=tlo.str(TLO.Me.Class.ShortName())=='CLR'
+        and tlo.yes(TLO.AdvPath.Following()) and not tlo.yes(TLO.AdvPath.Paused())
+        and not M.busy()
+    if paused then
+        r:command({},'/afollow pause')
+        r:wait(1000,function() return not tlo.yes(TLO.Me.Moving()) end)
+    end
+    local ok,result=pcall(performCast,r,spell,command,ready)
+    if paused and tlo.yes(TLO.AdvPath.Following()) and tlo.yes(TLO.AdvPath.Paused()) then
+        r:command({},'/afollow unpause')
+    end
+    if not ok then error(result,0) end
+    return result
 end
 -- Cast a memorized, ready spell on the current target and wait for it.
 function M.cast(r,spell)
