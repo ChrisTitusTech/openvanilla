@@ -930,3 +930,25 @@ resume automatic healing when idle. Native heal socials need only `/cast N`;
 they also work without MQ. Bring your own spells preserves a manually
 memorized lineup on restart; leave it off for automatic fixed-gem setup.
 Divine/Promised setup and temporary buffing still use their reserved gems.
+
+### Standalone manual healing aliases
+
+`cleric-heal-aliases.cfg` provides direct MQ aliases with no running AutoLua,
+Lua script, macro, or MQ2Cast dependency. Put the file in MQ's config directory
+and run `/loadcfg cleric-heal-aliases` on the cleric. MQ saves the aliases.
+Use a one-line EQ social for each command:
+
+- `/qheal`: gem 2, then 3, then 8 (Remedies, then Renewal).
+- `/eheal`: Burst of Life, then gem 4, then 5 (emergency spells).
+- `/gheal`: gem 7, then 6 (Syllable, then Word).
+- `/gpanic`: Beacon of Life, otherwise `/gheal`.
+
+Each press attempts only the first ready action. Press again for a subsequent
+heal. There is no cast queue, automatic retry, cast interruption, or automatic
+target selection. Quick/emergency require a selected PC. Readiness does not
+check range, mana, line of sight, or cure safety; normal game restrictions
+still apply. Renewal and Word include cures. Use individual non-cure heals
+when cures must be withheld. Keep Divine Arbitration separately controlled.
+These aliases assume the fixed gem layout above; do not use with other spell
+sets or on other classes. Loading does not activate any heals. To remove an
+alias, use `/alias /qheal delete` (and likewise for the other names).
