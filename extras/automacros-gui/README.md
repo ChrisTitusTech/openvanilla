@@ -943,6 +943,9 @@ Use a one-line EQ social for each command:
 - `/arbheal`: Divine Arbitration, then Aegis of Superior Divinity
   (cleric epic 2.0 shield); no spell fallback.
 - `/gheal`: Beacon of Life, then gem 7, then 6 (Syllable, then Word).
+- `/selfheal`: below 90% HP, one ready instant self-preservation AA without
+  changing your target or interrupting a cast. See [self-heal research and
+  priority](CLERIC-SELFHEAL.md) for the eight included AAs and exclusions.
 
 Loading also removes the previous `/gpanic` alias. If it was never installed,
 MQ may report that the alias was not found; the healing aliases still load.
