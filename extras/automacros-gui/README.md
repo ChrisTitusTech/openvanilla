@@ -907,3 +907,24 @@ python extras/automacros-gui/test_monk_melee.py
 
 Installation backs up the character's original INI and changes only its
 MQ2Melee section. No game commands are issued by the generator.
+
+## Shared manual cleric loadout
+
+At level 101 and above, automatic setup uses fixed combat gems: 1 Ward,
+2 primary Remedy, 3 previous Remedy, 4 Undying Life/Blessing progression,
+5 complementary emergency heal, 6 Word group heal, 7 Syllable group heal,
+8 Renewal, 9 Intervention, and 10 Yaulp when its AA is unavailable and
+space permits. Missing spells leave gaps so native `/cast N` hotkeys stay
+stable. Learned ranks and upgrades remain automatic. Lower levels retain
+compact setup. Reserved Divine/Promised and temporary buff gems take priority.
+
+For Tums' saved level-109 inventory, gems 1-9 are Ward of Assurance,
+Merciful Remedy, Spiritual Remedy Rk. II, Undying Life, Sixteenth Serenity,
+Word of Greater Reformation Rk. II, Syllable of Mending, Fervid Renewal
+Rk. II, and Merciful Intervention. Check the actual gems after setup.
+
+Use `/autolua stop` before manual healing and `/lua run automacros` to
+resume automatic healing when idle. Native heal socials need only `/cast N`;
+they also work without MQ. Bring your own spells preserves a manually
+memorized lineup on restart; leave it off for automatic fixed-gem setup.
+Divine/Promised setup and temporary buffing still use their reserved gems.

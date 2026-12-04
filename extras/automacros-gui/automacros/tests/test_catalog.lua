@@ -181,5 +181,27 @@ return function(setup,mock,eq)
     eq(monk.monk.abilities.disc.counterforce.name,'Counterstrike Discipline','newly scribed defensive upgrade')
     print('PASS live-level monk intermediate defensive rank progression')
     print('PASS monk learned max-era combat, damage-pet and defensive discipline discovery')
+    -- Missing optional spells must not shift native /cast hotkeys.
+    mock.values=values
+    values['Me.Level']='109';values['Me.NumGems']='13'
+    vars.BringYourOwnSpells=0;vars.DivineBuffOn=1;vars.usepromheals=1
+    for _,name in ipairs({'Ward of Assurance','Merciful Remedy','Spiritual Remedy Rk. II',
+        'Undying Life','Sixteenth Serenity','Syllable of Mending',
+        'Fervid Renewal Rk. II','Merciful Intervention','Divine Imposition','Promised Remedy'}) do
+        learn('Book',name)
+    end
+    Catalog.setupClericCombat(r)
+    eq(values['Me.Gem[2].Name'],'Merciful Remedy','manual primary heal gem')
+    eq(values['Me.Gem[3].Name'],'Spiritual Remedy Rk. II','manual second heal gem')
+    eq(values['Me.Gem[4].Name'],'Undying Life','manual recovery gem')
+    eq(values['Me.Gem[5].Name'],'Sixteenth Serenity','manual emergency gem')
+    eq(values['Me.Gem[7].Name'],'Syllable of Mending','missing group Word leaves Syllable in gem seven')
+    eq(values['Me.Gem[8].Name'],'Fervid Renewal Rk. II','Renewal stable without Yaulp spell')
+    eq(values['Me.Gem[9].Name'],'Merciful Intervention','Intervention stable without Yaulp spell')
+    local count=#commands
+    vars.BringYourOwnSpells=1
+    Catalog.setupClericCombat(r)
+    eq(#commands,count,'manual spell ownership prevents loadout memorization')
+    print('PASS stable cleric manual healing gems and bring-your-own preservation')
     mock.values,mock.time=saved,savedTime
 end

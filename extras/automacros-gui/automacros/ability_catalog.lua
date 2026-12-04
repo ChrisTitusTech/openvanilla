@@ -138,6 +138,18 @@ function M.mem(r,key,gem,cls)
     if read(TLO.Me.Gem(gem).Name())~=name then r:call('memspells',name,gem) end
     return num(TLO.Me.Gem(name)())>0
 end
+-- Stable manual hotkeys for modern clerics. Missing spells leave a gap.
+-- mem() protects the temporary buff and enabled Divine/Promised gems.
+function M.setupClericCombat(r)
+    local roles={'wardspell','remedyheal1','remedyheal2','patchheal','patchheal2',
+        'groupheal','groupfastheal','bigheal1','healnuke1','yaulpspell'}
+    for gem,key in ipairs(roles) do
+        M.select(r,'clr',key)
+        M.mem(r,key,gem,'clr')
+    end
+    for _,key in ipairs({'bigheal2','healnuke2'}) do M.select(r,'clr',key) end
+end
+
 local function configuredGem(r,key)
     if key=='promheal' then return r:get({},'usepromheals')==1 or r:get({},'DivineBuffOn')==1 end
     if key=='DivineBuff' then return r:get({},'DivineBuffOn')==1 end

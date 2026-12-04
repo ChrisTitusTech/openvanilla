@@ -318,6 +318,9 @@ end
 
 function M.setupspells(r, ...)
     local s = r:frame({}, ...)
+    if num(TLO.Me.Level())>=101 then
+        Catalog.setupClericCombat(r)
+    else
     -- ---Ward Spell Slot 1 or Heal over time for low level
     Catalog.select(r,'clr','wardspell')
     if not on(TLO.Me.Gem(text(r:read(s, 'spellgem'))).Name.Equal(text(r:read(s, 'wardspell')))()) and on(TLO.Me.Book(text(r:read(s, 'wardspell')))()) and num(r:read(s, 'bringyourownspells'))~=1 then
@@ -405,6 +408,7 @@ function M.setupspells(r, ...)
     end
     -- /if (!${Me.Gem[${spellgem}].Name.Equal[${healnuke2}]}&&${Me.Book[${healnuke2}]}&&${BringYourOwnSpells}!=1) /call MemSpells "${healnuke2}" ${spellgem}
     -- /if (${Me.Book[${healnuke2}]}) /varcalc spellgem ${spellgem}+1
+    end
     -- ---Nuke Target and Heal Tank - DISABLED Auto mem
     Catalog.select(r,'clr','nukeheal1')
     Catalog.select(r,'clr','nukeheal2')
