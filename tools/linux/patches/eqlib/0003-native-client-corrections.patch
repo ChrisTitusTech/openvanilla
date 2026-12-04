@@ -1,5 +1,5 @@
 diff --git a/include/eqlib/game/CXWnd.h b/include/eqlib/game/CXWnd.h
-index dfdc35e..91b02e1 100644
+index 9df3e72..6466346 100644
 --- a/include/eqlib/game/CXWnd.h
 +++ b/include/eqlib/game/CXWnd.h
 @@ -841,7 +841,7 @@ public:
@@ -12,7 +12,7 @@ index dfdc35e..91b02e1 100644
  	ALT_MEMBER_ALIAS(bool, bEscapable, CloseOnESC);
  	ALT_MEMBER_ALIAS_DEPRECATED(bool, bEnableShowBorder, bBorder, "Use bEnableShowBorder instead of bBorder");
 diff --git a/include/eqlib/game/EverQuest.h b/include/eqlib/game/EverQuest.h
-index e739f9f..3322633 100644
+index 537e4dc..a1731c2 100644
 --- a/include/eqlib/game/EverQuest.h
 +++ b/include/eqlib/game/EverQuest.h
 @@ -701,7 +701,7 @@ struct [[offsetcomments]] CharSelectInfo
@@ -25,7 +25,7 @@ index e739f9f..3322633 100644
  };
  
 diff --git a/include/eqlib/game/Items.h b/include/eqlib/game/Items.h
-index 921ba83..261649f 100644
+index 0a36eeb..8266b41 100644
 --- a/include/eqlib/game/Items.h
 +++ b/include/eqlib/game/Items.h
 @@ -1070,6 +1070,8 @@ using ItemEvolutionDataPtr = SoeUtil::SharedPtr<ItemEvolutionData>;
@@ -52,7 +52,7 @@ index 921ba83..261649f 100644
  
 +SIZE_CHECK(ItemBase, ItemBase_size);
 +
- constexpr size_t ItemClient_size = 0x128; // @sizeof(ItemClient) :: 2026-11-24 (live) @ 0x1401F70F9
+ constexpr size_t ItemClient_size = 0x128; // @sizeof(ItemClient) :: 2026-12-03 (live) @ 0x1401F7129
  
  class [[offsetcomments]] ItemClient : public ItemBase
 diff --git a/include/eqlib/game/KeyCombo.h b/include/eqlib/game/KeyCombo.h
@@ -69,7 +69,7 @@ index 6135ff5..2da80e1 100644
  
  } // namespace eqlib
 diff --git a/include/eqlib/game/LoginFrontend.h b/include/eqlib/game/LoginFrontend.h
-index e759de6..ce4acd3 100644
+index 43d0f61..71b067f 100644
 --- a/include/eqlib/game/LoginFrontend.h
 +++ b/include/eqlib/game/LoginFrontend.h
 @@ -64,7 +64,7 @@ public:
@@ -97,15 +97,6 @@ index e759de6..ce4acd3 100644
  /*0x178*/ DoublyLinkedList<EQLS::EQClientServerData*> ServerList;
  /*0x1b0*/ EQLS::EQClientServerData QuickConnectServer;
  /*0x238*/
-@@ -264,7 +265,7 @@ namespace eqmain {
- // CXWnd
- //============================================================================
- 
--constexpr size_t CXWnd_size = 0x260; // @sizeof(CXWnd, eqmain) :: 2026-11-24 (live) @ 0x1800D963B
-+constexpr size_t CXWnd_size = 0x260; // @sizeof(CXWnd, eqmain) :: 2026-11-24 (live) @ 0x1800778E9
- constexpr size_t CXWnd_vftable_size = 0x2D0;
- 
- class [[offsetcomments]] CXWnd
 @@ -786,7 +787,7 @@ SIZE_CHECK2(CXWnd_vftable, CXWnd::VirtualFunctionTable, CXWnd_vftable_size);
  class CStmlWnd : public CXWnd
  {
@@ -116,20 +107,20 @@ index e759de6..ce4acd3 100644
  
  class [[offsetcomments]] CEditBaseWnd : public CXWnd
 diff --git a/include/eqlib/game/PcClient.h b/include/eqlib/game/PcClient.h
-index f8ec92a..4d4188a 100644
+index 2f45988..669dffe 100644
 --- a/include/eqlib/game/PcClient.h
 +++ b/include/eqlib/game/PcClient.h
 @@ -1660,7 +1660,7 @@ public:
  
  class [[offsetcomments]] PcZoneClient : public PcBase, public CharacterZoneClient, public DebugText
  {
--/*0x2e18*/ // vftable
+-/*0x2e98*/ // vftable
 +/*0x2e98*/ // DebugText vftable
  public:
  /*0x2ea0*/ uint32_t                              Flags[3];
  /*0x2eac*/ uint32_t                              TransfersReceived;
 diff --git a/include/eqlib/game/PlayerClient.h b/include/eqlib/game/PlayerClient.h
-index 04fa7ad..b49c35c 100644
+index 600cd50..ad870e9 100644
 --- a/include/eqlib/game/PlayerClient.h
 +++ b/include/eqlib/game/PlayerClient.h
 @@ -553,7 +553,7 @@ public:
@@ -151,7 +142,7 @@ index 04fa7ad..b49c35c 100644
  /*0x0598*/ int64_t                  HPMax;
  /*0x05a0*/ unsigned int             LoginSerial;
 diff --git a/include/eqlib/game/UI.h b/include/eqlib/game/UI.h
-index 7dbb620..3525e9f 100644
+index 69f39fe..abd4ed1 100644
 --- a/include/eqlib/game/UI.h
 +++ b/include/eqlib/game/UI.h
 @@ -2039,7 +2039,7 @@ public:
