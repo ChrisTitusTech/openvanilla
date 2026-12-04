@@ -69,3 +69,6 @@
 [submodule "plugins/MQ2DPSAdv"]
 	path = plugins/MQ2DPSAdv
 	url = https://github.com/RedGuides/MQ2DPSAdv.git
+[submodule "plugins/MQ2Rewards"]
+	path = plugins/MQ2Rewards
+	url = https://github.com/RedGuides/MQ2Rewards.git

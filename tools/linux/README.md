@@ -205,7 +205,7 @@ Nav's older bundled CMake projects), builds the following DLLs, and stages
 the shipped resource defaults without overwriting existing resources:
 
 - RedGuides: AASpend, AdvPath, AutoAccept, Cast, EQBC, Exchange, GroupInfo,
-  Melee, MoveUtils, PortalSetter, Relocate, Rez, Status and MQItemColor.
+  Melee, MoveUtils, PortalSetter, Relocate, Rez, Rewards, Status and MQItemColor.
 - brainiac: Camera, EasyFind and Nav.
 - dannuic: MQ2Dan (the MQ2DanNet target).
 
