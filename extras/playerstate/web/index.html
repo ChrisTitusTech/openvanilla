@@ -31,7 +31,7 @@
         <tbody id="characters"></tbody>
       </table>
     </div>
-    <section aria-label="Party chat"><h2>Party chat</h2><form id="tell-form"><label>From <select id="tell-from"></select></label> <label>To <input id="tell-to" required pattern="[A-Za-z][A-Za-z0-9_.]*"></label> <label>Message <input id="tell-message" required maxlength="500"></label> <button>Send tell</button> <span id="tell-status" role="status"></span></form><div id="chat" class="chat-feed"></div></section>
+    <section aria-label="Party chat"><h2>Party chat</h2><form id="tell-form"><label>From <select id="tell-from"></select></label> <label>To <input id="tell-to" required pattern="[A-Za-z][A-Za-z0-9_.]*"></label> <label>Message <input id="tell-message" required maxlength="500"></label> <button>Send tell</button> <span id="tell-status" role="status"></span></form><fieldset id="chat-filters"><legend>Show channels</legend><label><input type="checkbox" data-channel="Shout" checked> Shout</label> <label><input type="checkbox" data-channel="OOC" checked> OOC</label> <label><input type="checkbox" data-channel="Guild" checked> Guild</label></fieldset><div id="chat" class="chat-feed"></div></section>
     <noscript><p class="notice">Enable JavaScript to load character status.</p></noscript>
   </main>
   <footer><span id="snapshot">Waiting for data.</span><span>Refresh 10s · Stale after 30s</span></footer>

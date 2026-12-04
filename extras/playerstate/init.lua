@@ -38,9 +38,10 @@ local function capture(channel)
     end
 end
 for _,entry in ipairs({{'Tell',"#1# tells you, '#2#'"},{'OOC',"#1# says out of character, '#2#'"},
+    {'Guild',"#1# tells the guild, '#2#'"}, {'GuildSelf',"You say to your guild, '#1#'"},
     {'Shout',"#1# shouts, '#2#'"},{'Yell','#1# yells for help#*#'}}) do
     local name='playerstate_chat_'..entry[1]
-    mq.event(name,entry[2],capture(entry[1]));events[#events+1]=name
+    mq.event(name,entry[2],capture(entry[1] == 'GuildSelf' and 'Guild' or entry[1]));events[#events+1]=name
 end
 local running = true
 mq.bind('/playerstate', function(command)

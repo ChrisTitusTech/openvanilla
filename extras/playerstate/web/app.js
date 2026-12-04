@@ -6,6 +6,14 @@ const dateTime = value => {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? 'Unknown' : date.toLocaleString();
 };
+const channelToggles = [...document.querySelectorAll('#chat-filters input')];
+for (const toggle of channelToggles) {
+  try { toggle.checked = localStorage.getItem(`playerstate.chat.${toggle.dataset.channel}`) !== 'false'; } catch {}
+  toggle.addEventListener('change', () => {
+    try { localStorage.setItem(`playerstate.chat.${toggle.dataset.channel}`, String(toggle.checked)); } catch {}
+    render();
+  });
+}
 let latest = null;
 let receivedAt = 0;
 let connectionError = '';
@@ -115,7 +123,8 @@ function render() {
   byId('characters').replaceChildren(cards);
   const feed = byId('chat');
   const atBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40;
-  feed.replaceChildren(...(latest?.chat ?? []).map(message => {
+  feed.replaceChildren(...(latest?.chat ?? []).filter(message =>
+    channelToggles.every(toggle => toggle.dataset.channel !== message.channel || toggle.checked)).map(message => {
     const row = document.createElement('p');
     const time = new Date(message.at * 1000).toLocaleTimeString();
     row.textContent = `${time} [${message.channel}${message.channel === 'Tell' ? ' to ' + message.recipient : ''}] ${message.text}`;
