@@ -940,8 +940,13 @@ Use a one-line EQ social for each command:
 
 - `/qheal`: gem 2, then 3, then 8 (Remedies, then Renewal).
 - `/eheal`: Burst of Life, then gem 4, then 5 (emergency spells).
-- `/gheal`: gem 7, then 6 (Syllable, then Word).
-- `/gpanic`: Beacon of Life, otherwise `/gheal`.
+- `/gheal`: Beacon of Life, then gem 7, then 6 (Syllable, then Word).
+
+Loading also removes the previous `/gpanic` alias. If it was never installed,
+MQ may report that the alias was not found; the three healing aliases still load.
+Beacon is used whenever ready on a group-heal press, so this spends its
+cooldown without an HP threshold. Burst behaves the same way for emergency
+healing. Neither AA is activated by the routine quick-heal alias.
 
 Each press attempts only the first ready action. Press again for a subsequent
 heal. There is no cast queue, automatic retry, cast interruption, or automatic
