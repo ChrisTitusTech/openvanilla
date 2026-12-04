@@ -1,8 +1,7 @@
--- Pull handoff and emergency escape. Keep song hate off unsecured pulls.
+-- Emergency escape independent of camp positioning.
 local mq = require('mq')
 local tlo = require('automacros.tlo')
 local TLO, number = tlo.TLO, tlo.number
-local Observer = require('automacros.observer')
 local M = {}
 
 local function stopActions(runtime)
@@ -10,78 +9,6 @@ local function stopActions(runtime)
     if TLO.Stick.Active() or TLO.Stick.Status() == 'ON' then runtime:command({}, '/stick off') end
     if number(TLO.Me.Casting.ID()) > 0 then runtime:command({}, '/stopcast') end
     runtime:set({}, 'castready', 0)
-end
-
-function M.inCamp(runtime, id)
-    local y = tonumber(TLO.Spawn('id ' .. id).Y())
-    local x = tonumber(TLO.Spawn('id ' .. id).X())
-    local z = tonumber(TLO.Spawn('id ' .. id).Z())
-    local cy = tonumber(runtime:get({}, 'AutoCampY'))
-    local cx = tonumber(runtime:get({}, 'AutoCampX'))
-    local cz = tonumber(runtime:get({}, 'AutoCampZ'))
-    if not (y and x and z and cy and cx and cz) then return false end
-    local radius = runtime:get({}, 'AutoCampRadius') or 60
-    return (y-cy)^2 + (x-cx)^2 + (z-cz)^2 <= radius^2
-end
-
--- Remote monk hate detects the return before mobs reach the bard's XTarget.
-local function incomingPull(runtime)
-    local incoming = false
-    for index = 1, math.min(5, number(TLO.Group.Members())) do
-        local member = TLO.Group.Member(index)
-        if member.Class.ShortName() == 'MNK' and not member.OtherZone() and not member.Offline() then
-            local id, name = number(member.ID()), member.Name()
-            if id > 0 and name and name ~= '' then
-                Observer.ensure(runtime, 'bardPull', name, Observer.assistQuery, id)
-                local snapshot = Observer.read(runtime, 'bardPull')
-                incoming = snapshot and (tonumber(snapshot[5]) or 0) > 0 or member.Aggressive() == true
-                return incoming, snapshot and tonumber(snapshot[3]) or 0, id
-            end
-        end
-    end
-    return incoming, 0, 0
-end
-
-function M.hold(runtime, focus, enemies)
-    if not runtime.campAnchorSet and runtime:get({}, 'ReturnToCamp') ~= 1 then
-        runtime.bardPullHeld = false
-        return false
-    end
-    -- Pausing automatic camp movement does not disable pull handoff safety.
-    if runtime:get({}, 'AutoCampZone') ~= number(TLO.Zone.ID()) or
-        not tonumber(runtime:get({}, 'AutoCampY')) or not tonumber(runtime:get({}, 'AutoCampX')) or
-        not tonumber(runtime:get({}, 'AutoCampZ')) then
-        runtime.bardPullHeld = false
-        return false
-    end
-    runtime.campAnchorSet = true
-    local unsecured = false
-    for _, enemy in ipairs(enemies) do
-        local controlled = runtime.bardControl and runtime.bardControl[enemy.id]
-        local mezzed = controlled and mq.gettime() < (controlled.mezExpires or 0)
-        if not mezzed and not M.inCamp(runtime, enemy.id) then
-            unsecured = true
-            break
-        end
-    end
-    local incoming, pullTarget = incomingPull(runtime)
-    if #enemies == 0 then
-        unsecured = number(TLO.Me.XTarget()) > 0 or incoming
-    elseif incoming and pullTarget > 0 and not M.inCamp(runtime, pullTarget) then
-        -- An existing camp fight must not hide a second incoming pull.
-        unsecured = true
-    end
-    if unsecured then
-        -- Keep an emergency in-camp mez alive across pulses.
-        if not runtime.bardCC or runtime.bardCC.kind ~= 'mez' then
-            stopActions(runtime)
-            runtime.bardCC = nil
-        end
-        runtime.bardArea = nil
-        if not runtime.bardPullHeld then runtime:log('Bard holding songs: incoming mob outside camp') end
-    elseif runtime.bardPullHeld then runtime:log('Bard resuming songs: mobs reached camp') end
-    runtime.bardPullHeld = unsecured
-    return unsecured
 end
 
 -- Fade only on a confirmed NPC victim, never merely for being on a hate list.
@@ -109,8 +36,8 @@ function M.escape(runtime, focus, enemies)
             end
         end
         -- Clear only invisibility from our own confirmed escape, once the
-        -- handoff is safe. A manual invisibility buff remains untouched.
-        if runtime.bardFadeOwned and enemies and not stillAttacked and not M.hold(runtime, focus, enemies) and
+        -- bard is no longer attacked. Manual invisibility remains untouched.
+        if runtime.bardFadeOwned and enemies and not stillAttacked and
             now >= (runtime.bardVisibleRetry or 0) then
             runtime:command({}, '/makemevisible')
             runtime.bardVisibleRetry = now + 1000

@@ -64,10 +64,6 @@ function M.classmainloop(r, ...)
     local focus,list=Bard.updateFocus(r)
     if Safety.escape(r,focus,list) then return end
     if Bard.defense(r) then return end
-    if Safety.hold(r,focus,list) then
-        Bard.control(r,focus,list)
-        return
-    end
     if #list==0 then
         Camp.returnTick(r)
         if r.campMovement then return end

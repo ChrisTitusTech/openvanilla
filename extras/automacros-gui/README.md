@@ -168,20 +168,17 @@ When that combined budget becomes tight, the bard starts a core refresh even
 if no secondary song, recovery song or item is currently due. It does not idle
 until each core song individually reaches its expiry threshold.
 
-During a pull, the bard stops repeating songs, normal song refreshes,
-slow, melee and burns while incoming mobs are outside the saved camp radius.
-Once the mobs reach camp, normal slow and melee scheduling resumes without
-requiring tank-victim confirmation or a particular mob HP percentage. The
-configured melee assist threshold still applies. Nearby melee engagement and
-stick do not require spell line of sight, matching tank engagement; the
-configured distance limit still applies. This also works when camp
-movement is paused. Fresh monk Actors snapshots detect a separate incoming
-mob during an existing camp fight; the monk's position alone cannot hold an
-already-arrived fight. Emergency mez remains available for in-camp adds.
+Bard songs, group support, slow and add mez follow the same rules with camp
+on or off. Camp controls return positioning and does not hold combat actions
+until mobs enter its radius. XTarget adds remain eligible for mez within
+ability range, line of sight and level limits; the kill target is never mezzed.
+Auto melee enables attack and stick on the kill target within the configured
+distance and assist HP limits, even without a camp. Disabling Auto melee
+releases attack and stick. Nearby melee does not require spell line of sight.
 
 An NPC confirmed to be attacking the bard triggers Fading Memories (AA 212)
 when ready and affordable. The bard stops attack, stick and casting first,
-waits for invisibility confirmation, and throttles retries. Once the mobs reach camp and none is still confirmed attacking the bard,
+waits for invisibility confirmation, and throttles retries. Once no mob is still confirmed attacking the bard,
 it removes its own escape invisibility and resumes songs. Manual invisibility remains untouched. Shield of Notes remains the
 fallback when fade is unavailable.
 
