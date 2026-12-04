@@ -243,7 +243,7 @@ eq_windows() {
 }
 
 # EQ can stall during login if its window loses focus. Wait for the current
-# run's world initialization before switching to the next tag. A missing
+# run's zone connection to begin before switching to the next tag. A missing
 # AutoLogin profile or unavailable server must not prevent manual login.
 wait_for_login() {
     local win="$1" dbg="$2" previous_start="$3" deadline first_line
@@ -251,15 +251,15 @@ wait_for_login() {
     while (( SECONDS < deadline )); do
         first_line="$(head -n 1 "$dbg" 2>/dev/null || true)"
         if [[ -n "$first_line" && "$first_line" != "$previous_start" ]] &&
-            grep -q 'Initialization complete\.' "$dbg"; then
-            printf 'client %d: entered game\n' "$client"
+            grep -q 'Zone Connect -- 0 -- Received MSG_ZONE_ADDRESS' "$dbg"; then
+            printf 'client %d: entering world; continuing to next client\n' "$client"
             return 0
         fi
         wmctrl -l | awk -v win="$win" '$1 == win { found=1 } END { exit !found }' \
             || die "client $client: window closed during login (see $dbg)"
         sleep 2
     done
-    printf 'client %d: login not complete after %ss; continuing (manual login may be needed)\n' "$client" "$login_timeout" >&2
+    printf 'client %d: world entry not started after %ss; continuing (manual login may be needed)\n' "$client" "$login_timeout" >&2
 }
 
 declare -A seen=()

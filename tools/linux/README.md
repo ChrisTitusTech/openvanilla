@@ -295,8 +295,9 @@ GS_RES="2560x1410 1920x1050 1920x1050 1920x1050" tools/linux/mq-launch.sh
 
 By default, clients run directly under Proton. The launcher explicitly
 activates each window and, for AutoLogin characters, waits for the game to
-finish entering the world before switching to another tag. This avoids the
-login stalls seen when focus changes during startup. `LOGIN_TIMEOUT` defaults
+begin entering the world from character select before switching to another
+tag. The handoff uses the current run's zone-address message in `Logs/dbg.txt`,
+so zone loading can overlap with the next client's login. `LOGIN_TIMEOUT` defaults
 to 120 seconds per client; a timeout allows the remaining clients to launch
 and the character to be logged in manually. Set `LOGIN_TIMEOUT=0` to skip
 the wait. Each client's `Logs/launch.log` captures Proton and compositor output.

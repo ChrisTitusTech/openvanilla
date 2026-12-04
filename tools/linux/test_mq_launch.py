@@ -75,3 +75,31 @@ class LauncherRerun(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("occupied by a different", result.stderr)
         self.assertFalse((self.root / "started").exists())
+
+
+class LoginHandoff(unittest.TestCase):
+    def test_handoff_at_zone_address_and_ignore_previous_run(self):
+        source = SCRIPT.read_text()
+        function = source[source.index("wait_for_login() {"):source.index("declare -A seen=")]
+        with tempfile.TemporaryDirectory() as directory:
+            dbg = Path(directory) / "dbg.txt"
+            dbg.write_text("old run\nZone Connect -- 0 -- Received MSG_ZONE_ADDRESS\n")
+            harness = function + r"""
+login_timeout=5
+client=1
+wmctrl() { printf '0x01 window
+'; }
+sleep() {
+    printf 'new run
+Starting char select.
+Zone Connect -- 0 -- Received MSG_ZONE_ADDRESS
+' > "$dbg"
+}
+dbg="$1"
+wait_for_login 0x01 "$dbg" 'old run'
+"""
+            result = subprocess.run(["bash", "-c", harness, "test", str(dbg)],
+                                    text=True, capture_output=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("entering world; continuing", result.stdout)
+            self.assertTrue(dbg.read_text().startswith("new run"))
