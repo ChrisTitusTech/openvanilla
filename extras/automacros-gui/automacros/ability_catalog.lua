@@ -138,7 +138,8 @@ function M.mem(r,key,gem,cls)
     if read(TLO.Me.Gem(gem).Name())~=name then r:call('memspells',name,gem) end
     return num(TLO.Me.Gem(name)())>0
 end
--- Stable manual hotkeys for modern clerics. Missing spells leave a gap.
+-- Stable manual hotkeys for modern clerics. Each role selects its newest
+-- learned spell, falling back through older versions of that spell family.
 -- mem() protects the temporary buff and enabled Divine/Promised gems.
 function M.setupClericCombat(r)
     local roles={'wardspell','remedyheal1','remedyheal2','patchheal','patchheal2',

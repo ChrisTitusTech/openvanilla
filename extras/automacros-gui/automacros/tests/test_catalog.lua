@@ -198,6 +198,14 @@ return function(setup,mock,eq)
     eq(values['Me.Gem[7].Name'],'Syllable of Mending','missing group Word leaves Syllable in gem seven')
     eq(values['Me.Gem[8].Name'],'Fervid Renewal Rk. II','Renewal stable without Yaulp spell')
     eq(values['Me.Gem[9].Name'],'Merciful Intervention','Intervention stable without Yaulp spell')
+    -- Scribing gaps use older learned families without moving hotkeys.
+    learn('Book','Word of Greater Reformation Rk. II')
+    values['Me.Book[Merciful Remedy]']='0'
+    learn('Book','Graceful Remedy Rk. II')
+    Catalog.setupClericCombat(r)
+    eq(values['Me.Gem[2].Name'],'Spiritual Remedy Rk. II','missing newest Remedy falls back to learned predecessor')
+    eq(values['Me.Gem[3].Name'],'Graceful Remedy Rk. II','second Remedy falls back to next distinct learned version')
+    eq(values['Me.Gem[6].Name'],'Word of Greater Reformation Rk. II','missing newest Word uses learned older version')
     local count=#commands
     vars.BringYourOwnSpells=1
     Catalog.setupClericCombat(r)

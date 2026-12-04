@@ -914,8 +914,10 @@ At level 101 and above, automatic setup uses fixed combat gems: 1 Ward,
 2 primary Remedy, 3 previous Remedy, 4 Undying Life/Blessing progression,
 5 complementary emergency heal, 6 Word group heal, 7 Syllable group heal,
 8 Renewal, 9 Intervention, and 10 Yaulp when its AA is unavailable and
-space permits. Missing spells leave gaps so native `/cast N` hotkeys stay
-stable. Learned ranks and upgrades remain automatic. Lower levels retain
+space permits. Each slot uses the newest learned spell in its family, falling
+back to older versions when newer spells are not learned. The second Remedy
+uses the next distinct learned Remedy, not another rank of the first. Native
+`/cast N` hotkeys stay stable. Lower levels retain
 compact setup. Reserved Divine/Promised and temporary buff gems take priority.
 
 For Tums' saved level-109 inventory, gems 1-9 are Ward of Assurance,
