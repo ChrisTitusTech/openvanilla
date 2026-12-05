@@ -104,6 +104,32 @@ return function(setup,mock,eq)
     mock.values['Spell[Contravention].TargetType']='Single';mock.values['Spell[Contravention].Mana']='100'
     Melee.tick(r);eq(spells[#spells],'Contravention','memorized single-target damage is supplemental')
     r.funcs.autocastmemorized=auto
+    -- Stopping stick is asynchronous. Neither Yaulp path may spend its
+    -- retry interval until a subsequent pass confirms that movement ended.
+    reset();r:set({},'yaulpspell','Yaulp XVIII')
+    mock.values['Me.Gem[Yaulp XVIII]']='8';mock.values['Me.SpellReady[Yaulp XVIII]']='TRUE'
+    mock.values['Me.Moving']='TRUE';r.clericMelee={id=500,stick=true}
+    local attempts=0;local originalSpell=r.funcs.autocastmemorized
+    r.funcs.autocastmemorized=function() attempts=attempts+1 end
+    before=#mock.commands;Melee.tick(r)
+    assert(issued(before,'/stick off'),'Yaulp transition first stops owned movement')
+    eq(attempts,0,'spell Yaulp waits for movement confirmation')
+    eq(r.clericMelee.yaulpAt,nil,'no Yaulp retry is consumed while still moving')
+    mock.values['Me.Moving']='FALSE';Melee.tick(r)
+    eq(attempts,1,'spell Yaulp starts after movement is confirmed stopped')
+    r.funcs.autocastmemorized=originalSpell
+
+    reset();mock.values['Me.Moving']='TRUE';r.clericMelee={id=500,stick=true}
+    mock.values['Me.AltAbility[489].ID']='489'
+    mock.values['Me.AltAbility[489].Spell.Name']='Yaulp XVIII'
+    mock.values['Me.AltAbilityReady[489]']='TRUE'
+    local originalAA=Cast.aa;local aaAttempts=0
+    Cast.aa=function() aaAttempts=aaAttempts+1 end
+    Melee.tick(r);eq(aaAttempts,0,'AA Yaulp also waits while moving')
+    mock.values['Me.Moving']='FALSE';Melee.tick(r)
+    eq(aaAttempts,1,'AA Yaulp resumes after movement stops')
+    Cast.aa=originalAA
+
     -- Existing cast wait preempts an optional DPS spell for group healing.
     reset();r.clericDPSCast=true;mock.values['Me.Casting.ID']='99';mock.values['Group.Member[1].PctHPs']='70'
     before=#mock.commands
@@ -124,6 +150,33 @@ return function(setup,mock,eq)
     before=#mock.commands;r:call('medtime')
     assert(not issued(before,'/sit'),'sparse XTarget combat never causes meditation sitting')
     eq(r:get({},'enablesit'),0,'combat meditation disabled without losing mana support')
+    reset();mock.values['Me.XTarget[4].ID']='123';mock.values['Me.XTarget[4].TargetType']='Group Tank'
+    eq(Melee.inCombat(),false,'friendly group-PC pin is not combat')
+    mock.values['Me.XTarget[4].ID']='500';mock.values['Me.XTarget[4].TargetType']='Current Target'
+    eq(Melee.inCombat(),false,'unengaged NPC pin is not combat')
+    mock.values['Spawn[id 500].Aggressive']='TRUE';mock.values['Spawn[id 500].Distance']='200'
+    eq(Melee.inCombat(),true,'manual NPC attacking the tank blocks downtime beyond melee range')
+    mock.values['Spawn[id 500].TargetOfTarget.ID']='999'
+    eq(Melee.inCombat(),false,'manual NPC fighting outsiders does not block downtime')
+    mock.values['Me.XTarget[4].TargetType']='Auto Hater'
+    eq(Melee.inCombat(),true,'distant auto-hater still blocks downtime actions')
+    mock.values['Spawn[id 500].Type']='NULL'
+    eq(Melee.inCombat(),true,'unresolved auto-hater conservatively blocks downtime')
+    mock.values['Spawn[id 500].Type']='Corpse'
+    eq(Melee.inCombat(),false,'corpse pin is not combat')
+    mock.values['Me.CombatState']='COMBAT'
+    eq(Melee.inCombat(),true,'native combat state independently blocks downtime')
+
+    reset();mock.values['Me.XTarget[4].ID']='123';mock.values['Me.XTarget[4].TargetType']='Group Tank'
+    mock.values['Me.PctMana']='70';mock.values['Me.MaxMana']='10000'
+    mock.values['Me.Standing']='TRUE';mock.values['Me.Moving']='FALSE';mock.values['Me.CombatState']='RESTING'
+    mock.values['Me.PctEndurance']='100';r:set({},'enablesit',0);r:set({},'sittimer',0)
+    before=#mock.commands;r:call('medtime');r:call('medtime')
+    assert(issued(before,'/sit'),'friendly pin allows idle mana recovery')
+    mock.values['Me.Sitting']='TRUE'
+    before=#mock.commands;Melee.guard(r)
+    assert(not issued(before,'/stand'),'friendly pin does not force the cleric to stand')
+
     local G=require('automacros.gui')
     r.gui=G.new(r,'clr');r.gui.ready=true
     r:set({},'UseMelee',0);r.gui:apply('UseMelee',true)
@@ -153,11 +206,31 @@ return function(setup,mock,eq)
     r:call('classmainloop');eq(called,0,'group heal cast preempts melee for the entire pass')
     r.funcs.healgroup=function() end
     r:call('classmainloop');eq(called,1,'quiet healing pass permits optional melee')
+    -- The real main loop must allow buffs with only a friendly manual
+    -- XTarget, for both values of the Auto Melee setting.
+    r:set({},'groupbufftimer',0);r:set({},'buffrecasttimer',0)
+    r:set({},'tankname','Zeakus')
+    mock.values['Group.Member[Zeakus].Type']='PC';mock.values['Group.Member[Zeakus].PctHPs']='100'
+    local groupBuffs,tankBuffs=0,0
+    r.funcs.buffgroup=function() groupBuffs=groupBuffs+1 end
+    r.funcs.buffcheck=function() tankBuffs=tankBuffs+1 end
+    mock.values['Me.XTarget[4].ID']='123';mock.values['Me.XTarget[4].TargetType']='Group Tank'
+    for _,mode in ipairs({0,1}) do
+        r:set({},'UseMelee',mode);r:call('classmainloop')
+    end
+    eq(groupBuffs,2,'friendly PC pin permits group buffs with melee off and on')
+    eq(tankBuffs,2,'friendly PC pin permits tank buffs with melee off and on')
+    mock.values['Me.XTarget[4].ID']='500';mock.values['Me.XTarget[4].TargetType']='Auto Hater'
+    mock.values['Spawn[id 500].Distance']='200'
+    r:call('classmainloop')
+    eq(groupBuffs,2,'hostile sparse slot blocks group buffs even beyond melee range')
+    eq(tankBuffs,2,'hostile sparse slot blocks tank buffs')
+
     for name,f in pairs(routines) do r.funcs[name]=f end
     Survival.critical,Survival.support,Catalog.refresh,Tank.priorityHeal,Tank.priorityPullerHeal,Melee.tick=
         critical,support,refresh,priority,puller,tick
 
     Tank.protectionSafe,Coord.remote,Buffs.selfStacks=protection,remote,stacks
     mock.values=saved
-    print('PASS cleric opt-in melee, rear positioning, health/aggro/camp guards, target confirmation, heal retarget, Yaulp and DPS interruption')
+    print('PASS cleric opt-in melee, rear positioning, health/aggro/camp guards, target confirmation, heal retarget, Yaulp movement confirmation, friendly XTarget downtime and DPS interruption')
 end

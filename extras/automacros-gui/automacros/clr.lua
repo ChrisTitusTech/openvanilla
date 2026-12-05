@@ -76,10 +76,10 @@ function M.classmainloop(r, ...)
     if (num(TLO.Me.PctAggro())>90 or num(TLO.Me.XTarget(2).PctAggro())>90 or num(TLO.Me.XTarget(3).PctAggro())>90) and (num(TLO.Me.PctHPs())<=num(r:read(s, 'grouphealpoint'))) and (not on(TLO.Me.Buff('Sanctuary').ID())) then
         r:call('aggrocheck')
     end
-    if not on(TLO.Me.Casting.ID()) and ((num(TLO.Me.XTarget())>0) or not on(TLO.Me.Invis())) then
+    if not on(TLO.Me.Casting.ID()) and (Melee.inCombat() or not on(TLO.Me.Invis())) then
         r:call('healxt')
     end
-    if not on(TLO.Me.Casting.ID()) and ((num(TLO.Me.XTarget())>0) or not on(TLO.Me.Invis())) then
+    if not on(TLO.Me.Casting.ID()) and (Melee.inCombat() or not on(TLO.Me.Invis())) then
         r:call('healgroup')
     end
     if (num(r:read(s, 'autorez'))==1) and (not on(TLO.Me.Moving())) and (not on(TLO.Me.Invis())) and not on(TLO.Me.Hovering()) then
@@ -88,10 +88,10 @@ function M.classmainloop(r, ...)
     if (num(TLO.Me.PctMana())<=98) and not on(TLO.Me.Moving()) and not on(TLO.Me.Invis()) then
         r:call('medtime')
     end
-    if (num(TLO.Me.PctMana())>=30) and (not on(TLO.Me.Casting.ID())) and (not (num(TLO.Me.XTarget())>0)) and (not on(TLO.Me.Invis())) and not on(TLO.MoveTo.Moving()) and not on(TLO.Group.Member(text(r:read(s, 'tankname'))).Hovering()) and on(TLO.Group.Member(text(r:read(s, 'tankname'))).Type.NotEqual('Corpse')()) and num(TLO.Group.Member(text(r:read(s, 'tankname'))).PctHPs())>=1 and num(r:read(s, 'buffrecasttimer'))==0 then
+    if (num(TLO.Me.PctMana())>=30) and (not on(TLO.Me.Casting.ID())) and (not Melee.inCombat()) and (not on(TLO.Me.Invis())) and not on(TLO.MoveTo.Moving()) and not on(TLO.Group.Member(text(r:read(s, 'tankname'))).Hovering()) and on(TLO.Group.Member(text(r:read(s, 'tankname'))).Type.NotEqual('Corpse')()) and num(TLO.Group.Member(text(r:read(s, 'tankname'))).PctHPs())>=1 and num(r:read(s, 'buffrecasttimer'))==0 then
         r:call('buffcheck')
     end
-    if (num(TLO.Me.PctMana())>=30) and (not on(TLO.Me.Casting.ID())) and (not (num(TLO.Me.XTarget())>0)) and (not on(TLO.Me.Invis())) and not on(TLO.MoveTo.Moving()) and num(r:read(s, 'groupbufftimer'))==0 then
+    if (num(TLO.Me.PctMana())>=30) and (not on(TLO.Me.Casting.ID())) and (not Melee.inCombat()) and (not on(TLO.Me.Invis())) and not on(TLO.MoveTo.Moving()) and num(r:read(s, 'groupbufftimer'))==0 then
         r:call('buffgroup')
     end
     if r.counts.castRequests==casts then Melee.tick(r) end
@@ -895,40 +895,40 @@ end
 function M.medtime(r, ...)
     local s = r:frame({}, ...)
     r:command(s, '/doevents')
-    if on(TLO.Me.AltAbilityReady('Veturika\'s Perseverance')()) and num(TLO.Me.PctMana())<=60 and num(TLO.Select(str(TLO.Zone.ID())..',344,345,202')())==0 and on(TLO.Me.XTarget(1).ID()) then
+    if on(TLO.Me.AltAbilityReady('Veturika\'s Perseverance')()) and num(TLO.Me.PctMana())<=60 and num(TLO.Select(str(TLO.Zone.ID())..',344,345,202')())==0 and Melee.inCombat() then
         Survival.activate(r,798,'mana-recovery')
-    elseif on(TLO.Me.AltAbilityReady('Quiet Miracle')()) and num(TLO.Me.PctMana())<=55 and num(TLO.Select(str(TLO.Zone.ID())..',344,345,202')())==0 and on(TLO.Me.XTarget(1).ID()) then
+    elseif on(TLO.Me.AltAbilityReady('Quiet Miracle')()) and num(TLO.Me.PctMana())<=55 and num(TLO.Select(str(TLO.Zone.ID())..',344,345,202')())==0 and Melee.inCombat() then
         r:call('aanow', '135', str(TLO.Me.ID()))
     end
-    if on(TLO.FindItem('Transvergence').ID()) and num(TLO.FindItem('Transvergence').Timer())==0 and num(TLO.Me.PctMana())<=50 and on(TLO.Me.XTarget(1).ID()) then
+    if on(TLO.FindItem('Transvergence').ID()) and num(TLO.FindItem('Transvergence').Timer())==0 and num(TLO.Me.PctMana())<=50 and Melee.inCombat() then
         r:command(s, '/useitem "'..str(TLO.FindItem('Transvergence')())..'"')
     end
-    if on(TLO.FindItem('Modulation').ID()) and num(TLO.FindItem('Modulation').Timer())==0 and num(TLO.Me.PctMana())<=50 and on(TLO.Me.XTarget(1).ID()) then
+    if on(TLO.FindItem('Modulation').ID()) and num(TLO.FindItem('Modulation').Timer())==0 and num(TLO.Me.PctMana())<=50 and Melee.inCombat() then
         r:command(s, '/useitem "'..str(TLO.FindItem('Modulation')())..'"')
     end
     -- ---SIT Check
-    if r:get({},'UseMelee')==1 and num(TLO.Me.XTarget())>0 then
+    if r:get({},'UseMelee')==1 and Melee.inCombat() then
         r:set({},'enablesit',0)
         return -- combat Yaulp belongs after healing; never sit on a sparse XTarget list
     end
-    if (on(TLO.Me.Moving()) or on(TLO.Me.XTarget(1).ID()) or on(TLO.MoveTo.Moving()) or on(TLO.Me.CombatState.Equal('COMBAT')()) or on(TLO.Stick.Status.Equal('ON')()) or on(TLO.AdvPath.Following())) and (num(r:read(s, 'enablesit'))==1) then
+    if (on(TLO.Me.Moving()) or Melee.inCombat() or on(TLO.MoveTo.Moving()) or on(TLO.Me.CombatState.Equal('COMBAT')()) or on(TLO.Stick.Status.Equal('ON')()) or on(TLO.AdvPath.Following())) and (num(r:read(s, 'enablesit'))==1) then
         r:set(s, 'enablesit', '0')
     end
     -- --Out of Combat MedTime - Sitting
-    if on(TLO.Me.Standing()) and not on(TLO.Me.Moving()) and on(TLO.Stick.Status.Equal('OFF')()) and not on(TLO.Me.XTarget(1).ID()) and not on(TLO.MoveTo.Moving()) and not on(TLO.AdvPath.Following()) and on(TLO.Me.CombatState.NotEqual('COMBAT')()) and on(TLO.Me.CombatState.NotEqual('DEBUFFED')()) and num(r:read(s, 'enablesit'))==0 and (num(TLO.Me.PctMana())<=80 and num(TLO.Me.MaxMana())>1000 or num(TLO.Me.PctEndurance())<=80) then
+    if on(TLO.Me.Standing()) and not on(TLO.Me.Moving()) and on(TLO.Stick.Status.Equal('OFF')()) and not Melee.inCombat() and not on(TLO.MoveTo.Moving()) and not on(TLO.AdvPath.Following()) and on(TLO.Me.CombatState.NotEqual('COMBAT')()) and on(TLO.Me.CombatState.NotEqual('DEBUFFED')()) and num(r:read(s, 'enablesit'))==0 and (num(TLO.Me.PctMana())<=80 and num(TLO.Me.MaxMana())>1000 or num(TLO.Me.PctEndurance())<=80) then
         r:set(s, 'enablesit', '1')
-    elseif num(r:read(s, 'sittimer'))==0 and num(r:read(s, 'enablesit'))==0 and on(TLO.Me.Sitting()) and (on(TLO.Me.Moving()) or on(TLO.Me.XTarget(1).ID()) or on(TLO.MoveTo.Moving()) or on(TLO.Me.CombatState.Equal('COMBAT')()) or on(TLO.Stick.Status.Equal('ON')()) or on(TLO.AdvPath.Following())) then
+    elseif num(r:read(s, 'sittimer'))==0 and num(r:read(s, 'enablesit'))==0 and on(TLO.Me.Sitting()) and (on(TLO.Me.Moving()) or Melee.inCombat() or on(TLO.MoveTo.Moving()) or on(TLO.Me.CombatState.Equal('COMBAT')()) or on(TLO.Stick.Status.Equal('ON')()) or on(TLO.AdvPath.Following())) then
         r:command(s, '/stand')
         r:set(s, 'sittimer', '10s')
     elseif num(r:read(s, 'sittimer'))==0 and num(r:read(s, 'enablesit'))==1 and not on(TLO.Me.Sitting()) then
         r:command(s, '/sit')
         r:set(s, 'sittimer', '10s')
     end
-    if num(r:read(s, 'enablesit'))==0 and not on(TLO.Me.Mount.ID()) and on(TLO.Zone.Outdoor()) and on(TLO.FindItem(text(r:read(s, 'mountitem'))).ID()) and not on(TLO.Me.XTarget(1).ID()) and not on(TLO.MoveTo.Moving()) and not on(TLO.AdvPath.Following()) and on(TLO.Stick.Status.Equal('OFF')()) and not on(TLO.Me.FeetWet()) and not on(TLO.Me.Invis()) and num(r:read(s, 'usemelee'))~=1 then
+    if num(r:read(s, 'enablesit'))==0 and not on(TLO.Me.Mount.ID()) and on(TLO.Zone.Outdoor()) and on(TLO.FindItem(text(r:read(s, 'mountitem'))).ID()) and not Melee.inCombat() and not on(TLO.MoveTo.Moving()) and not on(TLO.AdvPath.Following()) and on(TLO.Stick.Status.Equal('OFF')()) and not on(TLO.Me.FeetWet()) and not on(TLO.Me.Invis()) and num(r:read(s, 'usemelee'))~=1 then
         r:call('itemnow', text(r:read(s, 'mountitem')))
-    elseif num(r:read(s, 'usemelee'))~=1 and num(r:read(s, 'enablesit'))==0 and (on(TLO.Me.XTarget(1).ID()) or on(TLO.Me.CombatState.Equal('DEBUFFED')())) and on(TLO.Me.AltAbilityReady(489)()) and (not on(TLO.Me.Mount.ID())) and (not on(TLO.Me.Buff(str(TLO.Me.AltAbility(489).Spell())).ID())) and on(TLO.Spell(str(TLO.Me.AltAbility(489).Spell())).Stacks()) then
+    elseif num(r:read(s, 'usemelee'))~=1 and num(r:read(s, 'enablesit'))==0 and (Melee.inCombat() or on(TLO.Me.CombatState.Equal('DEBUFFED')())) and on(TLO.Me.AltAbilityReady(489)()) and (not on(TLO.Me.Mount.ID())) and (not on(TLO.Me.Buff(str(TLO.Me.AltAbility(489).Spell())).ID())) and on(TLO.Spell(str(TLO.Me.AltAbility(489).Spell())).Stacks()) then
         r:call('aanow', '489')
-    elseif num(r:read(s, 'usemelee'))~=1 and num(r:read(s, 'enablesit'))==0 and (num(r:read(s, 'gomana'))==0) and (on(TLO.Me.XTarget(1).ID()) or on(TLO.Me.CombatState.Equal('DEBUFFED')())) and (not on(TLO.Me.Mount.ID())) and on(TLO.Me.SpellReady(text(r:read(s, 'yaulpspell')))()) and (not on(TLO.Me.Buff(text(r:read(s, 'yaulpspell'))).ID())) and on(TLO.Spell(text(r:read(s, 'yaulpspell'))).Stacks()) then
+    elseif num(r:read(s, 'usemelee'))~=1 and num(r:read(s, 'enablesit'))==0 and (num(r:read(s, 'gomana'))==0) and (Melee.inCombat() or on(TLO.Me.CombatState.Equal('DEBUFFED')())) and (not on(TLO.Me.Mount.ID())) and on(TLO.Me.SpellReady(text(r:read(s, 'yaulpspell')))()) and (not on(TLO.Me.Buff(text(r:read(s, 'yaulpspell'))).ID())) and on(TLO.Spell(text(r:read(s, 'yaulpspell'))).Stacks()) then
         r:command(s, '/cast "'..text(r:read(s, 'yaulpspell'))..'"')
         r:wait(2000, function() return not on(TLO.Me.Casting.ID()) end)
     end

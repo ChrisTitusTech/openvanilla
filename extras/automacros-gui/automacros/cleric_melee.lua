@@ -37,6 +37,41 @@ local function configure(r)
         end
     end
 end
+-- Me.XTarget() counts occupied friendly and manual slots too. Combat
+-- gates must inspect slot roles/spawns rather than the occupied-slot count.
+function M.inCombat()
+    if yes(TLO.Me.Combat()) or read(TLO.Me.CombatState())=='COMBAT' then return true end
+    local party
+    for i=1,math.min(40,math.max(1,num(TLO.Me.XTargetSlots()),num(TLO.Me.XTarget()))) do
+        local slot=TLO.Me.XTarget(i)
+        local id=num(slot.ID())
+        if id>0 then
+            local e=TLO.Spawn('id '..id)
+            local kind=read(e.Type())
+            -- Unresolved auto-haters also block downtime actions. Do not
+            -- impose the melee selection's range limit on combat detection.
+            if read(slot.TargetType())=='Auto Hater' and
+                kind~='PC' and kind~='Corpse' and read(e.Dead())~='TRUE' then return true end
+            if kind=='NPC' and read(e.Dead())~='TRUE' and yes(e.Aggressive()) then
+                -- A manually pinned NPC is combat only when it is attacking
+                -- this party. Resolve the roster lazily, without a range cap.
+                if not party then
+                    party={[num(TLO.Me.ID())]=true}
+                    for j=1,math.min(5,num(TLO.Group.Members())) do
+                        local member=TLO.Group.Member(j)
+                        if not yes(member.OtherZone()) and not yes(member.Offline()) and num(member.PctHPs())>0 then
+                            local memberId=num(member.ID())
+                            if memberId>0 then party[memberId]=true end
+                        end
+                    end
+                    party[0]=nil
+                end
+                if party[num(e.TargetOfTarget.ID())] then return true end
+            end
+        end
+    end
+    return false
+end
 function M.healthy(r)
     if r:get({},'UseMelee')~=1 or r.travel or num(TLO.Me.PctHPs())<95 or
         num(TLO.Me.PctMana())<35 or not Tank.protectionSafe(r) then return false end
@@ -96,7 +131,7 @@ local function candidate(r)
 end
 function M.guard(r)
     configure(r)
-    if r:get({},'UseMelee')==1 and num(TLO.Me.XTarget())>0 and yes(TLO.Me.Sitting()) and
+    if r:get({},'UseMelee')==1 and M.inCombat() and yes(TLO.Me.Sitting()) and
         not yes(TLO.Me.Invis()) and not yes(TLO.Me.Hovering()) and not yes(TLO.Me.Zoning()) then
         local s=r.clericMelee or {};r.clericMelee=s
         local now=mq.gettime()
@@ -173,7 +208,6 @@ function M.tick(r)
     end
     local weapon=num(TLO.Me.Inventory('primary').Damage())
     if weapon<=0 then M.stop(r);return end
-    if yaulp(r,s,now) then return end
     s.id=id
     if yes(TLO.Me.Combat()) then s.attack=true end
     local range=num(TLO.Target.MaxRangeTo())
@@ -191,6 +225,9 @@ function M.tick(r)
     -- subsequent healthy pass if the target moves out of position.
     if s.stick then cmd(r,'/stick off');s.stick=nil end
     if yes(TLO.Me.Moving()) then return end
+    -- Stick-off is a request, not confirmation that the client has stopped.
+    -- Start Yaulp only on a stationary pass, just like damage spells.
+    if yaulp(r,s,now) then return end
     if now>=(s.faceAt or 0) then
         cmd(r,'/face fast id '..id);s.faceAt=now+1000
     end

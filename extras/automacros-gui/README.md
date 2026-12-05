@@ -379,7 +379,10 @@ describes Hammer of Penance at level 117; weapon procs are supplemental damage,
 not a replacement for direct healing.
 
 Yaulp uses the owned AA when available, otherwise the selected memorized spell,
-and is paced and checked for an existing buff. Memorized single-target
+and is paced and checked for an existing buff. After positioning movement,
+the client must confirm it has stopped before either Yaulp path casts.
+Friendly or unengaged manual XTarget pins do not suppress cleric downtime
+buffs or meditation; hostile slots and native combat state still do. Memorized single-target
 Contravention-family and stun-nuke spells may be used after
 healing, at or above the greater of 50% mana and the configured **Nuke mana**
 threshold. No damage spell is automatically memorized for this mode.
