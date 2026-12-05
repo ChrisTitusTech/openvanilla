@@ -1,6 +1,7 @@
 -- Cleric tank policy. No character names are hardcoded.
 local mq=require('mq')
 local tlo=require('automacros.tlo')
+local Named=require('automacros.named')
 local TLO=tlo.TLO
 local read,num=tlo.str,tlo.number
 local Obs=require('automacros.observer')
@@ -103,10 +104,10 @@ end
 -- While a cast is in progress, sample tank HP and optionally preempt a long
 -- non-tank cast only if the tank is much worse off and an urgent heal is ready.
 local function hardEncounter(r)
-    if num(TLO.Me.XTarget())>=3 or read(TLO.Me.XTarget(1).Named())=='TRUE' then return true end
+    if num(TLO.Me.XTarget())>=3 or Named.isNamed(TLO.Me.XTarget(1)) then return true end
     for i=2,math.min(40,num(TLO.Me.XTargetSlots())) do
         local e=TLO.Me.XTarget(i)
-        if num(e.ID())>0 and read(e.Type())=='NPC' and read(e.Named())=='TRUE' then return true end
+        if num(e.ID())>0 and read(e.Type())=='NPC' and Named.isNamed(e) then return true end
     end
     return false
 end
@@ -130,7 +131,7 @@ function M.namedCount()
             local engaged=read(slot.TargetType())=='Auto Hater' or
                 (read(mob.Aggressive())=='TRUE' and party[num(mob.TargetOfTarget.ID())])
             if engaged and read(mob.Type())=='NPC' and read(mob.Dead())~='TRUE' and
-                (read(mob.Named())=='TRUE' or read(slot.Named())=='TRUE') then
+                Named.isNamed(mob) then
                 seen[id]=true;count=count+1
             end
         end
@@ -239,7 +240,7 @@ function M.safeCombatRez(r,allowCasting)
         if id>0 then
             local mob=TLO.Spawn('id '..id)
             local hate=tonumber(e.PctAggro())
-            if read(mob.Type())~='NPC' or read(mob.Named())=='TRUE' or
+            if read(mob.Type())~='NPC' or Named.isNamed(mob) or
                num(mob.TargetOfTarget.ID())~=tank or not hate or hate<0 or hate>50 then return false end
             seen=seen+1
         end

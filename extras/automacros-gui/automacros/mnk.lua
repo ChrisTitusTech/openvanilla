@@ -1,6 +1,7 @@
 -- AutoLua monk: one pull at a time, navigate back to an explicitly set camp.
 local mq = require('mq')
 local tlo=require('automacros.tlo')
+local Named=require('automacros.named')
 local TLO=tlo.TLO
 local read,num,yes=tlo.str,tlo.number,tlo.yes
 local Health = require('automacros.health')
@@ -471,7 +472,7 @@ local function candidateReason(r,s,id)
 end
 local function eligible(r,s,id) return candidateReason(r,s,id)==nil end
 function M.namedPullReady(r,id,diagnostic)
-    if not diagnostic and (cfg(r,'PullRequireNamedDefense')~=1 or not yes(spawn(id).Named())) then return true end
+    if not diagnostic and (cfg(r,'PullRequireNamedDefense')~=1 or not Named.isNamed(spawn(id))) then return true end
     local roles={WAR={key='namedWarDefense',query=Obs.warDefenseQuery,label='warrior sustained defense'},
         CLR={key='namedClrDefense',query=Obs.clrDefenseQuery,label='cleric emergency heal'},
         BRD={key='namedBrdDefense',query=Obs.brdDefenseQuery,label='bard group support'}}
@@ -1173,7 +1174,7 @@ local function abilityTick(r,s,mode,hostile)
     if math.max(s.maxAggro or 0,num(TLO.Me.PctAggro()))>=80 and aa('Silent Strikes',buff) then return true end
     -- Count only live encounter NPCs physically inside the anchored camp.
     -- Extended targets still on the way or elsewhere in the zone are not adds.
-    local named=yes(e.Named())
+    local named=Named.isNamed(e)
     local inCamp,includesTarget=0,false
     for _,id in ipairs(hostile) do
         if id==s.combatId then includesTarget=true end
