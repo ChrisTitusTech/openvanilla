@@ -427,7 +427,7 @@ function M.updateFocus(r)
     local chosen
     if remote then
         for _,m in ipairs(list) do if m.id==remote then chosen=m;break end end
-    else chosen=Coord.choose(list,r.bardFocus or num(TLO.Me.GroupAssistTarget.ID())) end
+    else chosen=Coord.choose(list,r.bardFocus or num(TLO.Me.GroupAssistTarget.ID()),r) end
     local id=chosen and chosen.id
     if id~=r.bardFocus then
         stopMelee(r);r.bardFocus=id;r:log('Bard kill focus id='..tostring(id or 0))

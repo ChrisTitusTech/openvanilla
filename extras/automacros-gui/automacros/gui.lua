@@ -137,6 +137,8 @@ function G:apply(key, value)
         r:dispatch('groupcamphere')
     elseif key=='groupCampOff' then
         r:dispatch('groupcampoff')
+    elseif key=='killLast' then
+        require('automacros.coordination').groupKillLast(r,value)
     elseif key=='travelOn' then
         r:dispatch('grouptravelon')
     elseif key=='travelOff' then
@@ -299,6 +301,8 @@ function G:draw(imgui)
             if imgui.Button(self.r.travel and 'Travel: ON' or 'Travel: OFF') then
                 self:queue(self.r.travel and 'travelOff' or 'travelOn')
             end
+            imgui.SameLine()
+            if imgui.Button('Kill Last') then self:queue('killLast',tlo.num(TLO.Target.ID())) end
             imgui.SameLine()
             if imgui.Button(self.settingsOpen and 'Less' or 'Settings') then self.settingsOpen=not self.settingsOpen end
             if self.settingsOpen then

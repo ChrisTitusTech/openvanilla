@@ -324,6 +324,7 @@ function R:pump()
     self.queue={}
     for _,job in ipairs(pending) do
         if job.name=='@command' then self:dispatch(unpack(job.args))
+        elseif job.name=='@killlast' then require('automacros.coordination').killLast(self,unpack(job.args))
         elseif job.name=='@traveloff' then Travel.off(self)
         elseif job.name=='@gui' then self.gui:apply(unpack(job.args))
         else self:call(job.name,unpack(job.args)) end

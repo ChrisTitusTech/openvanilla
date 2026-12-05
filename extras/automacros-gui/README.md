@@ -328,6 +328,16 @@ the script releases its follow. The command equivalents are
 `/autolua traveloff` and Travel Mode Off stop travel for every group client,
 even when the character issuing the stop has already left travel mode.
 
+The **Kill Last** button (or `/autolua killlast`) sends the selected living
+NPC to the lowest kill priority on every group member running AutoLua.
+Characters attacking it stop and switch to another living XTarget; ordinary
+HP priority applies among the other targets. The deferred mob becomes the
+kill target once it is the last one left, including after new adds arrive.
+Tank threat control and bard crowd control can still target it without making
+it the damage focus. Selecting another mob and pressing Kill Last replaces
+the previous override. The override clears on death, despawn, zoning, or
+script restart. Existing melee, assist, and camp movement limits still apply.
+
 ### Buff stacking
 
 Persistent buff casts check the intended recipient's stacking state, including

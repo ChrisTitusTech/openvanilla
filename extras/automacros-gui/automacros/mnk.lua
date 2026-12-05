@@ -265,7 +265,7 @@ local function assistTarget(r)
     if focus then return focus end
     local id=num(TLO.Me.GroupAssistTarget.ID())
     local hp=num(spawn(id).PctHPs())
-    if npc(id) and not trap(id) and hp<100 then return id end
+    if npc(id) and not trap(id) and hp<100 then return Coord.preferred(r,id) end
 end
 local function aggroSnapshot(hate,assist)
     local target,me=num(TLO.Target.ID()),num(TLO.Me.ID())
@@ -1207,7 +1207,7 @@ local function engageCombat(r,s,hostile,assist)
             addCandidate(candidateId)
         end
         addCandidate(s.combatId)
-        local lowest = Coord.lowest(candidates, s.combatId)
+        local lowest = Coord.choose(candidates, s.combatId,r)
         id = lowest and lowest.id
     end
     if s.combatId and s.combatId~=id then stopCombat(r,s) end

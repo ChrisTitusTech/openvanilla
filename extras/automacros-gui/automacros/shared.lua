@@ -3,6 +3,7 @@ local Bus=require('automacros.transport')
 -- Native Lua functions, branches and loops with a shared MQ TLO adapter.
 local tlo = require('automacros.tlo')
 local TLO, num, on, str, text, eqi, findi = tlo.TLO, tlo.num, tlo.on, tlo.str, tlo.text, tlo.eqi, tlo.findi
+local Coord=require('automacros.coordination')
 local Camp=require('automacros.camp')
 local Travel=require('automacros.travel')
 local Quests=require('automacros.quests')
@@ -30,6 +31,8 @@ M.binds.travelon='bind_travelon'
 M.binds.traveloff='bind_traveloff'
 M.binds.grouptravelon='bind_grouptravelon'
 M.binds.grouptraveloff='bind_grouptraveloff'
+M.binds.killlast='bind_killlast'
+function M.bind_killlast(r) return Coord.groupKillLast(r,num(TLO.Target.ID())) end
 M.binds.mimicoff='bind_mimicoff'
 function M.bind_mimicoff(r) Quests.setMimic(r,false) end
 function M.bind_campcoords(r,...) return Camp.request(r,...) end
@@ -307,6 +310,7 @@ function M.bind_campfire(r, ...)
 end
 
 function M.event_zoned(r, ...)
+    r.killLast=nil
     local s = r:frame({{'Message', 'string'}}, ...)
     r:call('zoning')
     do return nil end
@@ -752,6 +756,7 @@ function M.findtarget(r, ...)
     elseif (not on(TLO.Group.MainAssist.ID()) or num(TLO.Group.MainAssist.ID())==num(TLO.Me.ID())) and on(TLO.Me.XTarget(1).ID()) and on(TLO.Spawn('NPC id '..text(r:read(s, 'xtid'))).ID()) then
         r:set(s, 'autotargetid', text(r:read(s, 'xtid')))
     end
+    r:set(s,'autotargetid',Coord.preferred(r,num(r:read(s,'autotargetid'))))
     -- --Target the new target
     if num(TLO.Target.ID())~=num(r:read(s, 'autotargetid')) and on(TLO.Spawn('npc id '..text(r:read(s, 'autotargetid'))).ID()) then
         r:command(s, '/squelch /target id '..text(r:read(s, 'autotargetid')))

@@ -40,7 +40,7 @@ function M.remote(r)
     if not payload or tonumber(payload[3])~=num(TLO.Zone.ID()) then return nil end
     local id=tonumber(payload[4]) or 0
     local e=TLO.Spawn('id '..id)
-    if id>0 and read(e.Type())=='NPC' and read(e.Dead())~='TRUE' then return id end
+    if id>0 and read(e.Type())=='NPC' and read(e.Dead())~='TRUE' then return M.preferred(r,id) end
 end
 -- The tank owns the kill target. Temporary taunt targets are never published.
 -- Prefer the lowest HP encounter NPC; keep the current focus on HP ties.
@@ -59,7 +59,75 @@ function M.lowest(enemies, currentTargetId)
     return lowest
 end
 
-function M.choose(enemies, currentTargetId)
-    return M.lowest(enemies, currentTargetId)
+-- Session-only override; never retain spawn IDs after death or zoning.
+function M.deferred(r)
+    local d=r.killLast
+    if not d then return nil end
+    local e=TLO.Spawn('id '..d.id)
+    if d.zone~=num(TLO.Zone.ID()) or read(e.Type())~='NPC' or read(e.Dead())=='TRUE' then
+        r.killLast=nil;return nil
+    end
+    return d.id
+end
+function M.choose(enemies,currentTargetId,r)
+    local deferred=r and M.deferred(r)
+    if deferred then
+        local others={}
+        for _,e in ipairs(enemies) do if e.id~=deferred then others[#others+1]=e end end
+        if #others>0 then return M.lowest(others,currentTargetId) end
+    end
+    return M.lowest(enemies,currentTargetId)
+end
+local function xtargets()
+    local list,seen={},{}
+    local count=num(TLO.Me.XTarget())
+    for i=1,math.min(40,math.max(count,1,num(TLO.Me.XTargetSlots()))) do
+        local id=num(TLO.Me.XTarget(i).ID())
+        local e=TLO.Spawn('id '..id)
+        if id>0 and not seen[id] and read(e.Type())=='NPC' and read(e.Dead())~='TRUE' then
+            seen[id]=true;list[#list+1]={id=id,hp=num(e.PctHPs())}
+        end
+    end
+    return list
+end
+-- Override stale assist heartbeats immediately after a group click.
+function M.preferred(r,id)
+    if id~=M.deferred(r) then return id end
+    local chosen=M.choose(xtargets(),id,r)
+    return chosen and chosen.id or id
+end
+function M.killLast(r,id,zone)
+    id,zone=tonumber(id),tonumber(zone)
+    if not id or id<=0 or id%1~=0 or zone~=num(TLO.Zone.ID()) then return false end
+    local e=TLO.Spawn('id '..id)
+    if read(e.Type())~='NPC' or read(e.Dead())=='TRUE' then return false end
+    r.killLast={id=id,zone=zone}
+    Obs.drop(r,'killTarget')
+    local nextId=M.preferred(r,id)
+    r:log('Kill Last id='..id)
+    if nextId~=id then
+        if r.warrior then r.warrior.threat=nil end
+        if read(TLO.Me.Class.ShortName())=='WAR' then M.publish(r,nextId) end
+        if num(TLO.Target.ID())==id then
+            r:command({},'/squelch /attack off')
+            r:command({},'/stick off')
+            if num(TLO.Me.Casting.ID())>0 and
+                ((r.activeCast and r.activeCast.targetId==id) or read(TLO.Me.Class.ShortName())~='CLR') then
+                r:command({},'/stopcast')
+            end
+            r:set({},'autotargetid',nextId)
+            r:command({},'/squelch /target id '..nextId)
+        end
+    end
+    return true
+end
+function M.groupKillLast(r,id)
+    local zone=num(TLO.Zone.ID())
+    if M.killLast(r,id,zone) then
+        require('automacros.transport').broadcast(r,'killlast',{id,zone})
+        return true
+    end
+    r:log('Kill Last requires a living NPC target')
+    return false
 end
 return M

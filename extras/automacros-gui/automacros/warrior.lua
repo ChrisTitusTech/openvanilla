@@ -604,7 +604,7 @@ function M.tick(r)
     for _,m in ipairs(list) do if m.aggro>=0 and m.aggro<100 then badCount=badCount+1 end end
     r.warriorBadAggro=badCount
     local combat=yes(TLO.Me.Combat())
-    local chosen=Coord.choose(list,(r.killTarget or 0)>0 and r.killTarget or assistId)
+    local chosen=Coord.choose(list,(r.killTarget or 0)>0 and r.killTarget or assistId,r)
     Coord.publish(r,chosen.id)
     local returningToCamp=M.returnToCamp(r,chosen.id)
     -- Do not delay lifesaving defense while temporarily taunting an add.

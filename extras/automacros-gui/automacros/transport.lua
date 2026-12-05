@@ -45,6 +45,9 @@ local function control(r,p,sender)
     if type(a)~='table' then return false end
     if op=='campcoords' and #a==4 and finite(a[1]) and finite(a[2]) and finite(a[3]) and finite(a[4]) and a[4]>0 and a[4]%1==0 then
         r:enqueue('@command',op,tostring(a[1]),tostring(a[2]),tostring(a[3]),tostring(a[4]));return true
+    elseif op=='killlast' and #a==2 and finite(a[1]) and a[1]>0 and a[1]%1==0 and
+        finite(a[2]) and a[2]>0 and a[2]%1==0 then
+        r:enqueue('@killlast',a[1],a[2]);return true
     elseif op=='travelon' and #a==1 and same(a[1],sender) then
         r:enqueue('@command',op,sender);return true
     end

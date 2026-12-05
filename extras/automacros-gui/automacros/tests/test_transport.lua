@@ -36,6 +36,10 @@ return function(setup,mock,eq)
     eq(receive({kind='control',op='travelon'}).kind,'unavailable','travel leader remains required')
     eq(receive({kind='control',op='campoff',args='bad'}).kind,'unavailable','invalid camp off arguments rejected')
     eq(receive({kind='control',op='campoff',args={1}}).kind,'unavailable','unexpected positional argument rejected')
+    for _,args in ipairs({{901},{901,815,1},{-1,815},{1.5,815},{901,0},{'901',815},{0/0,815}}) do
+        eq(receive({kind='control',op='killlast',args=args}).kind,'unavailable','invalid Kill Last wire arguments rejected')
+    end
+    eq(receive({kind='control',op='killlast',args={901,815}},'Outsider').kind,'unavailable','outsider cannot change kill priority')
     eq(#r.queue,0,'rejected messages leave runtime queue untouched')
     eq(receive(camp).kind,'ack','valid camp request acknowledged')
     eq(#r.queue,1,'actor handler enqueues instead of yielding')
