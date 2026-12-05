@@ -5,10 +5,10 @@ local tlo=require('automacros.tlo')
 local TLO=tlo.TLO
 local read=tlo.str
 local Bus=require('automacros.transport')
-local M={hpQuery='autolua-hp',assistQuery='autolua-assist',killQuery='autolua-kill',
+local M={hpQuery='autolua-hp',assistQuery='autolua-assist',killQuery='autolua-kill',killLastQuery='autolua-kill-last',
     travelQuery='autolua-travel',travelUndeadQuery='autolua-travel-undead',questQuery='autolua-quests',warDefenseQuery='autolua-war-defense',
     clrDefenseQuery='autolua-clr-defense',brdDefenseQuery='autolua-brd-defense'}
-local sizes={[M.hpQuery]=4,[M.assistQuery]=6,[M.killQuery]=5,[M.travelQuery]=6,[M.travelUndeadQuery]=6,[M.questQuery]=4,
+local sizes={[M.hpQuery]=4,[M.assistQuery]=6,[M.killQuery]=5,[M.killLastQuery]=6,[M.travelQuery]=6,[M.travelUndeadQuery]=6,[M.questQuery]=4,
     [M.warDefenseQuery]=5,[M.clrDefenseQuery]=5,[M.brdDefenseQuery]=5}
 function M.snapshot(r,q)
     if not sizes[q] or read(TLO.Me.Zoning())=='TRUE' or read(TLO.Me.Hovering())=='TRUE' then return end
@@ -17,6 +17,7 @@ function M.snapshot(r,q)
     local fields
     if q==M.hpQuery then fields={q,id,read(TLO.Me.PctHPs()),epoch}
     elseif q==M.assistQuery then fields={q,id,read(TLO.Target.ID()),read(TLO.Me.Combat()),read(TLO.Me.XTarget()),epoch}
+    elseif q==M.killLastQuery then fields={q,id,read(TLO.Zone.ID()),tostring(r.killTarget or 0),tostring(r.killLast and r.killLast.id or 0),epoch}
     elseif q==M.killQuery then fields={q,id,read(TLO.Zone.ID()),tostring(r.killTarget or 0),epoch}
     elseif q==M.travelUndeadQuery then fields={q,id,read(TLO.Zone.ID()),read(TLO.Me.XTarget()),read(TLO.Me.Invis(2)()),epoch}
     elseif q==M.travelQuery then fields={q,id,read(TLO.Zone.ID()),read(TLO.Me.XTarget()),read(TLO.Me.Invis()),epoch}

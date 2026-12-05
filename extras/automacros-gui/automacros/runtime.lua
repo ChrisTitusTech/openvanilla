@@ -9,6 +9,7 @@ local Travel = require('automacros.travel')
 local Quests = require('automacros.quests')
 local tlo = require('automacros.tlo')
 local Cast = require('automacros.cast')
+local Coord=require('automacros.coordination')
 local TLO = tlo.TLO
 local R = {}
 R.__index = R
@@ -179,22 +180,35 @@ end
 -- Wait for the current cast to end. While the cleric is casting, the tank monitor
 -- may interrupt the spell for a more urgent heal. The monitor runs on the
 -- script between short waits; delay predicates stay one-line state checks.
+-- Drain only Kill Last controls while casting. A full pump here could
+-- reenter healing, movement, or stop/reload routines in the middle of a cast.
+function R:pumpCombatControls()
+    local pending=self.queue
+    self.queue={}
+    for _,job in ipairs(pending) do
+        if job.name=='@killlast' then Coord.killLast(self,unpack(job.args))
+        elseif job.name=='@gui' and job.args[1]=='killLast' then self.gui:apply(unpack(job.args))
+        elseif job.name=='@command' and job.args[1]=='killlast' then self:dispatch(unpack(job.args))
+        else self.queue[#self.queue+1]=job end
+    end
+end
 function R:waitCast(ms)
     local function idle() return not Cast.busy() end
-    if self.tankMonitor and self.activeCast then
-        local deadline=mq.gettime()+ms
-        while mq.gettime()<deadline do
-            local done=idle()
-            if self.tankMonitor(self,not done) then
-                Cast.stop(self)
-                mq.delay(1000,idle)
-                return 'CAST_INTERRUPTED'
-            end
-            if done then return end
-            mq.delay(20)
+    local deadline=mq.gettime()+ms
+    while mq.gettime()<deadline do
+        self:pumpCombatControls()
+        local done=idle()
+        if self.casting and self.casting.outcome=='CAST_INTERRUPTED' then
+            mq.delay(1000,idle)
+            return 'CAST_INTERRUPTED'
         end
-    else
-        mq.delay(ms,idle)
+        if self.tankMonitor and self.activeCast and self.tankMonitor(self,not done) then
+            Cast.stop(self)
+            mq.delay(1000,idle)
+            return 'CAST_INTERRUPTED'
+        end
+        if done then return end
+        mq.delay(20)
     end
 end
 function R:set(s,name,value)
@@ -218,6 +232,7 @@ function R:call(name,...)
         -- Character select, loading and zoning: game data is not usable.
         if TLO.MacroQuest.GameState()~='INGAME' then return end
         if Travel.tick(self) then return end
+        Coord.refresh(self)
         Camp.beforePulse(self)
     end
     local startup=self.gui and not self.gui.ready and startupPhases[key]
@@ -288,6 +303,9 @@ function R:stop(reload)
     if Travel.shutdown(self) and self:get({},'changetoini')==1 and self.funcs.inichanges then self:call('inichanges') end
     Camp.shutdown(self)
     if self.funcs.onstop then self:call('onstop') end
+    if self.killTLORegistered and type(mq.RemoveTopLevelObject)=='function' then
+        mq.RemoveTopLevelObject('AutoLuaKillTarget');self.killTLORegistered=false
+    end
     Obs.dropAll(self)
     Bus.stop(self)
     self:log('Stopped')

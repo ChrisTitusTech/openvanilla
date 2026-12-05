@@ -605,6 +605,11 @@ function M.tick(r)
     r.warriorBadAggro=badCount
     local combat=yes(TLO.Me.Combat())
     local chosen=Coord.choose(list,(r.killTarget or 0)>0 and r.killTarget or assistId,r)
+    if not chosen then
+        Coord.publish(r,0)
+        if yes(TLO.Me.Combat()) then cmd(r,'/squelch /attack off') end
+        return
+    end
     Coord.publish(r,chosen.id)
     local returningToCamp=M.returnToCamp(r,chosen.id)
     -- Do not delay lifesaving defense while temporarily taunting an add.

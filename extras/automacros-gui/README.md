@@ -330,8 +330,15 @@ even when the character issuing the stop has already left travel mode.
 
 The **Kill Last** button (or `/autolua killlast`) sends the selected living
 NPC to the lowest kill priority on every group member running AutoLua.
-Characters attacking it stop and switch to another living XTarget; ordinary
-HP priority applies among the other targets. The deferred mob becomes the
+Characters attacking it stop while one group member chooses the next
+encounter XTarget; ordinary HP priority applies among the other targets.
+The assigned tank owns this choice, followed by a tank class, the assigned
+assist, or the lowest living group PC ID when those roles are absent.
+Peers wait for that owner's acknowledged target rather than choosing from
+their own potentially different XTarget lists. Selection uses native
+`Me.XTarget(slot).ID()` values and checks slot roles, living NPC status, and
+range. Manual pins require evidence that the NPC is attacking the group.
+In-flight damage casts are interrupted; healing casts continue. The deferred mob becomes the
 kill target once it is the last one left, including after new adds arrive.
 Tank threat control and bard crowd control can still target it without making
 it the damage focus. Selecting another mob and pressing Kill Last replaces

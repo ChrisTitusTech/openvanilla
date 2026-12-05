@@ -69,6 +69,7 @@ function M.onstop(r)
     Coord.publish(r,0)
     if r.killTLORegistered and type(require('mq').RemoveTopLevelObject)=='function' then
         require('mq').RemoveTopLevelObject('AutoLuaKillTarget')
+        r.killTLORegistered=false
     end
 end
 

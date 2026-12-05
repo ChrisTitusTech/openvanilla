@@ -63,6 +63,7 @@ local function performCast(r,spell,command,ready)
     local deadline=mq.gettime()+1500
     while mq.gettime()<deadline do
         mq.doevents()
+        r:pumpCombatControls()
         if c.outcome then break end
         if M.busy() or not ready() then started=true;break end
         mq.delay(20)
