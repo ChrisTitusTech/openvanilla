@@ -95,7 +95,10 @@ function M.classmainloop(r, ...)
         r:call('buffgroup')
     end
     if r.counts.castRequests==casts then Melee.tick(r)
-    else Melee.report(r,'healing-or-support-cast') end
+    else
+        Melee.report(r,'healing-or-support-cast')
+        Melee.tick(r,true) -- safe stationary swings only; no retarget, movement, or second cast
+    end
     do return nil end
 end
 

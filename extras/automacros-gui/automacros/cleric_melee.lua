@@ -20,6 +20,10 @@ function M.stop(r)
     if attack then cmd(r,'/squelch /attack off') end
     if stick then cmd(r,'/stick off') end
 end
+local function stopMovement(r)
+    local s=r.clericMelee
+    if s and s.stick then s.stick=nil;cmd(r,'/stick off') end
+end
 function M.shutdown(r)
     M.stop(r)
     local s=r.clericMelee
@@ -73,23 +77,30 @@ function M.inCombat()
     end
     return false
 end
-function M.healthy(r)
+local function healthy(r,melee)
     if r:get({},'UseMelee')~=1 then return false,'disabled' end
     if r.travel then return false,'travel' end
-    if num(TLO.Me.PctHPs())<95 then return false,'self-health' end
+    if num(TLO.Me.PctHPs())<(melee and 90 or 95) then return false,'self-health' end
     if num(TLO.Me.PctMana())<35 then return false,'mana' end
     if not Tank.protectionSafe(r) then return false,'healing-pressure' end
     local tank=tonumber(r:get({},'tankid')) or 0
     if tank<=0 or tank==num(TLO.Me.ID()) or read(TLO.Spawn('id '..tank).Type())~='PC' then
         return false,'tank-unavailable'
     end
-    if num(TLO.Spawn('id '..tank).PctHPs())<math.max(85,(r:get({},'healpoint') or 80)+5) then return false,'tank-health' end
+    local tankMinimum=math.max(85,(r:get({},'healpoint') or 80)+5)
+    local groupMinimum=melee and math.max(85,(r:get({},'grouphealpoint') or 75)+5) or 90
+    if num(TLO.Spawn('id '..tank).PctHPs())<tankMinimum then return false,'tank-health' end
     for i=1,math.min(5,num(TLO.Group.Members())) do
         local e=TLO.Group.Member(i)
-        if yes(e.Offline()) or yes(e.OtherZone()) or yes(e.Hovering()) or num(e.PctHPs())<(num(e.ID())==tank and math.max(85,(r:get({},'healpoint') or 80)+5) or 90) then return false,'group-health-or-unavailable' end
+        local minimum=num(e.ID())==tank and tankMinimum or groupMinimum
+        if yes(e.Offline()) or yes(e.OtherZone()) or yes(e.Hovering()) or num(e.PctHPs())<minimum then
+            return false,'group-health-or-unavailable'
+        end
     end
     return true
 end
+function M.healthy(r) return healthy(r,false) end
+function M.meleeSafe(r) return healthy(r,true) end
 local function inCamp(r,id)
     if r:get({},'ReturnToCamp')~=1 then return true end
     if r:get({},'AutoCampZone')~=num(TLO.Zone.ID()) then return false end
@@ -114,7 +125,11 @@ function M.report(r,reason,id)
         r:log('Cleric melee '..status..' tank_hp='..num(TLO.Spawn('id '..tank).PctHPs())..
             ' self_hp='..num(TLO.Me.PctHPs())..' mana='..num(TLO.Me.PctMana())..
             ' aggro='..num(TLO.Me.PctAggro())..' xtargets='..num(TLO.Me.XTarget())..
-            ' weapon_damage='..num(TLO.Me.Inventory('mainhand').Damage()))
+            ' weapon_damage='..num(TLO.Me.Inventory('mainhand').Damage())..
+            ' weapon='..tostring(read(TLO.Me.Inventory('mainhand').Name()))..
+            ' attack='..tostring(yes(TLO.Me.Combat()))..
+            ' hott='..num(TLO.Me.TargetOfTarget.ID())..
+            ' aggro_holder='..num(TLO.Target.AggroHolder.ID()))
     end
 end
 local function victim(id)
@@ -127,7 +142,7 @@ local function victim(id)
     return num(TLO.Spawn('id '..id).TargetOfTarget.ID())
 end
 local function candidate(r,acquire)
-    local healthy,why=M.healthy(r)
+    local healthy,why=M.meleeSafe(r)
     if not healthy then return nil,why end
     if yes(TLO.Me.Invis()) or yes(TLO.Me.Hovering()) or yes(TLO.Me.Zoning()) or
         yes(TLO.Me.Feigning()) or yes(TLO.Me.Stunned()) or not yes(TLO.Me.Standing()) then return nil,'player-state' end
@@ -181,23 +196,32 @@ function M.guard(r)
     if not s or not (s.attack or s.stick) then return end
     local id=candidate(r)
     if not id or id~=s.id or num(TLO.Target.ID())~=id or Cast.busy() then M.stop(r);return end
-    if s.attack and (not behind(id) or num(TLO.Target.MaxRangeTo())<=0 or
-        num(TLO.Spawn('id '..id).Distance3D())>num(TLO.Target.MaxRangeTo())*0.85) then M.stop(r) end
+    if s.attack and (not behind(id,80) or num(TLO.Target.MaxRangeTo())<=0 or
+        num(TLO.Spawn('id '..id).Distance3D())>num(TLO.Target.MaxRangeTo())*0.95) then M.stop(r) end
+end
+behind=function(id,arc)
+    local heading=tonumber(TLO.Spawn('id '..id).Heading.Degrees())
+    local toward=tonumber(TLO.Spawn('id '..id).HeadingTo.Degrees())
+    if not heading or not toward then return false end
+    -- Enter in the rear 120-degree arc. Already engaged swings tolerate
+    -- small turns within the rear 160-degree arc, never the frontal half.
+    return math.abs((toward-heading+180)%360-180)<=(arc or 60)
 end
 function M.beforeCommand(r,line)
     local s=r.clericMelee
     if not s or not (s.attack or s.stick) then return end
     local action=line:gsub('^/squelch%s+','')
-    if action:match('^/target%s') or action=='/target' or action:match('^/assist%s') or action=='/assist' or
-        action:match('^/cast%s') or action:match('^/casting%s') or action:match('^/alt%s+act%s') then M.stop(r) end
-end
-behind=function(id)
-    local heading=tonumber(TLO.Spawn('id '..id).Heading.Degrees())
-    local toward=tonumber(TLO.Spawn('id '..id).HeadingTo.Degrees())
-    if not heading or not toward then return false end
-    -- HeadingTo points from us to the mob. Matching its facing puts us
-    -- behind it; restrict attacks to a rear 120-degree arc.
-    return math.abs((toward-heading+180)%360-180)<=60
+    if action:match('^/target%s') or action=='/target' or action:match('^/assist%s') or action=='/assist' then
+        M.stop(r) -- healing/assist retargets always own the character
+    elseif action:match('^/cast%s') or action:match('^/casting%s') or action:match('^/alt%s+act%s') then
+        stopMovement(r)
+        -- Self buffs and damage casts do not need an attack reset. The
+        -- client handles normal spell/swing timing; never move during heals.
+        if not s.id or num(TLO.Target.ID())~=s.id or not M.meleeSafe(r) or
+            not behind(s.id,80) or yes(TLO.Me.Moving()) or
+            victim(s.id)~=(tonumber(r:get({},'tankid')) or 0) or
+            num(TLO.Spawn('id '..s.id).Distance3D())>num(TLO.Target.MaxRangeTo())*0.95 then M.stop(r) end
+    end
 end
 local function cast(r,spell)
     r.clericDPSCast=true
@@ -216,7 +240,7 @@ local function yaulp(r,s,now)
     if useAA then
         if num(TLO.Me.Buff(spell).ID())>0 or num(TLO.Me.Song(spell).ID())>0 then return false end
         if yes(TLO.Me.AltAbilityReady(489)()) and Buffs.selfStacks(spell) then
-            s.yaulpAt=now+5000;M.stop(r);r.clericDPSCast=true
+            s.yaulpAt=now+5000;stopMovement(r);r.clericDPSCast=true
             local ok,result=pcall(Cast.aa,r,489);r.clericDPSCast=nil
             if not ok then error(result,0) end
             return true
@@ -230,7 +254,7 @@ local function yaulp(r,s,now)
     end
     return false
 end
-function M.tick(r)
+function M.tick(r,meleeOnly)
     configure(r)
     local id,reason=candidate(r,true)
     if not id or Cast.busy() then
@@ -239,11 +263,13 @@ function M.tick(r)
     local s=r.clericMelee or {};r.clericMelee=s
     local now=mq.gettime()
     if num(TLO.Me.Mount.ID())>0 then
+        if meleeOnly then return end
         M.stop(r)
         if now>=(s.dismountAt or 0) then cmd(r,'/dismount');s.dismountAt=now+1000 end
         return
     end
     if num(TLO.Target.ID())~=id then
+        if meleeOnly then return end
         M.stop(r)
         M.report(r,'acquiring',id)
         if now>=(s.targetAt or 0) then cmd(r,'/squelch /target id '..id);s.targetAt=now+500 end
@@ -258,30 +284,36 @@ function M.tick(r)
     local range=num(TLO.Target.MaxRangeTo())
     local distance=num(TLO.Spawn('id '..id).Distance3D())
     if range<=0 then M.stop(r);M.report(r,'melee-range-unavailable',id);return end
-    if not behind(id) or distance>range*0.85 then
+    if not behind(id,s.attack and 80 or 60) or distance>range*(s.attack and 0.95 or 0.85) then
+        if meleeOnly then M.stop(r);return end
         M.report(r,'positioning',id)
         if s.attack then cmd(r,'/squelch /attack off');s.attack=nil end
         if yes(TLO.Plugin('MQ2MoveUtils').IsLoaded()) and not s.stick and now>=(s.stickAt or 0) then
             cmd(r,'/stick '..math.min(25,range*0.8)..' behind moveback loose')
+            r:logAction('cleric-melee-stick','Cleric melee stick-request target='..id)
             s.stick=true;s.stickAt=now+1000
         end
         return
     end
     -- Stop behind-position movement before any cast. Resume only on a
     -- subsequent healthy pass if the target moves out of position.
-    if s.stick then cmd(r,'/stick off');s.stick=nil end
+    stopMovement(r)
     if yes(TLO.Me.Moving()) then M.report(r,'waiting-for-stop',id);return end
-    -- Stick-off is a request, not confirmation that the client has stopped.
-    -- Start Yaulp only on a stationary pass, just like damage spells.
-    if yaulp(r,s,now) then M.report(r,'yaulp',id);return end
     if now>=(s.faceAt or 0) then
         cmd(r,'/face fast id '..id);s.faceAt=now+1000
     end
     if not yes(TLO.Me.Combat()) and now>=(s.attackAt or 0) then
         cmd(r,'/squelch /attack on');s.attack=true;s.attackAt=now+500
+        r:logAction('cleric-melee-attack','Cleric melee attack-request target='..id..
+            ' weapon='..tostring(read(TLO.Me.Inventory('mainhand').Name())))
     end
+    -- Enable swings before short upkeep casts, retaining attack during
+    -- stationary Yaulp. Cast waits still interrupt for healing pressure.
+    if meleeOnly then M.report(r,'resumed-after-heal',id);return end
+    if M.healthy(r) and yaulp(r,s,now) then M.report(r,'yaulp',id);return end
     M.report(r,'engaged',id)
     if now<(s.damageAt or 0) or num(TLO.Me.PctMana())<math.max(50,r:get({},'Manatonuke') or 40) then return end
+    if not M.healthy(r) then return end
     for _,key in ipairs({'nukeheal1','nukeheal2','stunnuke'}) do
         local spell=r:get({},key)
         if spell and spell~='NULL' and num(TLO.Me.Gem(spell)())>0 and yes(TLO.Me.SpellReady(spell)()) and

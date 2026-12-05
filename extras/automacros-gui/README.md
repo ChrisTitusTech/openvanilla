@@ -352,17 +352,24 @@ The **Auto melee** setting and `/meleeon` / `/meleeoff` use the same saved
 `General/UseMelee` option, which defaults to off.
 
 Healing and survival checks run first. A pass that requests a heal, cure,
-resurrection, or other spell skips supplemental DPS. During optional damage
+resurrection, or other spell skips optional DPS casts. After that pass,
+stationary rear-position swings may resume only when the NPC remains
+selected; this does not retarget, move, or request a second spell. During optional damage
 casts, falling group or tank HP interrupts the cast for healing. Healing
-retargets stop owned attack and stick movement immediately.
+retargets stop owned attack and stick movement immediately. Stationary
+self buffs and damage spells keep autoattack enabled when the selected NPC
+remains tank-controlled and safely behind; the client handles spell/swing
+timing. Small changes within the rear half or confirmed melee range do not
+continually reset swings.
 
 This mode engages only routine trash: at most two nearby encounter NPCs,
 no named mobs, the selected mob confirmed to be targeting the tank, and
 no known add targeting another party member. The tank must have at least
 85% HP and a five-point margin above its configured healing threshold;
-the cleric must have at least 95% HP,
-living group members at least 90% HP, mana at least 35%, and cleric aggro
-below 50%. Custom healing thresholds can make these gates stricter. The
+basic swings require cleric HP of at least 90% and other living group
+members at least the greater of 85% or five points above the group-heal
+threshold. Optional casts retain the stricter 95% self / 90% group margins.
+Both require mana of at least 35% and cleric aggro below 50%. Custom healing thresholds can make these gates stricter. The
 cleric follows the shared kill target, including Kill Last, and waits when
 the target owner's snapshot is unavailable.
 
@@ -386,7 +393,12 @@ mode is on and its previous enabled state is restored on disable or stop.
 Equip the weapon you want to use before enabling the mode, including your
 level-appropriate summoned hammer. Gear is not summoned, swapped, or replaced.
 The [supplied player discussion](https://www.redguides.com/community/threads/healing-one-handers.86896/)
-describes Hammer of Penance at level 117; weapon procs are supplemental damage,
+describes Hammer of Penance at level 117. The
+[base summoned hammer](https://www.raidloot.com/items/124361) has delay 18
+and a listed +530 proc-rate modifier for Penance Strike. This supports
+prioritizing swing uptime, but does not establish a measured DPS gain for
+your character. The mode logs the equipped weapon's name and actual
+autoattack state, plus explicit attack/stick requests. Weapon procs are supplemental damage,
 not a replacement for direct healing.
 
 Yaulp compares the best learned spell with the owned AA's native

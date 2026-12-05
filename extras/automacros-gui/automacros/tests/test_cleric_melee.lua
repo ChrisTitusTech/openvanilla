@@ -126,6 +126,57 @@ return function(setup,mock,eq)
     before=#mock.commands;Melee.tick(r);eq(#mock.commands,before,'pending Kill Last owner does not fall back')
     Coord.remote=function() return 500 end
 
+    -- Keep proc swings active across safe stationary casts and harmless
+    -- positioning jitter; heals that retarget still release everything.
+    reset();mock.values['Me.Combat']='TRUE';r.clericMelee={id=500,attack=true}
+    before=#mock.commands;r:command({},'/cast 8');r:command({},'/squelch /alt act 489')
+    assert(not issued(before,'/squelch /attack off'),'stationary self upkeep does not reset melee')
+    eq(r.clericMelee.attack,true,'cast hook preserves attack ownership for later safety stops')
+    before=#mock.commands;r:command({},'/target id 123')
+    assert(issued(before,'/squelch /attack off'),'healing retarget always takes priority over proc uptime')
+    reset();r.clericMelee={id=500,attack=true};mock.values['Me.Combat']='TRUE'
+    mock.values['Spawn[id 500].HeadingTo.Degrees']='70'
+    mock.values['Spawn[id 500].Distance3D']='18.5'
+    before=#mock.commands;Melee.guard(r);Melee.tick(r)
+    assert(not issued(before,'/squelch /attack off'),'rear/range hysteresis avoids unnecessary attack resets')
+    eq(r.clericMelee.attack,true,'small rear movement keeps proc swings active')
+    mock.values['Spawn[id 500].HeadingTo.Degrees']='100'
+    before=#mock.commands;Melee.guard(r)
+    assert(issued(before,'/squelch /attack off'),'crossing into frontal half still stops damage')
+    reset();mock.values['Me.PctHPs']='92';mock.values['Group.Member[1].ID']='124'
+    mock.values['Group.Member[1].PctHPs']='86'
+    eq(Melee.meleeSafe(r),true,'minor scratches permit low-risk swings')
+    eq(Melee.healthy(r),false,'optional spells still require the stricter healing margin')
+    before=#mock.commands;Melee.tick(r)
+    assert(issued(before,'/squelch /attack on'),'minor chip damage no longer starves melee')
+    reset();mock.values['Me.Combat']='TRUE';r.clericMelee={id=500,attack=true,stick=true}
+    mock.values['Me.Moving']='TRUE'
+    before=#mock.commands;r:command({},'/cast 8')
+    assert(issued(before,'/stick off') and issued(before,'/squelch /attack off'),'moving cast still stops owned movement and damage')
+    reset();mock.values['Me.Combat']='TRUE';r.clericMelee={id=500,attack=true}
+    mock.values['Me.AltAbility[489].ID']='489';mock.values['Me.AltAbility[489].Spell.Name']='Yaulp XVIII'
+    mock.values['Me.AltAbilityReady[489]']='TRUE'
+    local upkeepAA=Cast.aa;Cast.aa=function() return 'CAST_SUCCESS' end
+    before=#mock.commands;Melee.tick(r)
+    assert(not issued(before,'/squelch /attack off'),'actual AA upkeep path retains safe stationary swings')
+    eq(r.clericMelee.attack,true,'AA path retains ownership')
+    Cast.aa=upkeepAA
+
+    reset();r:set({},'yaulpspell','Yaulp XVIII')
+    mock.values['Me.Gem[Yaulp XVIII]']='8';mock.values['Me.SpellReady[Yaulp XVIII]']='TRUE'
+    local afterHeal=r.funcs.autocastmemorized;local extraCasts=0
+    r.funcs.autocastmemorized=function() extraCasts=extraCasts+1 end
+    before=#mock.commands;Melee.tick(r,true)
+    assert(issued(before,'/squelch /attack on'),'completed heal pass can resume stationary rear swings')
+    eq(extraCasts,0,'post-heal resumption never requests a second spell')
+    reset();mock.values['Target.ID']='123'
+    before=#mock.commands;Melee.tick(r,true)
+    eq(#mock.commands,before,'post-heal resumption never steals the healing target')
+    reset();mock.values['Spawn[id 500].HeadingTo.Degrees']='180'
+    before=#mock.commands;Melee.tick(r,true)
+    eq(#mock.commands,before,'post-heal resumption never starts rear-position movement')
+    r.funcs.autocastmemorized=afterHeal
+
     -- Yaulp runs at full mana, is paced, and does not recast an existing buff.
     reset();r:set({},'yaulpspell','Yaulp XVIII')
     mock.values['Me.Gem[Yaulp XVIII]']='8';mock.values['Me.SpellReady[Yaulp XVIII]']='TRUE'
@@ -259,7 +310,9 @@ return function(setup,mock,eq)
         Survival.critical,Survival.support,Catalog.refresh,Tank.priorityHeal,Tank.priorityPullerHeal,Melee.tick
     Survival.critical=function() return false end;Survival.support=function() return false end
     Catalog.refresh=function() return false end;Tank.priorityPullerHeal=function() return false end
-    local called=0;Melee.tick=function() called=called+1 end
+    local called,resumed=0,0;Melee.tick=function(_,onlySwings)
+        if onlySwings then resumed=resumed+1 else called=called+1 end
+    end
     local routines={}
     for _,name in ipairs({'tankchangecheck','configheal','extraheal','aggrocheck','healxt','healgroup','rezcheck','medtime','buffcheck','buffgroup'}) do
         routines[name]=r.funcs[name];r.funcs[name]=function() end
@@ -268,7 +321,8 @@ return function(setup,mock,eq)
     r:call('classmainloop');eq(called,0,'priority heal preempts optional melee')
     Tank.priorityHeal=function() return false end
     r.funcs.healgroup=function() r.counts.castRequests=r.counts.castRequests+1 end
-    r:call('classmainloop');eq(called,0,'group heal cast preempts melee for the entire pass')
+    r:call('classmainloop');eq(called,0,'group heal cast preempts optional DPS casts for the entire pass')
+    eq(resumed,1,'finished healing pass may request stationary swing resumption only')
     r.funcs.healgroup=function() end
     r:call('classmainloop');eq(called,1,'quiet healing pass permits optional melee')
     -- The real main loop must allow buffs with only a friendly manual
