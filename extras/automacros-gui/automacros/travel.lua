@@ -145,8 +145,8 @@ end
 -- The bard can see other spawns' invisibility, but their XTarget lists
 -- must come from their own clients. Require fresh, same-zone observations
 -- from all living same-zone party PCs before refreshing group invisibility.
-local function groupCloudStatus(r,t)
-    local needs=not yes(TLO.Me.Invis())
+local function groupCloudStatus(r,t,undead)
+    local needs=not yes(undead and TLO.Me.Invis(2)() or TLO.Me.Invis())
     local clear=true;local keys={}
     for i=1,math.min(5,num(TLO.Group.Members())) do
         local e=TLO.Group.Member(i)
@@ -154,11 +154,11 @@ local function groupCloudStatus(r,t)
         if id>0 and validName(name) and not yes(e.Mercenary()) and not yes(e.Offline()) and
             not yes(e.OtherZone()) and not yes(e.Hovering()) and num(e.PctHPs())>0 then
             local key='travel:'..name:lower();keys[key]=true
-            Obs.ensure(r,key,name,Obs.travelQuery,id,true)
+            Obs.ensure(r,key,name,undead and Obs.travelUndeadQuery or Obs.travelQuery,id,true)
             local observed=Obs.read(r,key)
             if not observed or tonumber(observed[3])~=num(TLO.Zone.ID()) or tonumber(observed[4])~=0 or
                 yes(e.Aggressive()) then clear=false end
-            if read(TLO.Spawn('id '..id).Invis())=='FALSE' or (observed and observed[5]=='FALSE') then needs=true end
+            if read(undead and TLO.Spawn('id '..id).Invis(2)() or TLO.Spawn('id '..id).Invis())=='FALSE' or (observed and observed[5]=='FALSE') then needs=true end
         end
     end
     for key in pairs(t.observationKeys or {}) do if not keys[key] then Obs.drop(r,key) end end
@@ -166,7 +166,16 @@ local function groupCloudStatus(r,t)
     return needs,clear
 end
 local function buffs(r,t,now)
-    if read(TLO.Me.Class.ShortName())~='BRD' or now<t.buffAt or num(TLO.Me.Casting.ID())>0 then return end
+    local class=read(TLO.Me.Class.ShortName())
+    if now<t.buffAt or num(TLO.Me.Casting.ID())>0 then return end
+    if class=='CLR' then
+        local needs,clear=groupCloudStatus(r,t,true)
+        if needs and clear and aa(r,'Group Perfected Invisibility to Undead') then
+            t.buffAt=now+5000
+        else t.buffAt=now+1000 end
+        return
+    end
+    if class~='BRD' then return end
     if t.buffStage=='selo' then
         -- Speed first, then group invisibility; do not break fresh invis
         -- by scheduling ordinary combat/downtime songs during travel.
