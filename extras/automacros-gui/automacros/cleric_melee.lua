@@ -73,14 +73,19 @@ function M.inCombat()
     return false
 end
 function M.healthy(r)
-    if r:get({},'UseMelee')~=1 or r.travel or num(TLO.Me.PctHPs())<95 or
-        num(TLO.Me.PctMana())<35 or not Tank.protectionSafe(r) then return false end
+    if r:get({},'UseMelee')~=1 then return false,'disabled' end
+    if r.travel then return false,'travel' end
+    if num(TLO.Me.PctHPs())<95 then return false,'self-health' end
+    if num(TLO.Me.PctMana())<35 then return false,'mana' end
+    if not Tank.protectionSafe(r) then return false,'healing-pressure' end
     local tank=tonumber(r:get({},'tankid')) or 0
-    if tank<=0 or tank==num(TLO.Me.ID()) or read(TLO.Spawn('id '..tank).Type())~='PC' or
-        num(TLO.Spawn('id '..tank).PctHPs())<95 then return false end
+    if tank<=0 or tank==num(TLO.Me.ID()) or read(TLO.Spawn('id '..tank).Type())~='PC' then
+        return false,'tank-unavailable'
+    end
+    if num(TLO.Spawn('id '..tank).PctHPs())<math.max(85,(r:get({},'healpoint') or 80)+5) then return false,'tank-health' end
     for i=1,math.min(5,num(TLO.Group.Members())) do
         local e=TLO.Group.Member(i)
-        if yes(e.Offline()) or yes(e.OtherZone()) or yes(e.Hovering()) or num(e.PctHPs())<90 then return false end
+        if yes(e.Offline()) or yes(e.OtherZone()) or yes(e.Hovering()) or num(e.PctHPs())<90 then return false,'group-health-or-unavailable' end
     end
     return true
 end
@@ -96,21 +101,39 @@ local function inCamp(r,id)
     end
     return true
 end
-local function candidate(r)
-    if not M.healthy(r) or yes(TLO.Me.Invis()) or yes(TLO.Me.Hovering()) or
-        yes(TLO.Me.Zoning()) or yes(TLO.Me.Feigning()) or yes(TLO.Me.Stunned()) or
-        not yes(TLO.Me.Standing()) or yes(TLO.Navigation.Active()) or yes(TLO.MoveTo.Moving()) or
-        yes(TLO.AdvPath.Following()) then return end
+function M.report(r,reason,id)
+    if r:get({},'UseMelee')~=1 then return end
+    local now=mq.gettime()
+    local status=reason..' target='..tostring(id or num(TLO.Target.ID()))
+    r.clericMeleeStatus=status
+    r.clericMeleeReportAt=r.clericMeleeReportAt or {}
+    if now>=(r.clericMeleeReportAt[reason] or 0) then
+        r.clericMeleeReportAt[reason]=now+10000
+        local tank=tonumber(r:get({},'tankid')) or 0
+        r:log('Cleric melee '..status..' tank_hp='..num(TLO.Spawn('id '..tank).PctHPs())..
+            ' self_hp='..num(TLO.Me.PctHPs())..' mana='..num(TLO.Me.PctMana())..
+            ' aggro='..num(TLO.Me.PctAggro())..' xtargets='..num(TLO.Me.XTarget())..
+            ' weapon_damage='..num(TLO.Me.Inventory('primary').Damage()))
+    end
+end
+local function candidate(r,acquire)
+    local healthy,why=M.healthy(r)
+    if not healthy then return nil,why end
+    if yes(TLO.Me.Invis()) or yes(TLO.Me.Hovering()) or yes(TLO.Me.Zoning()) or
+        yes(TLO.Me.Feigning()) or yes(TLO.Me.Stunned()) or not yes(TLO.Me.Standing()) then return nil,'player-state' end
+    if yes(TLO.Navigation.Active()) or yes(TLO.MoveTo.Moving()) or yes(TLO.AdvPath.Following()) then return nil,'other-movement' end
     local s=r.clericMelee
-    if yes(TLO.Me.Moving()) and not (s and s.stick) then return end
-    if (yes(TLO.Stick.Active()) or read(TLO.Stick.Status())=='ON') and not (s and s.stick) then return end
+    if yes(TLO.Me.Moving()) and not (s and s.stick) then return nil,'manual-movement' end
+    if (yes(TLO.Stick.Active()) or read(TLO.Stick.Status())=='ON') and not (s and s.stick) then return nil,'other-stick' end
     local list,seen=Coord.encounterTargets()
-    if #list==0 or #list>2 then return end
-    -- A named or uncontrolled add makes this a healing-only encounter.
+    if #list==0 then return nil,'no-encounter-target' end
+    if #list>2 then return nil,'large-encounter' end
     local tank=tonumber(r:get({},'tankid')) or 0
     for _,m in ipairs(list) do
         local e=TLO.Spawn('id '..m.id)
-        if yes(e.Named()) or num(e.TargetOfTarget.ID())~=tank then return end
+        local victim=num(e.TargetOfTarget.ID())
+        if yes(e.Named()) then return nil,'named-encounter' end
+        if victim>0 and victim~=tank then return nil,'uncontrolled-mob' end
     end
     local id=Coord.remote(r)
     if id==nil then
@@ -120,13 +143,18 @@ local function candidate(r)
             id=chosen and chosen.id or 0
         end
     end
-    if not seen[id] then return end
+    if not seen[id] then return nil,'waiting-for-kill-target' end
     local e=TLO.Spawn('id '..id)
     local distance=tonumber(e.Distance3D())
     local hp=num(e.PctHPs())
-    if not distance or distance>35 or hp<=0 or hp>(r:get({},'AutoAssistAt') or 98) or
-        not yes(e.LineOfSight()) or not yes(e.Targetable()) or
-        not inCamp(r,id) or num(TLO.Me.PctAggro())>=50 then return end
+    if not distance or distance>35 then return nil,'out-of-range' end
+    if hp<=0 or hp>(r:get({},'AutoAssistAt') or 98) then return nil,'assist-threshold' end
+    if not yes(e.LineOfSight()) or not yes(e.Targetable()) then return nil,'line-of-sight-or-targetability' end
+    if not inCamp(r,id) then return nil,'camp-boundary' end
+    -- Acquisition may select a nearby engaged NPC before its target-of-target
+    -- is available. Movement and attack still require confirmed tank ownership.
+    if not acquire and num(e.TargetOfTarget.ID())~=tank then return nil,'waiting-for-tank-target' end
+    if num(TLO.Target.ID())==id and num(TLO.Me.PctAggro())>=50 then return nil,'high-aggro' end
     return id
 end
 function M.guard(r)
@@ -192,8 +220,10 @@ local function yaulp(r,s,now)
 end
 function M.tick(r)
     configure(r)
-    local id=candidate(r)
-    if not id or Cast.busy() then M.stop(r);return end
+    local id,reason=candidate(r,true)
+    if not id or Cast.busy() then
+        M.stop(r);M.report(r,reason or 'casting');return
+    end
     local s=r.clericMelee or {};r.clericMelee=s
     local now=mq.gettime()
     if num(TLO.Me.Mount.ID())>0 then
@@ -203,17 +233,21 @@ function M.tick(r)
     end
     if num(TLO.Target.ID())~=id then
         M.stop(r)
+        M.report(r,'acquiring',id)
         if now>=(s.targetAt or 0) then cmd(r,'/squelch /target id '..id);s.targetAt=now+500 end
         return -- require client confirmation before movement or attacking
     end
+    local confirmed,why=candidate(r)
+    if not confirmed then M.stop(r);M.report(r,why,id);return end
     local weapon=num(TLO.Me.Inventory('primary').Damage())
-    if weapon<=0 then M.stop(r);return end
+    if weapon<=0 then M.stop(r);M.report(r,'no-melee-weapon',id);return end
     s.id=id
     if yes(TLO.Me.Combat()) then s.attack=true end
     local range=num(TLO.Target.MaxRangeTo())
     local distance=num(TLO.Spawn('id '..id).Distance3D())
-    if range<=0 then M.stop(r);return end
+    if range<=0 then M.stop(r);M.report(r,'melee-range-unavailable',id);return end
     if not behind(id) or distance>range*0.85 then
+        M.report(r,'positioning',id)
         if s.attack then cmd(r,'/squelch /attack off');s.attack=nil end
         if yes(TLO.Plugin('MQ2MoveUtils').IsLoaded()) and not s.stick and now>=(s.stickAt or 0) then
             cmd(r,'/stick '..math.min(25,range*0.8)..' behind moveback loose')
@@ -224,16 +258,17 @@ function M.tick(r)
     -- Stop behind-position movement before any cast. Resume only on a
     -- subsequent healthy pass if the target moves out of position.
     if s.stick then cmd(r,'/stick off');s.stick=nil end
-    if yes(TLO.Me.Moving()) then return end
+    if yes(TLO.Me.Moving()) then M.report(r,'waiting-for-stop',id);return end
     -- Stick-off is a request, not confirmation that the client has stopped.
     -- Start Yaulp only on a stationary pass, just like damage spells.
-    if yaulp(r,s,now) then return end
+    if yaulp(r,s,now) then M.report(r,'yaulp',id);return end
     if now>=(s.faceAt or 0) then
         cmd(r,'/face fast id '..id);s.faceAt=now+1000
     end
     if not yes(TLO.Me.Combat()) and now>=(s.attackAt or 0) then
         cmd(r,'/squelch /attack on');s.attack=true;s.attackAt=now+500
     end
+    M.report(r,'engaged',id)
     if now<(s.damageAt or 0) or num(TLO.Me.PctMana())<math.max(50,r:get({},'Manatonuke') or 40) then return end
     for _,key in ipairs({'nukeheal1','nukeheal2','stunnuke'}) do
         local spell=r:get({},key)

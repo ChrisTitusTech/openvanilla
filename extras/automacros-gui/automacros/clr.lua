@@ -65,7 +65,7 @@ function M.classmainloop(r, ...)
     r:call('tankchangecheck')
     r:call('configheal')
     if Survival.critical(r) then return end
-    if Tank.priorityHeal(r, s) then return end
+    if Tank.priorityHeal(r, s) then Melee.report(r,'priority-tank-heal');return end
     if Tank.priorityPullerHeal(r,s) then return end
     if Survival.support(r) then return end
     if Catalog.refresh(r,'clr') then return end
@@ -94,7 +94,8 @@ function M.classmainloop(r, ...)
     if (num(TLO.Me.PctMana())>=30) and (not on(TLO.Me.Casting.ID())) and (not Melee.inCombat()) and (not on(TLO.Me.Invis())) and not on(TLO.MoveTo.Moving()) and num(r:read(s, 'groupbufftimer'))==0 then
         r:call('buffgroup')
     end
-    if r.counts.castRequests==casts then Melee.tick(r) end
+    if r.counts.castRequests==casts then Melee.tick(r)
+    else Melee.report(r,'healing-or-support-cast') end
     do return nil end
 end
 

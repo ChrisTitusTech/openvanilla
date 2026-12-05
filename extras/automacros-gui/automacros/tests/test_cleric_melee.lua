@@ -72,6 +72,27 @@ return function(setup,mock,eq)
     before=#mock.commands;Melee.tick(r)
     assert(issued(before,'/squelch /target id 500'),'request authoritative target')
     assert(not issued(before,'/squelch /attack on'),'target confirmation precedes attack')
+    -- The cleric commonly still has the tank selected after healing. NPC
+    -- target-of-target can be unknown until we acquire the NPC itself.
+    reset();mock.values['Target.ID']='123';mock.values['Spawn[id 500].TargetOfTarget.ID']='0'
+    before=#mock.commands;Melee.tick(r)
+    assert(issued(before,'/squelch /target id 500'),'unknown victim does not deadlock NPC acquisition')
+    assert(not issued(before,'/squelch /attack on'),'acquisition alone cannot start DPS')
+    mock.values['Target.ID']='500'
+    before=#mock.commands;Melee.tick(r)
+    assert(not issued(before,'/squelch /attack on'),'unknown selected victim still blocks damage')
+    assert(r.clericMeleeStatus:find('waiting-for-tank-target',1,true),'missing target data is visible in diagnostics')
+    mock.values['Spawn[id 500].TargetOfTarget.ID']='123'
+    before=#mock.commands;Melee.tick(r)
+    assert(issued(before,'/squelch /attack on'),'confirmation of tank ownership resumes engagement')
+    reset();mock.values['Spawn[id 123].PctHPs']='90'
+    before=#mock.commands;Melee.tick(r)
+    assert(issued(before,'/squelch /attack on'),'routine tank chip damage above healing margin does not starve melee')
+    r:set({},'healpoint',90)
+    before=#mock.commands;Melee.guard(r)
+    assert(issued(before,'/squelch /attack off'),'custom healing threshold still preempts melee')
+    r:set({},'healpoint',80)
+
     reset();r.clericMelee={id=500,attack=true,stick=true}
     before=#mock.commands;r:command({},'/target id 123')
     assert(issued(before,'/squelch /attack off') and issued(before,'/stick off'),'healing retarget releases melee immediately')

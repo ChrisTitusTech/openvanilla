@@ -357,11 +357,20 @@ casts, falling group or tank HP interrupts the cast for healing. Healing
 retargets stop owned attack and stick movement immediately.
 
 This mode engages only routine trash: at most two nearby encounter NPCs,
-no named mobs, every mob targeting the tank, tank and cleric at least 95% HP,
+no named mobs, the selected mob confirmed to be targeting the tank, and
+no known add targeting another party member. The tank must have at least
+85% HP and a five-point margin above its configured healing threshold;
+the cleric must have at least 95% HP,
 living group members at least 90% HP, mana at least 35%, and cleric aggro
 below 50%. Custom healing thresholds can make these gates stricter. The
 cleric follows the shared kill target, including Kill Last, and waits when
 the target owner's snapshot is unavailable.
+
+After a heal, the mode may select a nearby encounter NPC to acquire fresh
+target-of-target data. It does not move or attack until tank ownership is
+confirmed. Unresolved target data, health gates, positioning, and other
+engagement blockers are recorded as `Cleric melee ...` log entries, paced
+per reason, and shown in the cleric settings.
 
 The target must already be within 35 units and inside the saved camp when
 return-to-camp is enabled. MQ2MoveUtils positions behind it; attacks require
