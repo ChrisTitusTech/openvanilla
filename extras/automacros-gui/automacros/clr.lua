@@ -7,6 +7,7 @@ local Catalog = require('automacros.ability_catalog')
 local Buffs = require('automacros.buffs')
 local Cast = require('automacros.cast')
 local Survival = require('automacros.cleric_survival')
+local Melee=require('automacros.cleric_melee')
 local mq = require('mq')
 local M = {}
 M.events = {}
@@ -58,6 +59,8 @@ function M.main(r, ...)
 end
 
 function M.classmainloop(r, ...)
+    Melee.guard(r)
+    local casts=r.counts.castRequests
     local s = r:frame({}, ...)
     r:call('tankchangecheck')
     r:call('configheal')
@@ -73,10 +76,10 @@ function M.classmainloop(r, ...)
     if (num(TLO.Me.PctAggro())>90 or num(TLO.Me.XTarget(2).PctAggro())>90 or num(TLO.Me.XTarget(3).PctAggro())>90) and (num(TLO.Me.PctHPs())<=num(r:read(s, 'grouphealpoint'))) and (not on(TLO.Me.Buff('Sanctuary').ID())) then
         r:call('aggrocheck')
     end
-    if not on(TLO.Me.Casting.ID()) and (on(TLO.Me.XTarget(1).ID()) or not on(TLO.Me.Invis())) then
+    if not on(TLO.Me.Casting.ID()) and ((num(TLO.Me.XTarget())>0) or not on(TLO.Me.Invis())) then
         r:call('healxt')
     end
-    if not on(TLO.Me.Casting.ID()) and (on(TLO.Me.XTarget(1).ID()) or not on(TLO.Me.Invis())) then
+    if not on(TLO.Me.Casting.ID()) and ((num(TLO.Me.XTarget())>0) or not on(TLO.Me.Invis())) then
         r:call('healgroup')
     end
     if (num(r:read(s, 'autorez'))==1) and (not on(TLO.Me.Moving())) and (not on(TLO.Me.Invis())) and not on(TLO.Me.Hovering()) then
@@ -85,12 +88,13 @@ function M.classmainloop(r, ...)
     if (num(TLO.Me.PctMana())<=98) and not on(TLO.Me.Moving()) and not on(TLO.Me.Invis()) then
         r:call('medtime')
     end
-    if (num(TLO.Me.PctMana())>=30) and (not on(TLO.Me.Casting.ID())) and (not on(TLO.Me.XTarget(1).ID())) and (not on(TLO.Me.Invis())) and not on(TLO.MoveTo.Moving()) and not on(TLO.Group.Member(text(r:read(s, 'tankname'))).Hovering()) and on(TLO.Group.Member(text(r:read(s, 'tankname'))).Type.NotEqual('Corpse')()) and num(TLO.Group.Member(text(r:read(s, 'tankname'))).PctHPs())>=1 and num(r:read(s, 'buffrecasttimer'))==0 then
+    if (num(TLO.Me.PctMana())>=30) and (not on(TLO.Me.Casting.ID())) and (not (num(TLO.Me.XTarget())>0)) and (not on(TLO.Me.Invis())) and not on(TLO.MoveTo.Moving()) and not on(TLO.Group.Member(text(r:read(s, 'tankname'))).Hovering()) and on(TLO.Group.Member(text(r:read(s, 'tankname'))).Type.NotEqual('Corpse')()) and num(TLO.Group.Member(text(r:read(s, 'tankname'))).PctHPs())>=1 and num(r:read(s, 'buffrecasttimer'))==0 then
         r:call('buffcheck')
     end
-    if (num(TLO.Me.PctMana())>=30) and (not on(TLO.Me.Casting.ID())) and (not on(TLO.Me.XTarget(1).ID())) and (not on(TLO.Me.Invis())) and not on(TLO.MoveTo.Moving()) and num(r:read(s, 'groupbufftimer'))==0 then
+    if (num(TLO.Me.PctMana())>=30) and (not on(TLO.Me.Casting.ID())) and (not (num(TLO.Me.XTarget())>0)) and (not on(TLO.Me.Invis())) and not on(TLO.MoveTo.Moving()) and num(r:read(s, 'groupbufftimer'))==0 then
         r:call('buffgroup')
     end
+    if r.counts.castRequests==casts then Melee.tick(r) end
     do return nil end
 end
 
@@ -512,10 +516,6 @@ function M.extraheal(r, ...)
     end
     if num(r:read(s, 'usemelee'))==1 and on(TLO.Me.Mount.ID()) then
         r:command(s, '/dismount')
-        if on(TLO.FindItem(text(r:read(s, 'mountitem'))).ID()) then
-            r:set(s, 'mountitem', 'NULL')
-            r:command(s, '/echo You are set to melee clearing out mountitem. Remember to use mountitem toggle to set mount back up.')
-        end
     end
     do return nil end
     -- ----------------------------------------------------------------------------
@@ -907,6 +907,10 @@ function M.medtime(r, ...)
         r:command(s, '/useitem "'..str(TLO.FindItem('Modulation')())..'"')
     end
     -- ---SIT Check
+    if r:get({},'UseMelee')==1 and num(TLO.Me.XTarget())>0 then
+        r:set({},'enablesit',0)
+        return -- combat Yaulp belongs after healing; never sit on a sparse XTarget list
+    end
     if (on(TLO.Me.Moving()) or on(TLO.Me.XTarget(1).ID()) or on(TLO.MoveTo.Moving()) or on(TLO.Me.CombatState.Equal('COMBAT')()) or on(TLO.Stick.Status.Equal('ON')()) or on(TLO.AdvPath.Following())) and (num(r:read(s, 'enablesit'))==1) then
         r:set(s, 'enablesit', '0')
     end
@@ -922,9 +926,9 @@ function M.medtime(r, ...)
     end
     if num(r:read(s, 'enablesit'))==0 and not on(TLO.Me.Mount.ID()) and on(TLO.Zone.Outdoor()) and on(TLO.FindItem(text(r:read(s, 'mountitem'))).ID()) and not on(TLO.Me.XTarget(1).ID()) and not on(TLO.MoveTo.Moving()) and not on(TLO.AdvPath.Following()) and on(TLO.Stick.Status.Equal('OFF')()) and not on(TLO.Me.FeetWet()) and not on(TLO.Me.Invis()) and num(r:read(s, 'usemelee'))~=1 then
         r:call('itemnow', text(r:read(s, 'mountitem')))
-    elseif num(r:read(s, 'enablesit'))==0 and (on(TLO.Me.XTarget(1).ID()) or on(TLO.Me.CombatState.Equal('DEBUFFED')())) and on(TLO.Me.AltAbilityReady(489)()) and (not on(TLO.Me.Mount.ID())) and (not on(TLO.Me.Buff(str(TLO.Me.AltAbility(489).Spell())).ID())) and on(TLO.Spell(str(TLO.Me.AltAbility(489).Spell())).Stacks()) then
+    elseif num(r:read(s, 'usemelee'))~=1 and num(r:read(s, 'enablesit'))==0 and (on(TLO.Me.XTarget(1).ID()) or on(TLO.Me.CombatState.Equal('DEBUFFED')())) and on(TLO.Me.AltAbilityReady(489)()) and (not on(TLO.Me.Mount.ID())) and (not on(TLO.Me.Buff(str(TLO.Me.AltAbility(489).Spell())).ID())) and on(TLO.Spell(str(TLO.Me.AltAbility(489).Spell())).Stacks()) then
         r:call('aanow', '489')
-    elseif num(r:read(s, 'enablesit'))==0 and (num(r:read(s, 'gomana'))==0) and (on(TLO.Me.XTarget(1).ID()) or on(TLO.Me.CombatState.Equal('DEBUFFED')())) and (not on(TLO.Me.Mount.ID())) and on(TLO.Me.SpellReady(text(r:read(s, 'yaulpspell')))()) and (not on(TLO.Me.Buff(text(r:read(s, 'yaulpspell'))).ID())) and on(TLO.Spell(text(r:read(s, 'yaulpspell'))).Stacks()) then
+    elseif num(r:read(s, 'usemelee'))~=1 and num(r:read(s, 'enablesit'))==0 and (num(r:read(s, 'gomana'))==0) and (on(TLO.Me.XTarget(1).ID()) or on(TLO.Me.CombatState.Equal('DEBUFFED')())) and (not on(TLO.Me.Mount.ID())) and on(TLO.Me.SpellReady(text(r:read(s, 'yaulpspell')))()) and (not on(TLO.Me.Buff(text(r:read(s, 'yaulpspell'))).ID())) and on(TLO.Spell(text(r:read(s, 'yaulpspell'))).Stacks()) then
         r:command(s, '/cast "'..text(r:read(s, 'yaulpspell'))..'"')
         r:wait(2000, function() return not on(TLO.Me.Casting.ID()) end)
     end

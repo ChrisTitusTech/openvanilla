@@ -345,6 +345,47 @@ it the damage focus. Selecting another mob and pressing Kill Last replaces
 the previous override. The override clears on death, despawn, zoning, or
 script restart. Existing melee, assist, and camp movement limits still apply.
 
+### Cleric Auto Melee
+
+Clerics have an **Auto Melee: ON/OFF** button in the compact AutoLua window.
+The **Auto melee** setting and `/meleeon` / `/meleeoff` use the same saved
+`General/UseMelee` option, which defaults to off.
+
+Healing and survival checks run first. A pass that requests a heal, cure,
+resurrection, or other spell skips supplemental DPS. During optional damage
+casts, falling group or tank HP interrupts the cast for healing. Healing
+retargets stop owned attack and stick movement immediately.
+
+This mode engages only routine trash: at most two nearby encounter NPCs,
+no named mobs, every mob targeting the tank, tank and cleric at least 95% HP,
+living group members at least 90% HP, mana at least 35%, and cleric aggro
+below 50%. Custom healing thresholds can make these gates stricter. The
+cleric follows the shared kill target, including Kill Last, and waits when
+the target owner's snapshot is unavailable.
+
+The target must already be within 35 units and inside the saved camp when
+return-to-camp is enabled. MQ2MoveUtils positions behind it; attacks require
+confirmed melee range, line of sight, and a rear arc. Without that plugin,
+place the cleric behind the mob yourself. The mode stops its attacks and
+movement when healing pressure, aggro, positioning, travel, or another
+movement controller makes melee unsafe. It does not navigate after distant mobs
+or automatically retreat through the zone. MQ2Melee is suspended while the
+mode is on and its previous enabled state is restored on disable or stop.
+
+Equip the weapon you want to use before enabling the mode, including your
+level-appropriate summoned hammer. Gear is not summoned, swapped, or replaced.
+The [supplied player discussion](https://www.redguides.com/community/threads/healing-one-handers.86896/)
+describes Hammer of Penance at level 117; weapon procs are supplemental damage,
+not a replacement for direct healing.
+
+Yaulp uses the owned AA when available, otherwise the selected memorized spell,
+and is paced and checked for an existing buff. Memorized single-target
+Contravention-family and stun-nuke spells may be used after
+healing, at or above the greater of 50% mana and the configured **Nuke mana**
+threshold. No damage spell is automatically memorized for this mode.
+The Vow line is not used; see the
+[cleric spell effects](https://www.raidloot.com/spells/cleric).
+
 ### Buff stacking
 
 Persistent buff casts check the intended recipient's stacking state, including

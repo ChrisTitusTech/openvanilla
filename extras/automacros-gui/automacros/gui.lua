@@ -277,7 +277,7 @@ function G:draw(imgui)
     if not self.open then return end
     local sizeMode=tostring(self.settingsOpen)..tostring(self.ready)
     if self.sizeMode~=sizeMode then
-        imgui.SetNextWindowSize(430,self.settingsOpen and 520 or (self.ready and 100 or 155),ImGuiCond.Always or ImGuiCond.FirstUseEver)
+        imgui.SetNextWindowSize(430,self.settingsOpen and 520 or (self.ready and (self.class=='clr' and 125 or 100) or 155),ImGuiCond.Always or ImGuiCond.FirstUseEver)
         self.sizeMode=sizeMode
     end
     local visible
@@ -305,6 +305,12 @@ function G:draw(imgui)
             if imgui.Button('Kill Last') then self:queue('killLast',tlo.num(TLO.Target.ID())) end
             imgui.SameLine()
             if imgui.Button(self.settingsOpen and 'Less' or 'Settings') then self.settingsOpen=not self.settingsOpen end
+            if self.class=='clr' then
+                local enabled=self.r:get(none,'UseMelee')==1
+                if imgui.Button(enabled and 'Auto Melee: ON' or 'Auto Melee: OFF') then
+                    self:queue('UseMelee',not enabled)
+                end
+            end
             if self.settingsOpen then
             imgui.TextWrapped(self.message)
             imgui.Separator()
@@ -347,6 +353,7 @@ function G:draw(imgui)
                     imgui.TextWrapped('Bring your own spells applies to spell setup on restart.')
                 end
                 if self.class=='clr' then
+                    imgui.TextWrapped('Auto melee: healing first, routine trash only. Uses your equipped weapon; equip your summoned hammer before enabling. Vow is not used.')
                     imgui.Text('Quiet Miracle target ID: '..tostring(self.r:get(none,'qmtarget') or 0))
                     if imgui.Button('Set Quiet Miracle target') then self:queue('quietTarget') end
                     imgui.SameLine()

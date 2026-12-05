@@ -198,6 +198,9 @@ function R:waitCast(ms)
     while mq.gettime()<deadline do
         self:pumpCombatControls()
         local done=idle()
+        if self.clericDPSCast and not require('automacros.cleric_melee').healthy(self) then
+            Cast.stop(self);mq.delay(1000,idle);return 'CAST_INTERRUPTED'
+        end
         if self.casting and self.casting.outcome=='CAST_INTERRUPTED' then
             mq.delay(1000,idle)
             return 'CAST_INTERRUPTED'
@@ -231,6 +234,7 @@ function R:call(name,...)
     if key=='classmainloop' then
         -- Character select, loading and zoning: game data is not usable.
         if TLO.MacroQuest.GameState()~='INGAME' then return end
+        if self.travel and self.clericMelee then require('automacros.cleric_melee').stop(self) end
         if Travel.tick(self) then return end
         Coord.refresh(self)
         Camp.beforePulse(self)
@@ -298,6 +302,7 @@ end
 function R:stop(reload)
     local anchor=reload and Camp.reloadAnchor(self)
     self.running=false
+    if self.clericMelee then require('automacros.cleric_melee').shutdown(self) end
     if self.warrior then require('automacros.warrior').stopCampReturn(self) end
     Quests.shutdown(self)
     if Travel.shutdown(self) and self:get({},'changetoini')==1 and self.funcs.inichanges then self:call('inichanges') end
@@ -385,6 +390,7 @@ end
 
 function R:command(s,line)
     line=trim(line)
+    if self.clericMelee then require('automacros.cleric_melee').beforeCommand(self,line) end
     if line:match('^/squelch%s+/alias%s') or line:match('^/noparse%s+/alias%s') then
         local name,body=line:match('/alias%s+/(%S+)%s+(.*)$')
         assert(name and body,'Invalid alias: '..line)
