@@ -345,6 +345,12 @@ it the damage focus. Selecting another mob and pressing Kill Last replaces
 the previous override. The override clears on death, despawn, zoning, or
 script restart. Existing melee, assist, and camp movement limits still apply.
 
+Critical-heal recovery holds require a positive gem timer within the existing
+1.8-second budget. A zero timer with false readiness immediately permits
+fallback healing; a stuck positive timer cannot restart the hold each pulse.
+If a selected heal becomes unready during activation, another ready direct
+heal is tried in the same pass, without retrying duplicate spell choices.
+
 ### Cleric Auto Melee
 
 Clerics have an **Auto Melee: ON/OFF** button in the compact AutoLua window.
@@ -390,8 +396,13 @@ movement controller makes melee unsafe. It does not navigate after distant mobs
 or automatically retreat through the zone. MQ2Melee is suspended while the
 mode is on and its previous enabled state is restored on disable or stop.
 
-Equip the weapon you want to use before enabling the mode, including your
-level-appropriate summoned hammer. Gear is not summoned, swapped, or replaced.
+Auto Melee requires a verified temporary summoned cleric hammer in mainhand.
+Grey Dawn and all ordinary weapons block engagement with
+`summoned-hammer-required`; swapping away stops owned attack and movement.
+Penance item IDs are recognized directly. Other hammer lines require a
+matching native create-item effect from a learned hammer spell in the
+completed spellbook scan; name alone is insufficient. Until that evidence
+is available, melee stays off. Gear is not summoned, swapped, or replaced.
 The [supplied player discussion](https://www.redguides.com/community/threads/healing-one-handers.86896/)
 describes Hammer of Penance at level 117. The
 [base summoned hammer](https://www.raidloot.com/items/124361) has delay 18
@@ -417,6 +428,13 @@ healing, at or above the greater of 50% mana and the configured **Nuke mana**
 threshold. No damage spell is automatically memorized for this mode.
 The Vow line is not used; see the
 [cleric spell effects](https://www.raidloot.com/spells/cleric).
+
+Bard slow failures distinguish an explicit resist from an unobserved buff.
+A matching resist releases the old cast/verification wait and gets a bounded
+retry (one second initially, increasing to eight seconds on repeated failures).
+An unobserved effect gets a 2.5-second retry. Explicit immunity still disables
+repeated slow attempts for that tracked NPC; resists never imply immunity.
+Existing safe area-slow checks continue to prevent pulling bystanders.
 
 ### Buff stacking
 
@@ -910,6 +928,12 @@ Drunken Monkey Style is refreshed on normal targets only when endurance
 is at least fifteen percentage points above the pull minimum. Ordinary
 fights, elapsed fight time and extended targets outside camp do not
 trigger major burns.
+Monk disciplines use the native `/disc` path instead of the
+`/doability` combat-window visibility filter; activated skills still use
+`/doability`. Long burns get at least 2.5 seconds for confirmation and a
+12-second backoff if unconfirmed. Client rejection text, active discipline,
+readiness, endurance, and elapsed time are logged for diagnosis.
+
 Long-duration active discs are not overwritten. Offensive abilities require a
 valid target and range; readiness, health and endurance reserves are checked. Requests are
 confirmed from cooldown or cast state and failed requests back off.

@@ -478,6 +478,14 @@ local function immune(r,kind)
 end
 function M.mezFailure(r) immune(r,'mez') end
 function M.slowFailure(r) immune(r,'slow') end
+function M.resisted(r,line,spell)
+    local p=r.bardCC
+    if not p or not p.issued or p.kind~='slow' or not p.spell then return end
+    if spell and spell~=p.spell then return end
+    if not spell and not tostring(line):find(p.spell,1,true) then return end
+    p.resisted=true;p.rejection=tostring(line)
+    r:log('Bard slow resisted id='..p.id..' spell='..p.spell..' line='..p.rejection)
+end
 function M.mezBroken(r,name,breaker)
     local function normalized(n) return tostring(n or ''):lower():gsub('_',' '):match('^%s*(.-)%s*$') end
     for id,e in pairs(r.bardControl or {}) do
@@ -572,17 +580,23 @@ function M.control(r,focus,list)
         end
         local e=r.bardControl[p.id]
         if p.issued then
-            if (r:get({},'castready') or 0)>0 or now<p.verifyAt then return true end
+            if not p.failed and not p.resisted and ((r:get({},'castready') or 0)>0 or now<p.verifyAt) then return true end
             local duration=num(TLO.Target.ID())==p.id and buffRemaining(r,p.kind,p.spell) or 0
             if duration>0 then
+                if p.kind=='slow' then e.slowFailures=0 end
                 rememberControl(r,e,p.kind,p.spell,duration,now)
                 r:log('Bard '..p.kind..' confirmed id='..p.id..' duration_ms='..duration..
                     (p.kind=='mez' and ' refresh_lead_ms='..e.mezLead or ''))
             else
                 e.nextTry=now+3500
                 if p.kind=='slow' then
+                    e.slowFailures=(e.slowFailures or 0)+1
+                    local retry=p.resisted and math.min(8000,1000*e.slowFailures) or 2500
+                    e.nextTry=now+retry
                     r:log('Bard slow unconfirmed id='..p.id..' target_id='..num(TLO.Target.ID())..
-                        ' buffs_populated='..read(TLO.Target.BuffsPopulated())..' retry_ms=3500')
+                        ' buffs_populated='..read(TLO.Target.BuffsPopulated())..' retry_ms='..retry..
+                        ' reason='..(p.failed and 'immune' or p.resisted and 'resisted' or 'effect-not-observed')..
+                        ' failures='..e.slowFailures)
                 end
                 if p.kind=='mez' then
                     e.failures=(e.failures or 0)+1
@@ -596,7 +610,7 @@ function M.control(r,focus,list)
             end
             -- Targeted songs repeat if not explicitly stopped. Never let a
             -- mezzing song continue after switching to the kill target.
-            releaseSong(r);r.bardCC=nil
+            releaseSong(r);r:set({},'castready',0);r.bardCC=nil
             return true
         end
         if now>=p.deadline then e.nextTry=now+2000;r.bardCC=nil;return false end

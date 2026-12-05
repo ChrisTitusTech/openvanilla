@@ -10,6 +10,7 @@ local Safety = require('automacros.bard_safety')
 local M = {}
 M.events = {{'mezfailure','Your target cannot be mesmerized#*#'}, {'mezfailure','#1# is immune to mesmerization#*#'},
     {'mezbroken','#1# has been awakened by #2#.'}, {'slowfailure','Your target is immune to changes in its attack speed#*#'}}
+M.events[#M.events+1]={'ccresist','Your target resisted the #1# spell#*#'}
 M.binds = {}
 M.chat = {}
 
@@ -83,6 +84,7 @@ end
 function M.event_mezfailure(r) Bard.mezFailure(r) end
 function M.event_mezbroken(r,line,name,breaker) Bard.mezBroken(r,name,breaker) end
 function M.event_slowfailure(r) Bard.slowFailure(r) end
+function M.event_ccresist(r,line,spell) Bard.resisted(r,line,spell) end
 
 function M.classvarsetup(r, ...)
     local s = r:frame({}, ...)

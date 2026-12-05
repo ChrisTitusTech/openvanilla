@@ -14,6 +14,18 @@ local M = {events={{'pullfadecast','#1# begins casting Chokidai Fade.'},
     {'pullfadeend','The mystical power fades.'}}, binds={pullon='bind_pullon', pulloff='bind_pulloff',
     pullstatus='bind_pullstatus', pullradius='bind_pullradius',namedstatus='bind_namedstatus'}, chat={}}
 
+for _,pattern in ipairs({'You cannot #*#','You can not #*#','You do not seem to have ability #*#',
+    'You have not recovered #*#','Your discipline #*#','You must #*#','You are too #*#'}) do
+    M.events[#M.events+1]={'abilityreject',pattern}
+end
+function M.event_abilityreject(r,line)
+    local p=r.monk and r.monk.abilityPending
+    if p and p.ability.kind=='disc' then
+        p.rejection=tostring(line)
+        r:log('Monk discipline client message pending='..p.ability.name..' line='..p.rejection)
+    end
+end
+
 local maxPullPath=1000 -- Recommended maximum MQ2Nav path length, in units.
 local settings = {
     {'acverbose','int',0}, {'UseMelee','int',1}, {'ReturnToCamp','int',0},
@@ -739,7 +751,7 @@ local function discoverAbilities(r,s)
                 if not disc[family] then
                     local name=spell.name
                     disc[family]={kind='disc',name=name,ready=function() return TLO.Me.CombatAbilityReady(name)() end,
-                        line=string.format('/doability %q',name),spell=name,
+                        line=string.format('/disc %q',name),spell=name,
                         cost=num(TLO.Spell(name).EnduranceCost()),
                         cast=num(TLO.Spell(name).MyCastTime.Raw()),
                         trigger=read(TLO.Spell(name).Trigger(1).Name())}
@@ -801,10 +813,14 @@ local function observeAbility(r,s,t)
     if read(a.ready())=='FALSE' or (a.kind=='disc' and read(TLO.Me.ActiveDisc.Name())==a.name) or
        (a.cast>0 and num(TLO.Me.Casting.ID())>0) or (a.buff and (buffActive(a.spell) or buffActive(a.trigger))) then
         s.abilityPending=nil;s.lastAbility=a.name
+        if p.slot then r:log('Monk burn confirmed: '..a.name..' elapsed_ms='..(t-p.requested)) end
         r:trace('Monk ability confirmed: '..a.name)
     elseif t>=p.deadline then
-        s.abilityPending=nil;s.abilityRetry[a.name]=t+(p.retry or 3000)
-        r:log('Monk ability unconfirmed: '..a.name..'; retry deferred')
+        s.abilityPending=nil;s.abilityRetry[a.name]=t+(p.retry or (p.slot and 12000 or 3000))
+        r:log('Monk ability unconfirmed: '..a.name..'; retry deferred'..
+            ' active='..read(TLO.Me.ActiveDisc.Name())..' ready='..read(a.ready())..
+            ' endurance='..num(TLO.Me.CurrentEndurance())..' elapsed_ms='..(t-p.requested)..
+            ' rejection='..tostring(p.rejection or 'not captured'))
     end
 end
 local function useAbility(r,s,a,options)
@@ -818,7 +834,8 @@ local function useAbility(r,s,a,options)
     a.buff=options.buff
     command(r,a.line)
     local t=now()
-    s.abilityPending={ability=a,deadline=t+math.max(1000,(a.cast or 0)+500)}
+    s.abilityPending={ability=a,requested=t,slot=options.slot,
+        deadline=t+math.max(options.slot and 2500 or 1000,(a.cast or 0)+500)}
     s.abilityRetry[a.name]=t+500
     r:trace('Monk ability request: '..a.name..' ('..a.kind..')')
     return true

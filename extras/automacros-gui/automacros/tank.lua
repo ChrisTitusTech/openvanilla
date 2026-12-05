@@ -477,6 +477,7 @@ function M.priorityHeal(r,s)
        read(base.Type())=='Corpse' or num(base.Distance())>(r:get(s,'healspellrange') or 200) then return false end
     if priorityAA(r,s,id,name,hp,threshold,encounterHard) then return true end
     if hp>threshold then return false end
+    if Cast.busy() then return true end -- includes a lingering casting window
     -- Prevent moderate tank damage from starving a critically injured group member.
     if hp>critical then
         local selfHp=num(TLO.Me.PctHPs())
@@ -501,11 +502,13 @@ function M.priorityHeal(r,s)
     if hp<=critical and r:get(s,'NoCures')~=1 then
         order[#order+1]='bigheal1';order[#order+1]='bigheal2'
     end
+    local attempted={}
     for _,key in ipairs(order) do
         local spell=r:get(s,key)
-        if spell and spell~='NULL' and spell~='Complete Heal' and
+        if spell and spell~='NULL' and spell~='Complete Heal' and not attempted[spell] and
            num(TLO.Me.Gem(spell)())>0 and read(TLO.Me.SpellReady(spell)())=='TRUE' and
            num(TLO.Me.CurrentMana())>=num(TLO.Spell(spell).Mana()) then
+            attempted[spell]=true
             local busy,castStatus=castBusy(r)
             -- An AA may still be casting even when the spell gem is ready.
             -- Do not fall through to optional actions while a priority heal is pending.
@@ -517,7 +520,10 @@ function M.priorityHeal(r,s)
             local result=r:call('spellqueue',spell,id)
             if result=='CAST_SUCCESS' then r.tankHealHold=nil;return true end
             if result=='CAST_DISTRACTED' then return true end
-            break
+            r:logAction('priority-heal-result:'..spell,'Priority heal not activated spell='..spell..' result='..tostring(result))
+            -- A gem can become unready between selection and activation.
+            -- Try another ready direct heal rather than discarding the pass.
+            if result~='CAST_NOTREADY' then break end
         end
     end
     if hp<=40 then
@@ -534,12 +540,14 @@ function M.priorityHeal(r,s)
     end
     -- Ordinary fights can also become lethal between fast-heal cooldowns.
     -- Hold optional casts briefly, but never wait indefinitely on a stuck gem.
+    local recovering=false
     if hp<=critical then
         for _,key in ipairs({'patchheal2','patchheal','remedyheal1','remedyheal2'}) do
             local spell=r:get(s,key)
             local timer=spell and tonumber(TLO.Me.GemTimer(spell).Raw())
-            if spell and spell~='NULL' and num(TLO.Me.Gem(spell)())>0 and timer and timer>=0 and timer<=1800 and
+            if spell and spell~='NULL' and num(TLO.Me.Gem(spell)())>0 and timer and timer>0 and timer<=1800 and
                 num(TLO.Me.CurrentMana())>=num(TLO.Spell(spell).Mana()) then
+                recovering=true
                 local now=mq.gettime()
                 if not r.tankHealHold or r.tankHealHold.id~=id then r.tankHealHold={id=id,deadline=now+1800} end
                 if now<r.tankHealHold.deadline then
@@ -549,6 +557,10 @@ function M.priorityHeal(r,s)
             end
         end
     end
+    -- Zero timers with SpellReady false are not evidence of imminent recovery.
+    if not recovering then r.tankHealHold=nil end
+    -- Retain an expired positive-timer hold until recovery/combat resets it;
+    -- otherwise each pulse could open another 1.8-second wait forever.
     -- Original group and emergency-AA routine handles unavailable direct heals.
     return false
 end

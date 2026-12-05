@@ -354,7 +354,7 @@ function G:draw(imgui)
                 end
                 if self.class=='clr' then
                     if self.r.clericMeleeStatus then imgui.TextWrapped('Melee: '..self.r.clericMeleeStatus) end
-                    imgui.TextWrapped('Auto melee: healing first, routine trash only. Uses your equipped weapon; equip your summoned hammer before enabling. Vow is not used.')
+                    imgui.TextWrapped('Auto melee: healing first, routine trash only. Requires an equipped summoned cleric hammer; other weapons disable melee. Vow is not used.')
                     imgui.Text('Quiet Miracle target ID: '..tostring(self.r:get(none,'qmtarget') or 0))
                     if imgui.Button('Set Quiet Miracle target') then self:queue('quietTarget') end
                     imgui.SameLine()

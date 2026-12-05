@@ -199,6 +199,7 @@ function R:waitCast(ms)
         self:pumpCombatControls()
         local done=idle()
         if self.clericDPSCast and not require('automacros.cleric_melee').healthy(self) then
+            require('automacros.cleric_melee').stop(self)
             Cast.stop(self);mq.delay(1000,idle);return 'CAST_INTERRUPTED'
         end
         if self.casting and self.casting.outcome=='CAST_INTERRUPTED' then

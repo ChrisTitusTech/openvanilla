@@ -24,6 +24,25 @@ local function stopMovement(r)
     local s=r.clericMelee
     if s and s.stick then s.stick=nil;cmd(r,'/stick off') end
 end
+-- Verify the equipped item, not just weapon damage or a name substring.
+-- Penance IDs are fixed spell outputs; other learned cleric hammer lines
+-- are recognized through native create-item effects in the learned catalog.
+function M.summonedHammer(r)
+    local item=TLO.Me.Inventory('mainhand')
+    local id=num(item.ID())
+    local name=read(item.Name())
+    if id<=0 or num(item.Damage())<=0 or not yes(item.NoRent()) or
+        not name or not name:lower():find('hammer',1,true) then return false end
+    if id==124361 or id==124362 or id==124363 then return true end
+    for spell in pairs(r.catalogKnown and r.catalogKnown.book or {}) do
+        if spell:lower():find('hammer',1,true) and num(TLO.Me.Book(spell)())>0 then
+            for i=1,math.min(40,num(TLO.Spell(spell).NumEffects())) do
+                if num(TLO.Spell(spell).Attrib(i)())==32 and num(TLO.Spell(spell).Base(i)())==id then return true end
+            end
+        end
+    end
+    return false
+end
 function M.shutdown(r)
     M.stop(r)
     local s=r.clericMelee
@@ -79,6 +98,7 @@ function M.inCombat()
 end
 local function healthy(r,melee)
     if r:get({},'UseMelee')~=1 then return false,'disabled' end
+    if not M.summonedHammer(r) then return false,'summoned-hammer-required' end
     if r.travel then return false,'travel' end
     if num(TLO.Me.PctHPs())<(melee and 90 or 95) then return false,'self-health' end
     if num(TLO.Me.PctMana())<35 then return false,'mana' end
@@ -184,6 +204,10 @@ local function candidate(r,acquire)
 end
 function M.guard(r)
     configure(r)
+    if r:get({},'UseMelee')==1 and not M.summonedHammer(r) then
+        if r.clericMelee and yes(TLO.Me.Combat()) then r.clericMelee.attack=true end
+        M.stop(r);M.report(r,'summoned-hammer-required');return
+    end
     if r:get({},'UseMelee')==1 and M.inCombat() and yes(TLO.Me.Sitting()) and
         not yes(TLO.Me.Invis()) and not yes(TLO.Me.Hovering()) and not yes(TLO.Me.Zoning()) then
         local s=r.clericMelee or {};r.clericMelee=s
@@ -218,7 +242,7 @@ function M.beforeCommand(r,line)
         -- Self buffs and damage casts do not need an attack reset. The
         -- client handles normal spell/swing timing; never move during heals.
         if not s.id or num(TLO.Target.ID())~=s.id or not M.meleeSafe(r) or
-            not behind(s.id,80) or yes(TLO.Me.Moving()) or
+            not M.summonedHammer(r) or not behind(s.id,80) or yes(TLO.Me.Moving()) or
             victim(s.id)~=(tonumber(r:get({},'tankid')) or 0) or
             num(TLO.Spawn('id '..s.id).Distance3D())>num(TLO.Target.MaxRangeTo())*0.95 then M.stop(r) end
     end
@@ -256,6 +280,9 @@ local function yaulp(r,s,now)
 end
 function M.tick(r,meleeOnly)
     configure(r)
+    if r:get({},'UseMelee')==1 and not M.summonedHammer(r) then
+        M.stop(r);M.report(r,'summoned-hammer-required');return
+    end
     local id,reason=candidate(r,true)
     if not id or Cast.busy() then
         M.stop(r);M.report(r,reason or 'casting');return

@@ -19,7 +19,8 @@ return function(setup,mock,eq)
         ['Spawn[id 500].TargetOfTarget.ID']='123',['Spawn[id 500].LineOfSight']='TRUE',
         ['Spawn[id 500].Targetable']='TRUE',['Spawn[id 500].Heading.Degrees']='0',
         ['Spawn[id 500].HeadingTo.Degrees']='0',['Target.ID']='500',['Target.MaxRangeTo']='20',
-        ['Me.Inventory[mainhand].Damage']='100',['Zone.ID']='815',
+        ['Me.Inventory[mainhand].Damage']='314',['Me.Inventory[mainhand].ID']='124361',
+        ['Me.Inventory[mainhand].Name']='Hammer of Penance',['Me.Inventory[mainhand].NoRent']='TRUE',['Zone.ID']='815',
     }
     local protection,remote,stacks=Tank.protectionSafe,Coord.remote,Buffs.selfStacks
     Tank.protectionSafe=function() return true end
@@ -39,6 +40,29 @@ return function(setup,mock,eq)
     local before=#mock.commands;Melee.tick(r)
     assert(issued(before,'/squelch /attack on'),'melee starts behind a safe tank-controlled mob')
     assert(issued(before,'/face fast id 500'),'face the melee target')
+    reset();r.clericMelee={id=500,attack=true,stick=true}
+    mock.values['Me.Inventory[mainhand].ID']='999999'
+    mock.values['Me.Inventory[mainhand].Name']='Grey Dawn';mock.values['Me.Inventory[mainhand].NoRent']='FALSE'
+    before=#mock.commands;Melee.guard(r);Melee.tick(r)
+    assert(issued(before,'/squelch /attack off') and issued(before,'/stick off'),'swapping to Grey Dawn stops owned melee immediately')
+    assert(not issued(before,'/squelch /attack on'),'ordinary weapon never reengages Auto Melee')
+    assert(r.clericMeleeStatus:find('summoned-hammer-required',1,true),'hammer gate is visible')
+    reset();r.clericMelee={id=500,attack=true};r.clericDPSCast=true
+    mock.values['Me.Casting.ID']='99';mock.values['Me.Inventory[mainhand].Name']='Grey Dawn'
+    mock.values['Me.Inventory[mainhand].NoRent']='FALSE'
+    before=#mock.commands
+    eq(r:waitCast(1000),'CAST_INTERRUPTED','weapon swap is noticed during optional casting')
+    assert(issued(before,'/squelch /attack off'),'non-summoned weapon cannot keep swinging during cast wait')
+    r.clericDPSCast=nil
+    reset();mock.values['Me.Inventory[mainhand].Name']='Hammer of Penance';mock.values['Me.Inventory[mainhand].ID']='999999'
+    eq(Melee.summonedHammer(r),false,'temporary hammer-like name alone cannot bypass item verification')
+    mock.values['Me.Book[Hammer of Test]']='10';r.catalogKnown={book={['Hammer of Test']=10}}
+    mock.values['Spell[Hammer of Test].NumEffects']='1'
+    mock.values['Spell[Hammer of Test].Attrib[1]']='32';mock.values['Spell[Hammer of Test].Base[1]']='999999'
+    eq(Melee.summonedHammer(r),true,'learned create-item output recognizes other summoned hammer lines')
+    mock.values['Spell[Hammer of Test].Attrib[1]']='71'
+    eq(Melee.summonedHammer(r),false,'summoned pet hammer spell cannot authorize an unrelated weapon')
+    r.catalogKnown=nil
     for _,change in ipairs({
         {'Me.PctHPs','80'},{'Spawn[id 123].PctHPs','80'},{'Group.Member[1].PctHPs','80'},
         {'Me.PctAggro','50'},{'Spawn[id 500].Named','TRUE'},{'Me.Invis','TRUE'},
