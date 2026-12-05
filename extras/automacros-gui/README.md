@@ -359,12 +359,39 @@ The cleric settings display the current reason.
 
 ### Cleric Auto Melee
 
-All four classes use MacroQuest's native `Named` result. The Kael classification
-fix lives in native `IsNamed()`, using the ten rares on the
-[EQResource list](https://tov.eqresource.com/namekaeldrakkel.php). AutoLua has no
-duplicate rare list. Install the updated core before reloading this version of
-AutoLua; reloading Lua alone cannot update native detection. Health, add-count,
-aggro and explicit mez-immunity checks remain independent of named status.
+All four classes use MQ2SpawnMaster's curated watch list when the plugin is
+loaded, enabled, and has search entries for the current zone. AutoLua reads
+native `SpawnMaster.HasSpawn[id]` so it can classify adds without retargeting
+during a heal. A plugin that is missing, disabled, unconfigured for the zone,
+or returns unavailable query data falls back to MQ's native `Named` heuristic.
+There are no zone-specific names in MQ core or Lua. Health, add-count, aggro
+and explicit mez-immunity safeguards remain independent of named status.
+The settings window shows whether named checks use SpawnMaster or native fallback.
+
+The starter [MQ2SpawnMaster.ini](MQ2SpawnMaster.ini) contains the ten ToV Kael
+rares from [EQResource](https://tov.eqresource.com/namekaeldrakkel.php) under
+`[kaeltwo]`. Build setup copies it to `config/MQ2SpawnMaster.ini` only when that
+file does not exist; existing watch lists are preserved. Use zone short names
+to distinguish old Kael, RoF Kael and ToV Kael. Add mission, raid or other
+dangerous NPCs to the same editable list as needed. `#Name` means an exact,
+case-sensitive displayed-name match.
+
+After installing the plugin, load it when safely idle:
+
+```text
+/plugin MQ2SpawnMaster load
+/spawnmaster on
+/spawnmaster load
+/spawnmaster list
+```
+
+Edit `config/MQ2SpawnMaster.ini` and use `/spawnmaster load`, or use
+`/spawnmaster add "#Name"` and `/spawnmaster delete "#Name"` in the zone.
+SpawnMaster also shows/highlights watched mobs on the map. This does not
+redefine `/mapfilter Named`; use SpawnMaster's highlights for the curated list.
+The Linux compatibility patch lets `HasSpawn` query the watch list even when
+no watched spawns have entered its historical up list. No core replacement is
+needed. Reload AutoLua after loading the plugin to apply the new integration.
 
 Clerics have an **Auto Melee: ON/OFF** button in the compact AutoLua window.
 The **Auto melee** setting and `/meleeon` / `/meleeoff` use the same saved

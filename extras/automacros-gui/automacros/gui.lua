@@ -5,6 +5,7 @@ local tlo = require('automacros.tlo')
 local TLO = tlo.TLO
 local Quests = require('automacros.quests')
 local Camp = require('automacros.camp')
+local Named = require('automacros.named')
 local G = {}
 G.__index = G
 
@@ -352,6 +353,7 @@ function G:draw(imgui)
                 else
                     imgui.TextWrapped('Bring your own spells applies to spell setup on restart.')
                 end
+                imgui.TextWrapped('Named checks: '..Named.source())
                 if self.class=='brd' and self.r.bardEmergency then imgui.TextWrapped('EMERGENCY: '..self.r.bardEmergency) end
                 if self.class=='clr' then
                     if self.r.clericHealingReason then imgui.TextWrapped('Healing only: '..self.r.clericHealingReason) end

@@ -171,6 +171,16 @@ tools/linux/build.sh            # output: build/linux-x64/bin/release
 
 ### Clang compatibility fixes
 
+MQ2SpawnMaster is included as a pinned custom-plugin submodule. Build it with
+custom plugins enabled (for example,
+`TARGETS=MQ2SpawnMaster tools/linux/build.sh -DMQ_BUILD_CUSTOM_PLUGINS=ON`). The
+build applies `patches/plugins/MQ2SpawnMaster/*.patch`: `HasSpawn` reads the
+watch list independently of whether its up list already has entries. The
+first install seeds `config/MQ2SpawnMaster.ini` from AutoLua's editable starter
+file; later builds preserve the installed file. Its current-zone list drives
+AutoLua's named policies and SpawnMaster's map highlights. No MQ core named
+override is installed. Do not load or reload plugins during active play.
+
 Clang rejects some code that MSVC accepts. The fixes stay valid for MSVC and
 are offered upstream; see `ANSWERS.md` Q-022.
 

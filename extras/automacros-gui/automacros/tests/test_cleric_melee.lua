@@ -42,13 +42,19 @@ return function(setup,mock,eq)
     assert(issued(before,'/squelch /attack on'),'melee starts behind a safe tank-controlled mob')
     assert(issued(before,'/face fast id 500'),'face the melee target')
     reset();mock.values['Zone.ID']='829'
-    mock.values['Spawn[id 500].CleanName']='Sergeant Voldeyen';mock.values['Spawn[id 500].Named']='FALSE'
+    mock.values['Plugin[MQ2SpawnMaster].IsLoaded']='TRUE';mock.values['SpawnMaster']='TRUE'
+    mock.values['SpawnMaster.Search']='10';mock.values['Spawn[id 500].ID']='500'
+    mock.values['SpawnMaster.HasSpawn[500]']='FALSE'
+    mock.values['Spawn[id 500].CleanName']='Sergeant Voldeyen';mock.values['Spawn[id 500].Named']='TRUE'
     before=#mock.commands;Melee.tick(r)
     assert(issued(before,'/squelch /attack on'),'capitalized Kael trash can engage with the summoned hammer')
     reset();mock.values['Zone.ID']='829'
-    mock.values['Spawn[id 500].CleanName']='Black Fang';mock.values['Spawn[id 500].Named']='TRUE'
+    mock.values['Plugin[MQ2SpawnMaster].IsLoaded']='TRUE';mock.values['SpawnMaster']='TRUE'
+    mock.values['SpawnMaster.Search']='10';mock.values['Spawn[id 500].ID']='500'
+    mock.values['SpawnMaster.HasSpawn[500]']='TRUE'
+    mock.values['Spawn[id 500].CleanName']='Black Fang';mock.values['Spawn[id 500].Named']='FALSE'
     before=#mock.commands;Melee.tick(r)
-    assert(not issued(before,'/squelch /attack on'),'native Kael rare classification still blocks cleric melee')
+    assert(not issued(before,'/squelch /attack on'),'SpawnMaster rare classification still blocks cleric melee')
     reset();r.clericMelee={id=500,attack=true,stick=true}
     mock.values['Me.Inventory[mainhand].ID']='999999'
     mock.values['Me.Inventory[mainhand].Name']='Grey Dawn';mock.values['Me.Inventory[mainhand].NoRent']='FALSE'

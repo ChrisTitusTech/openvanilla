@@ -1,0 +1,13 @@
+diff --git a/MQ2SpawnMaster.cpp b/MQ2SpawnMaster.cpp
+index c8d8d19..3d945b2 100644
+--- a/MQ2SpawnMaster.cpp
++++ b/MQ2SpawnMaster.cpp
+@@ -585,7 +585,7 @@ public:
+ 		case HasSpawn:
+ 		{
+ 			Dest.Type = mq::datatypes::pBoolType;
+-			if (SpawnUpList.empty() || Index[0] == '\0')
++			if (Index[0] == '\0')
+ 				return false;
+ 
+ 			PlayerClient* search_spawn = nullptr;

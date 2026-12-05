@@ -72,3 +72,6 @@
 [submodule "plugins/MQ2Rewards"]
 	path = plugins/MQ2Rewards
 	url = https://github.com/RedGuides/MQ2Rewards.git
+[submodule "plugins/MQ2SpawnMaster"]
+	path = plugins/MQ2SpawnMaster
+	url = https://github.com/RedGuides/MQ2SpawnMaster.git
