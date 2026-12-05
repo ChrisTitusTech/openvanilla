@@ -1155,7 +1155,9 @@ local function abilityTick(r,s,mode,hostile)
         -- break mez or pull extra nearby mobs with Destructive Force.
         if kit.disc.speed and read(TLO.Me.ActiveDisc.Name())==kit.disc.speed.name and aa('Focused Destructive Force',buff) then return true end
     end
-    if hard and hp>65 and d('storm',slot) then return true end
+    -- Heel and Eye compete for the active discipline slot. Use Heel first
+    -- on the same hard-fight gate, including two ordinary camp mobs.
+    if hard and hp>65 and (d('heel',slot) or d('storm',slot)) then return true end
     -- Synergy and curse are valuable once per normal target; repeated
     -- expensive damage disciplines are reserved for hard engagements.
     if normalDisc('synergy',nil,true) or (targetHP>25 and (normalDisc('curse',nil,true) or aa('Two-Finger Wasp Touch'))) or

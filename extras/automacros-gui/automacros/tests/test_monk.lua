@@ -839,6 +839,7 @@ return function(setup,mock,eq)
     local shuriken='Vigorous Shuriken Rk. III'
     local drunken='Drunken Monkey Style Rk. II'
     local heel='Heel of Zagali Rk. II'
+    local storm='Eye of the Storm Rk. II'
     local speed='Speed Focus Discipline'
     local refuse='Refuse Death Rk. II'
     local earth='Earthforce Discipline Rk. II'
@@ -846,7 +847,7 @@ return function(setup,mock,eq)
     disc(5,"Shadewalker's Synergy Rk. III");disc(6,fists);disc(7,phantom);disc(8,shuriken)
     disc(9,drunken);disc(10,heel);disc(11,speed);disc(12,refuse);disc(13,earth)
     disc(14,'Curse of the Thirteen Fingers Rk. III');disc(15,"Dragon's Balance Rk. III")
-    disc(16,'Echo of Deceit Rk. III')
+    disc(16,'Echo of Deceit Rk. III');disc(17,storm)
     for _,name in ipairs({'Feign Death','Mend','Flying Kick','Tiger Claw','Intimidation'}) do
         value('Me.Skill['..name..']',350);value('Me.AbilityReady['..name..']','FALSE')
     end
@@ -988,31 +989,42 @@ return function(setup,mock,eq)
     assert(commandsSince(before,string.format('/doability %q',shuriken)), 'cheap discipline resumes above reserve')
     readyDisc(shuriken,false);readyDisc(synergy,false);tick(monk)
 
-    readyDisc(heel,true);readyDisc(speed,true)
+    readyDisc(heel,true);readyDisc(speed,true);readyDisc(storm,true)
     -- Regular fights, elapsed time and remote extended targets do not burn.
     before=#mock.commands;tick(monk,16000)
     assert(not commandsSince(before,string.format('/doability %q',heel)),'single ordinary mob never triggers burns, even in a long fight')
     mob(502,'a camp add',115,200,5,true);value('Me.XTarget[7].ID',502);value('Me.XTarget',2)
+    readyDisc(heel,false);readyDisc(storm,false)
     for _,name in ipairs({fists,phantom}) do
         before=#mock.commands;tick(monk)
         assert(commandsSince(before,string.format('/doability %q',name)),'spend heavy endurance on multiple mobs: '..name)
         readyDisc(name,false)
     end
+    readyDisc(heel,true);readyDisc(storm,true)
     before=#mock.commands;tick(monk)
-    assert(not commandsSince(before,string.format('/doability %q',heel)),'two camp mobs do not trigger burns')
+    assert(commandsSince(before,string.format('/doability %q',heel)),'Heel takes priority over Eye with two camp mobs')
+    assert(not commandsSince(before,string.format('/doability %q',storm)),'Eye cannot preempt ready Heel')
+    readyDisc(heel,false)
+    before=#mock.commands;tick(monk)
+    assert(commandsSince(before,string.format('/doability %q',storm)),'Eye is fallback when Heel is unavailable')
+    readyDisc(storm,false)
     mob(503,'a distant add',175,200,5,true);value('Me.XTarget[9].ID',503);value('Me.XTarget',3)
     before=#mock.commands;tick(monk)
-    assert(not commandsSince(before,string.format('/doability %q',heel)),'third mob outside camp does not trigger burns')
+    assert(not commandsSince(before,string.format('/doability %q',speed)),'third mob outside camp does not trigger other long burns')
     mob(503,'a camp add',118,200,5,true)
+    readyDisc(heel,true);readyDisc(storm,true)
     value('Me.ActiveDisc.Name','Manual Discipline')
     before=#mock.commands;tick(monk)
     assert(not commandsSince(before,string.format('/doability %q',heel)),'never overwrite an active disc')
     value('Me.ActiveDisc.Name','NULL')
-    before=#mock.commands;tick(monk)
-    assert(commandsSince(before,string.format('/doability %q',heel)),'three mobs in camp trigger burns')
+    before=#mock.commands;tick(monk,600)
+    assert(commandsSince(before,string.format('/doability %q',heel)),'three mobs in camp prioritize Heel')
+    assert(not commandsSince(before,string.format('/doability %q',storm)),'Eye stays behind Heel on full burns')
     readyDisc(heel,false);value('Me.ActiveDisc.Name',heel)
     before=#mock.commands;tick(monk)
     assert(not commandsSince(before,string.format('/doability %q',speed)),'do not overlap long burns')
+    assert(not commandsSince(before,string.format('/doability %q',storm)),'Eye must not overwrite active Heel')
+    readyDisc(storm,false)
     value('Me.ActiveDisc.Name','NULL')
     value('Me.XTarget[7].ID',0);value('Me.XTarget[9].ID',0);value('Me.XTarget',1)
     before=#mock.commands;tick(monk)

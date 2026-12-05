@@ -825,8 +825,11 @@ lets the monk assist the tank when NPCs stop just outside camp but does
 not change pull or return-to-camp distances. When a living nearby tank has
 intercepted a damaged extended target, a bounded 50-unit margin permits
 joining that fight only when the NPC is within 35 units of the tank.
-Repeated expensive Fists, Phantom, Fang and Storm disciplines are
-reserved for named targets or at least two live NPCs in camp. On ordinary
+Repeated expensive Fists, Phantom, Fang, Heel and Storm disciplines are
+reserved for named targets or at least two live NPCs in camp. Heel of Zagali
+(or the highest learned Heel-line discipline) takes priority over Eye of the
+Storm when both are usable. Eye is a fallback when Heel is unavailable;
+neither overwrites an active discipline. On ordinary
 single targets, Synergy and Curse are used at most once per target,
 and cheaper damage disciplines maintain a five-percentage-point
 reserve above the pull endurance minimum. Free melee skills remain active.
