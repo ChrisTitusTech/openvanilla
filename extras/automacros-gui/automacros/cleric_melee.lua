@@ -16,13 +16,16 @@ function M.stop(r)
     if not s then return end
     -- Clear ownership before commands to make the command hook nonrecursive.
     local attack,stick=s.attack,s.stick
-    s.attack=nil;s.stick=nil;s.id=nil
+    s.attack=nil;s.stick=nil;s.id=nil;s.settleUntil=nil
     if attack then cmd(r,'/squelch /attack off') end
     if stick then cmd(r,'/stick off') end
 end
 local function stopMovement(r)
     local s=r.clericMelee
-    if s and s.stick then s.stick=nil;cmd(r,'/stick off') end
+    if s and s.stick then
+        s.stick=nil;s.settleUntil=mq.gettime()+500
+        cmd(r,'/stick off')
+    end
 end
 -- Verify the equipped item, not just weapon damage or a name substring.
 -- Penance IDs are fixed spell outputs; other learned cleric hammer lines
@@ -159,6 +162,12 @@ function M.report(r,reason,id)
             ' weapon_damage='..num(TLO.Me.Inventory('mainhand').Damage())..
             ' weapon='..tostring(read(TLO.Me.Inventory('mainhand').Name()))..
             ' attack='..tostring(yes(TLO.Me.Combat()))..
+            ' moving='..tostring(yes(TLO.Me.Moving()))..
+            ' stick_owned='..tostring(r.clericMelee and r.clericMelee.stick==true)..
+            ' distance='..num(TLO.Spawn('id '..tostring(id or num(TLO.Target.ID()))).Distance3D())..
+            ' melee_range='..num(TLO.Target.MaxRangeTo())..
+            ' mob_heading='..read(TLO.Spawn('id '..tostring(id or num(TLO.Target.ID()))).Heading.Degrees())..
+            ' heading_to='..read(TLO.Spawn('id '..tostring(id or num(TLO.Target.ID()))).HeadingTo.Degrees())..
             ' hott='..num(TLO.Me.TargetOfTarget.ID())..
             ' aggro_holder='..num(TLO.Target.AggroHolder.ID()))
     end
@@ -190,7 +199,8 @@ local function candidate(r,acquire)
         yes(TLO.Me.Feigning()) or yes(TLO.Me.Stunned()) or not yes(TLO.Me.Standing()) then return nil,'player-state' end
     if yes(TLO.Navigation.Active()) or yes(TLO.MoveTo.Moving()) or yes(TLO.AdvPath.Following()) then return nil,'other-movement' end
     local s=r.clericMelee
-    if yes(TLO.Me.Moving()) and not (s and s.stick) then return nil,'manual-movement' end
+    local settling=s and s.settleUntil and mq.gettime()<s.settleUntil and num(TLO.Target.ID())==s.id
+    if yes(TLO.Me.Moving()) and not (s and (s.stick or settling)) then return nil,'manual-movement' end
     if (yes(TLO.Stick.Active()) or read(TLO.Stick.Status())=='ON') and not (s and s.stick) then return nil,'other-stick' end
     local list,seen=Coord.encounterTargets()
     if #list==0 then return nil,'no-encounter-target' end
@@ -336,10 +346,8 @@ function M.tick(r,meleeOnly)
         end
         return
     end
-    -- Stop behind-position movement before any cast. Resume only on a
-    -- subsequent healthy pass if the target moves out of position.
-    stopMovement(r)
-    if yes(TLO.Me.Moving()) then M.report(r,'waiting-for-stop',id);return end
+    -- Swings can start as soon as owned positioning reaches safe rear range.
+    -- Do not put the asynchronous movement-stop wait in front of attack on.
     if now>=(s.faceAt or 0) then
         cmd(r,'/face fast id '..id);s.faceAt=now+1000
     end
@@ -350,6 +358,8 @@ function M.tick(r,meleeOnly)
     end
     -- Enable swings before short upkeep casts, retaining attack during
     -- stationary Yaulp. Cast waits still interrupt for healing pressure.
+    stopMovement(r)
+    if yes(TLO.Me.Moving()) then M.report(r,'engaged-waiting-for-stop',id);return end
     if meleeOnly then M.report(r,'resumed-after-heal',id);return end
     if M.healthy(r) and yaulp(r,s,now) then M.report(r,'yaulp',id);return end
     M.report(r,'engaged',id)

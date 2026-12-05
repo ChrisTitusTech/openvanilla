@@ -375,6 +375,10 @@ self buffs and damage spells keep autoattack enabled when the selected NPC
 remains tank-controlled and safely behind; the client handles spell/swing
 timing. Small changes within the rear half or confirmed melee range do not
 continually reset swings.
+On reaching safe rear melee range, attack is enabled before waiting for owned
+stick movement to stop. A 500 ms settling window prevents that residual motion
+from being mistaken for manual movement on the next pulse. Optional casts
+still wait for movement to end; healing retargets clear the window immediately.
 
 This mode engages only routine trash: at most two nearby encounter NPCs,
 no named mobs, the selected mob confirmed to be targeting the tank, and
@@ -393,7 +397,8 @@ confirmed using the selected target's native HoTT/aggro-holder data, falling
 back to its spawn victim cache. Weapon checks use native
 `Me.Inventory(mainhand).Damage`. Unresolved target data, health gates, positioning, and other
 engagement blockers are recorded as `Cleric melee ...` log entries, paced
-per reason, and shown in the cleric settings.
+per reason, and shown in the cleric settings. These entries include distance,
+melee range, headings, movement and stick ownership to diagnose positioning.
 
 The target must already be within 35 units and inside the saved camp when
 return-to-camp is enabled. MQ2MoveUtils positions behind it; attacks require

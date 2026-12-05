@@ -101,6 +101,23 @@ return function(setup,mock,eq)
     local positioned=false
     for i=before+1,#mock.commands do if mock.commands[i]:find(' behind moveback loose',1,true) then positioned=true end end
     assert(positioned,'request behind positioning with native stick')
+    -- Real stick takes multiple pulses to settle. Reaching safe rear range
+    -- must enable swings before waiting for asynchronous movement stop.
+    mock.values['Me.Moving']='TRUE';mock.values['Spawn[id 500].HeadingTo.Degrees']='0'
+    before=#mock.commands;Melee.guard(r);Melee.tick(r)
+    assert(issued(before,'/squelch /attack on'),'owned stick movement does not starve autoattack in safe rear range')
+    assert(issued(before,'/stick off'),'safe rear arrival stops positioning before optional spells')
+    assert(r.clericMelee.settleUntil>mock.time,'owned movement gets a bounded settling window')
+    mock.values['Me.Combat']='TRUE'
+    before=#mock.commands;Melee.guard(r);Melee.tick(r)
+    assert(not issued(before,'/squelch /attack off'),'next moving pulse does not cancel safe owned melee')
+    r:command({},'/target id 123')
+    assert(issued(before,'/squelch /attack off'),'a heal retarget still releases moving melee immediately')
+    eq(r.clericMelee.settleUntil,nil,'heal retarget releases the settling window')
+    reset();r.clericMelee={id=500,attack=true,settleUntil=mock.time-1}
+    mock.values['Me.Moving']='TRUE';mock.values['Me.Combat']='TRUE'
+    before=#mock.commands;Melee.guard(r)
+    assert(issued(before,'/squelch /attack off'),'continued movement after the settling deadline returns control to the player')
     reset();mock.values['Me.Moving']='TRUE'
     before=#mock.commands;Melee.tick(r);eq(#mock.commands,before,'manual movement is not commandeered')
     reset();mock.values['Target.ID']='123'
