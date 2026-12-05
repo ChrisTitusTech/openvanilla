@@ -29,6 +29,7 @@ return function(setup,mock,eq)
     local function reset()
         mock.values={};for k,v in pairs(safe) do mock.values[k]=v end
         r.clericMelee=nil;r.clericDPSCast=nil
+        r.clericHealingLocked=nil;r.clericHealingReason=nil
         r:set({},'UseMelee',1);r:set({},'ReturnToCamp',0);r:set({},'tankid',123)
         r:set({},'yaulpspell','NULL')
     end
@@ -63,6 +64,16 @@ return function(setup,mock,eq)
     mock.values['Spell[Hammer of Test].Attrib[1]']='71'
     eq(Melee.summonedHammer(r),false,'summoned pet hammer spell cannot authorize an unrelated weapon')
     r.catalogKnown=nil
+    reset();r.catalogKnown=nil
+    mock.values['Me.Inventory[mainhand].ID']='150403'
+    mock.values['Me.Inventory[mainhand].Name']='Hammer of Obliteration II'
+    mock.values['Me.Book[Hammer of Obliteration Rk. II]']='10'
+    mock.values['Spell[Hammer of Obliteration Rk. II].NumEffects']='1'
+    mock.values['Spell[Hammer of Obliteration Rk. II].Attrib[1]']='32'
+    mock.values['Spell[Hammer of Obliteration Rk. II].Base[1]']='150403'
+    eq(Melee.summonedHammer(r),true,'Obliteration II is verified before any idle catalog scan')
+    mock.values['Spell[Hammer of Obliteration Rk. II].Base[1]']='150404'
+    eq(Melee.summonedHammer(r),false,'matching spell name without matching item ID is rejected')
     for _,change in ipairs({
         {'Me.PctHPs','80'},{'Spawn[id 123].PctHPs','80'},{'Group.Member[1].PctHPs','80'},
         {'Me.PctAggro','50'},{'Spawn[id 500].Named','TRUE'},{'Me.Invis','TRUE'},
@@ -195,7 +206,23 @@ return function(setup,mock,eq)
     eq(extraCasts,0,'post-heal resumption never requests a second spell')
     reset();mock.values['Target.ID']='123'
     before=#mock.commands;Melee.tick(r,true)
-    eq(#mock.commands,before,'post-heal resumption never steals the healing target')
+    assert(issued(before,'/squelch /target id 500'),'completed heal pass promptly reacquires NPC')
+    assert(not issued(before,'/squelch /attack on'),'reacquisition waits for client confirmation before attacking')
+    reset();mock.values['Target.ID']='123';mock.values['Me.Casting.ID']='99'
+    before=#mock.commands;Melee.afterHeal(r)
+    eq(#mock.commands,before,'active heal cast retains its tank target')
+    reset();mock.values['Target.ID']='123';mock.values['Spawn[id 123].PctHPs']='83'
+    mock.values['Group.Member[1].PctHPs']='83'
+    before=#mock.commands;Melee.afterHeal(r)
+    assert(issued(before,'/squelch /target id 500'),'healing handoff is independent of the stricter swing health margin')
+    assert(not issued(before,'/squelch /attack on'),'handoff alone never bypasses DPS safety gates')
+    reset();mock.values['Target.ID']='123';mock.values['Spawn[id 123].PctHPs']='30'
+    before=#mock.commands;Melee.afterHeal(r)
+    eq(#mock.commands,before,'critical tank retains heal target until the healing lock clears')
+    reset();mock.values['Target.ID']='123';Coord.remote=function() return 0 end
+    before=#mock.commands;Melee.afterHeal(r)
+    eq(#mock.commands,before,'healing handoff respects a shared kill-target hold')
+    Coord.remote=function() return 500 end
     reset();mock.values['Spawn[id 500].HeadingTo.Degrees']='180'
     before=#mock.commands;Melee.tick(r,true)
     eq(#mock.commands,before,'post-heal resumption never starts rear-position movement')
@@ -343,6 +370,11 @@ return function(setup,mock,eq)
     end
     Tank.priorityHeal=function() return true end
     r:call('classmainloop');eq(called,0,'priority heal preempts optional melee')
+    local previousAfter=Melee.afterHeal;local handedOff=0
+    Melee.afterHeal=function() handedOff=handedOff+1 end
+    Tank.priorityHeal=function() r.counts.castRequests=r.counts.castRequests+1;return true end
+    r:call('classmainloop');eq(handedOff,1,'completed priority heal gets an immediate handoff before early return')
+    Melee.afterHeal=previousAfter
     Tank.priorityHeal=function() return false end
     r.funcs.healgroup=function() r.counts.castRequests=r.counts.castRequests+1 end
     r:call('classmainloop');eq(called,0,'group heal cast preempts optional DPS casts for the entire pass')

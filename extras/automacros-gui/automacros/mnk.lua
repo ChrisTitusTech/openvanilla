@@ -26,6 +26,19 @@ function M.event_abilityreject(r,line)
     end
 end
 
+M.events[#M.events+1]={'abilityactivated','You activate #1#.'}
+M.events[#M.events+1]={'discended','Your discipline ends.'}
+function M.event_abilityactivated(r,line,name)
+    name=tostring(line):match('^You activate (.+)%.$') or name
+    local p=r.monk and r.monk.abilityPending
+    if p and p.ability.kind=='disc' and p.ability.name==name then
+        p.activationObserved=true
+    end
+end
+function M.event_discended(r)
+    if r.monk then r.monk.observedDisc=nil end
+end
+
 local maxPullPath=1000 -- Recommended maximum MQ2Nav path length, in units.
 local settings = {
     {'acverbose','int',0}, {'UseMelee','int',1}, {'ReturnToCamp','int',0},
@@ -800,8 +813,9 @@ local function discoverAbilities(r,s)
         if unused~='' then r:log('Monk learned disciplines not auto-used: '..unused) end
     end
 end
-local function discActive()
-    return num(TLO.Me.ActiveDisc.ID())>0 or present(read(TLO.Me.ActiveDisc.Name()))
+local function discActive(s)
+    if num(TLO.Me.ActiveDisc.ID())>0 or present(read(TLO.Me.ActiveDisc.Name())) then return true end
+    return s.observedDisc and now()<s.observedDisc.expires or false
 end
 local function buffActive(name)
     return present(name) and (num(TLO.Me.Buff(name).ID())>0 or num(TLO.Me.Song(name).ID())>0)
@@ -810,14 +824,33 @@ local function observeAbility(r,s,t)
     local p=s.abilityPending
     if not p then return end
     local a=p.ability
-    if read(a.ready())=='FALSE' or (a.kind=='disc' and read(TLO.Me.ActiveDisc.Name())==a.name) or
-       (a.cast>0 and num(TLO.Me.Casting.ID())>0) or (a.buff and (buffActive(a.spell) or buffActive(a.trigger))) then
+    local evidence
+    if p.activationObserved then evidence='client-activation'
+    elseif a.kind=='disc' and read(TLO.Me.ActiveDisc.Name())==a.name then evidence='active-disc'
+    elseif read(a.ready())=='FALSE' then evidence='cooldown'
+    elseif a.buff and (buffActive(a.spell) or buffActive(a.trigger)) then evidence='buff'
+    elseif a.cast>0 and num(TLO.Me.Casting.ID())>0 then evidence='cast-start' end
+    if evidence then
         s.abilityPending=nil;s.lastAbility=a.name
-        if p.slot then r:log('Monk burn confirmed: '..a.name..' elapsed_ms='..(t-p.requested)) end
-        r:trace('Monk ability confirmed: '..a.name)
+        if a.kind=='disc' then
+            local recast=num(TLO.Spell(a.spell or a.name).RecastTime.Raw())
+            if p.activationObserved and read(a.ready())~='FALSE' then
+                -- Reserve a timer only when the client activation arrived
+                -- but native cooldown data did not. Real readiness remains
+                -- authoritative for focused/hastened reuse.
+                s.abilityRetry[a.name]=math.max(s.abilityRetry[a.name] or 0,t+math.max(500,recast))
+            end
+            local duration=num(TLO.Spell(a.spell or a.name).Duration.TotalSeconds())
+            if p.slot and p.activationObserved and duration>0 then
+                s.observedDisc={name=a.name,expires=t+duration*1000}
+            end
+            r:log('Monk discipline activation observed: '..a.name..' evidence='..evidence..
+                ' active='..read(TLO.Me.ActiveDisc.Name())..' ready='..read(a.ready())..
+                ' elapsed_ms='..(t-p.requested))
+        else r:trace('Monk ability confirmed: '..a.name) end
     elseif t>=p.deadline then
         s.abilityPending=nil;s.abilityRetry[a.name]=t+(p.retry or (p.slot and 12000 or 3000))
-        r:log('Monk ability unconfirmed: '..a.name..'; retry deferred'..
+        r:log('Monk activation not observed: '..a.name..'; retry deferred (not proof of failure)'..
             ' active='..read(TLO.Me.ActiveDisc.Name())..' ready='..read(a.ready())..
             ' endurance='..num(TLO.Me.CurrentEndurance())..' elapsed_ms='..(t-p.requested)..
             ' rejection='..tostring(p.rejection or 'not captured'))
@@ -829,7 +862,7 @@ local function useAbility(r,s,a,options)
     if (a.cast or 0)>0 and (yes(TLO.Me.Moving()) or options.instant) then return false end
     if a.cost and a.cost>0 and num(TLO.Me.CurrentEndurance())<a.cost then return false end
     if a.enduCap and num(TLO.Me.PctEndurance())>a.enduCap then return false end
-    if options.slot and discActive() and not (options.defensive and read(TLO.Spell(a.spell).StacksWithDiscs())=='TRUE') then return false end
+    if options.slot and discActive(s) and not (options.defensive and read(TLO.Spell(a.spell).StacksWithDiscs())=='TRUE') then return false end
     if options.buff and (buffActive(a.spell) or buffActive(a.trigger) or not Buffs.selfStacks(a.spell)) then return false end
     a.buff=options.buff
     command(r,a.line)

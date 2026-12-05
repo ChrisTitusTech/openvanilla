@@ -352,7 +352,9 @@ function G:draw(imgui)
                 else
                     imgui.TextWrapped('Bring your own spells applies to spell setup on restart.')
                 end
+                if self.class=='brd' and self.r.bardEmergency then imgui.TextWrapped('EMERGENCY: '..self.r.bardEmergency) end
                 if self.class=='clr' then
+                    if self.r.clericHealingReason then imgui.TextWrapped('Healing only: '..self.r.clericHealingReason) end
                     if self.r.clericMeleeStatus then imgui.TextWrapped('Melee: '..self.r.clericMeleeStatus) end
                     imgui.TextWrapped('Auto melee: healing first, routine trash only. Requires an equipped summoned cleric hammer; other weapons disable melee. Vow is not used.')
                     imgui.Text('Quiet Miracle target ID: '..tostring(self.r:get(none,'qmtarget') or 0))

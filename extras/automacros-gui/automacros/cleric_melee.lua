@@ -34,6 +34,17 @@ function M.summonedHammer(r)
     if id<=0 or num(item.Damage())<=0 or not yes(item.NoRent()) or
         not name or not name:lower():find('hammer',1,true) then return false end
     if id==124361 or id==124362 or id==124363 then return true end
+    -- Item names use "II/III" while spells use "Rk. II/III".
+    -- Resolve these few live spellbook lookups before any idle inventory scan.
+    local family=name:gsub('^Summoned: ',''):gsub(' III$',''):gsub(' II$','')
+    local candidates={family..' Rk. III',family..' Rk. II',family}
+    for _,spell in ipairs(candidates) do
+        if num(TLO.Me.Book(spell)())>0 then
+            for i=1,math.min(40,num(TLO.Spell(spell).NumEffects())) do
+                if num(TLO.Spell(spell).Attrib(i)())==32 and num(TLO.Spell(spell).Base(i)())==id then return true end
+            end
+        end
+    end
     for spell in pairs(r.catalogKnown and r.catalogKnown.book or {}) do
         if spell:lower():find('hammer',1,true) and num(TLO.Me.Book(spell)())>0 then
             for i=1,math.min(40,num(TLO.Spell(spell).NumEffects())) do
@@ -161,6 +172,17 @@ local function victim(id)
     end
     return num(TLO.Spawn('id '..id).TargetOfTarget.ID())
 end
+local function killFocus(r,list)
+    local id=Coord.remote(r)
+    if id==nil then
+        id=num(TLO.Me.GroupAssistTarget.ID())
+        if id<=0 then
+            local chosen=Coord.choose(list,r.clericMelee and r.clericMelee.id,r)
+            id=chosen and chosen.id or 0
+        end
+    end
+    return id
+end
 local function candidate(r,acquire)
     local healthy,why=M.meleeSafe(r)
     if not healthy then return nil,why end
@@ -180,14 +202,7 @@ local function candidate(r,acquire)
         if yes(e.Named()) then return nil,'named-encounter' end
         if owner>0 and owner~=tank then return nil,'uncontrolled-mob' end
     end
-    local id=Coord.remote(r)
-    if id==nil then
-        id=num(TLO.Me.GroupAssistTarget.ID())
-        if id<=0 then
-            local chosen=Coord.choose(list,r.clericMelee and r.clericMelee.id,r)
-            id=chosen and chosen.id or 0
-        end
-    end
+    local id=killFocus(r,list)
     if not seen[id] then return nil,'waiting-for-kill-target' end
     local e=TLO.Spawn('id '..id)
     local distance=tonumber(e.Distance3D())
@@ -296,7 +311,6 @@ function M.tick(r,meleeOnly)
         return
     end
     if num(TLO.Target.ID())~=id then
-        if meleeOnly then return end
         M.stop(r)
         M.report(r,'acquiring',id)
         if now>=(s.targetAt or 0) then cmd(r,'/squelch /target id '..id);s.targetAt=now+500 end
@@ -348,5 +362,24 @@ function M.tick(r,meleeOnly)
             s.damageAt=now+3000;cast(r,spell);return
         end
     end
+end
+-- Called only after a completed healing action, never from its cast wait.
+-- Reacquire now instead of waiting for an entirely heal-free main-loop pass.
+function M.afterHeal(r)
+    if r:get({},'UseMelee')~=1 or r.travel or not M.summonedHammer(r) or Cast.busy() or Tank.healingLock(r) then return end
+    local list,seen=Coord.encounterTargets()
+    local id=killFocus(r,list)
+    if not seen[id] then return end
+    if num(TLO.Target.ID())~=id then
+        local state=r.clericMelee or {};r.clericMelee=state
+        local now=mq.gettime()
+        M.stop(r)
+        if now>=(state.targetAt or 0) then
+            cmd(r,'/squelch /target id '..id);state.targetAt=now+500
+            M.report(r,'reacquiring-after-heal',id)
+        end
+        return -- target confirmation and all DPS gates run on the next pass
+    end
+    M.tick(r,true)
 end
 return M

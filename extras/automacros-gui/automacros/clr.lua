@@ -64,9 +64,25 @@ function M.classmainloop(r, ...)
     local s = r:frame({}, ...)
     r:call('tankchangecheck')
     r:call('configheal')
-    if Survival.critical(r) then return end
-    if Tank.priorityHeal(r, s) then Melee.report(r,'priority-tank-heal');return end
-    if Tank.priorityPullerHeal(r,s) then return end
+    if Survival.critical(r) then
+        if r.counts.castRequests>casts then Melee.afterHeal(r) end
+        return
+    end
+    if Tank.priorityHeal(r, s) then
+        Melee.report(r,'priority-tank-heal')
+        if r.counts.castRequests>casts then Melee.afterHeal(r) end
+        return
+    end
+    if Tank.priorityPullerHeal(r,s) then
+        if r.counts.castRequests>casts then Melee.afterHeal(r) end
+        return
+    end
+    if Tank.healingLock(r) then
+        Melee.stop(r)
+        Tank.lockedHeal(r)
+        if r.counts.castRequests>casts then Melee.afterHeal(r) end
+        return
+    end
     if Survival.support(r) then return end
     if Catalog.refresh(r,'clr') then return end
     r:call('extraheal')
@@ -97,7 +113,7 @@ function M.classmainloop(r, ...)
     if r.counts.castRequests==casts then Melee.tick(r)
     else
         Melee.report(r,'healing-or-support-cast')
-        Melee.tick(r,true) -- safe stationary swings only; no retarget, movement, or second cast
+        Melee.afterHeal(r) -- reacquire after the heal; never move or request a second cast
     end
     do return nil end
 end
@@ -490,6 +506,7 @@ function M.setupspells(r, ...)
 end
 
 function M.extraheal(r, ...)
+    if Tank.healingLock(r) then return end
     local s = r:frame({}, ...)
     if (num(r:read(s, 'numoftargets'))>2 or on(TLO.Me.XTarget(1).Named())) and not on(TLO.Me.Casting.ID()) and num(r:read(s, 'extrahealcasttime'))==0 and on(TLO.Me.XTarget(1).ID()) then
         r:set(s, 'extrahealcasttime', '20')
@@ -663,6 +680,7 @@ function M.healqueue(r, ...)
 end
 
 function M.buffgroup(r, ...)
+    if Tank.healingLock(r) then return end
     local s = r:frame({}, ...)
     r:define(s, 'bmember', 'int', 'local', '0')
     if num(r:read(s, 'groupbufftimer'))==0 then
@@ -839,6 +857,7 @@ function M.healgroup(r, ...)
 end
 
 function M.promisedheal(r, ...)
+    if Tank.healingLock(r) then return end
     local s = r:frame({}, ...)
     r:define(s, 'result', 'string', 'local', 'CAST_UNKNOWN')
     r:define(s, 'buffSource', 'string', 'local', 'cache')
@@ -897,6 +916,7 @@ function M.promisedheal(r, ...)
 end
 
 function M.medtime(r, ...)
+    if Tank.healingLock(r) then return end
     local s = r:frame({}, ...)
     r:command(s, '/doevents')
     if on(TLO.Me.AltAbilityReady('Veturika\'s Perseverance')()) and num(TLO.Me.PctMana())<=60 and num(TLO.Select(str(TLO.Zone.ID())..',344,345,202')())==0 and Melee.inCombat() then
@@ -943,6 +963,7 @@ function M.medtime(r, ...)
 end
 
 function M.rezcheck(r, ...)
+    if Tank.healingLock(r) then return end
     local safe=Tank.safeRez(r)
     if r.rezPending then Tank.tryRezAA(r,not safe);return end
     if on(TLO.Me.Casting.ID()) then return end
@@ -989,6 +1010,7 @@ function M.rezcheck(r, ...)
 end
 
 function M.buffcheck(r, ...)
+    if Tank.healingLock(r) then return end
     local s = r:frame({}, ...)
     if num(r:read(s, 'buffrecasttimer'))~=0 then
         do return nil end

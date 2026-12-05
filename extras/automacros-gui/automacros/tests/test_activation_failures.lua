@@ -22,6 +22,19 @@ return function(setup,mock,eq)
     mock.values['Me.ActiveDisc.Name']='Test Burn';M.classmainloop(monk)
     eq(s.lastAbility,'Test Burn','active discipline confirms delayed activation')
 
+    mock.values['Me.ActiveDisc.Name']='NULL'
+    mock.values['Spell[Test Burn].RecastTime.Raw']='3000'
+    mock.values['Spell[Test Burn].Duration.TotalSeconds']='10'
+    s.abilityPending={ability=a,requested=mock.time,slot=true,deadline=mock.time+2500}
+    M.event_abilityactivated(monk,'You activate Other Discipline.','Other Discipline')
+    eq(s.abilityPending.activationObserved,nil,'unrelated activation cannot confirm pending burn')
+    M.event_abilityactivated(monk,'You activate Test Burn.','Test Burn')
+    M.classmainloop(monk)
+    eq(s.abilityPending,nil,'client activation confirms burn with missing native active-disc data')
+    assert(s.observedDisc and s.observedDisc.expires>mock.time,'client-confirmed active disc protects its slot')
+    assert(table.concat(monk.messages,'\n'):find('evidence=client-activation',1,true),'confirmation source is explicit')
+    M.event_discended(monk);eq(s.observedDisc,nil,'explicit discipline end releases observed slot')
+
     mock.values={}
     local bard=setup('brd')
     local B=require('automacros.bard')
@@ -48,6 +61,21 @@ return function(setup,mock,eq)
     pending();B.slowFailure(bard);B.control(bard,mob,{mob})
     eq(bard.bardControl[500].slowImmune,true,'explicit immunity remains permanent for this tracked NPC')
     eq(bard.bardCC,nil,'immunity stops verification promptly')
+    local named={{id=500,named=true},{id=501,named=true}}
+    bard.bardControl={[500]={immune=true},[501]={immune=true}}
+    eq(B.updateEmergency(bard,named),true,'two explicitly mez-immune named mobs trigger emergency')
+    assert(bard.bardEmergency:find('mez-immune',1,true),'emergency warning is visible')
+    eq(B.songItem(bard,'Optional Clicky'),false,'emergency suppresses optional clickies')
+    eq(B.selo(bard),false,'emergency suppresses speed upkeep')
+    bard:set({},'castready',0);bard:set({},'song3','Emergency Aria')
+    mock.values['Me.Gem[Emergency Aria]']='3';mock.values['Me.CurrentMana']='10000'
+    mock.values['Spell[Emergency Aria].Mana']='1';mock.values['Spell[Emergency Aria].MyCastTime.Raw']='1000'
+    local queued;local song=bard.funcs.songqueue
+    bard.funcs.songqueue=function(_,name) queued=name end
+    B.scheduleCombat(bard,false)
+    eq(queued,'Emergency Aria','essential group song remains active in emergency')
+    bard.funcs.songqueue=song
+    eq(B.updateEmergency(bard,{{id=500,named=true}}),false,'emergency clears when the extra named is gone')
     mock.values,mock.class=saved,savedClass
     print('PASS monk delayed burn confirmation/rejection backoff and bard scoped resist/immune handling')
 end

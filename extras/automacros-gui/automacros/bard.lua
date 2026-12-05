@@ -34,6 +34,7 @@ local function effects(r)
 end
 
 function M.selo(r)
+    if r.bardEmergency then return false end
     local now=mq.gettime()
     -- A puller waiting on Selo gets it now, not at the next song boundary.
     local pullRefresh=now<(r.pullSeloUntil or 0)
@@ -164,6 +165,7 @@ end
 -- Optional song clickies must fit one known cast budget. The shared item
 -- helper may retry the command, which can consume a core song's deadline.
 function M.songItem(r,item)
+    if r.bardEmergency then return false end
     if r.bardSongItem or read(TLO.Me.Standing())~='TRUE' or read(TLO.Me.ItemReady(item)())~='TRUE' or
        read(TLO.Window('SpellBookWnd').Open())=='TRUE' or not releaseSong(r) then return false end
     local cast=num(TLO.FindItem(item).CastTime.Raw())
@@ -413,11 +415,27 @@ local function enemies(r,remote)
     else r.bardGroupScan=nil;r.bardNextGroupScan=nil end
     return list,seen
 end
+function M.updateEmergency(r,list)
+    local count=0
+    for _,mob in ipairs(list) do
+        local control=r.bardControl and r.bardControl[mob.id]
+        if (mob.named or read(TLO.Spawn('id '..mob.id).Named())=='TRUE') and control and control.immune then count=count+1 end
+    end
+    local was=r.bardEmergency
+    r.bardEmergency=count>=2 and 'Multiple named mobs are mez-immune: optional upkeep paused; control, defense and core songs remain active.' or nil
+    if r.bardEmergency and not was and mq.gettime()>=(r.bardEmergencyNoticeAt or 0) then
+        r.bardEmergencyNoticeAt=mq.gettime()+10000
+        r:log('EMERGENCY '..r.bardEmergency)
+        print('[AutoLua] EMERGENCY '..r.bardEmergency)
+    end
+    return r.bardEmergency~=nil
+end
 function M.updateFocus(r)
     local remote=Coord.remote(r)
     local list,seen=enemies(r,remote)
     r.bardControl=r.bardControl or {}
     for id in pairs(r.bardControl) do if not seen[id] then r.bardControl[id]=nil end end
+    M.updateEmergency(r,list)
     if #list==0 then
         if r.bardFocus or r.bardCC or r.bardArea then stopMelee(r) end
         if (r.bardCC and r.bardCC.issued) or r.bardArea then releaseSong(r);r:set({},'castready',0) end
@@ -565,6 +583,7 @@ local function processAreaSlow(r,list,now)
     return true
 end
 function M.control(r,focus,list)
+    M.updateEmergency(r,list)
     local now=mq.gettime()
     if read(TLO.Me.Invis())=='TRUE' or read(TLO.Me.Stunned())=='TRUE' or read(TLO.Me.State())=='FEIGN' then
         return r.bardCC~=nil or r.bardArea~=nil
@@ -886,6 +905,7 @@ function M.scheduleCombat(r,downtime)
         end
         return false
     end
+    if r.bardEmergency then return false end -- core songs above still have priority
     if burn(r,optionalSlack) then return true end
     local burst=r:get({},'bmsong')
     if known(r,burst) and (r:get({},'bmsongtimer') or 0)==0 and optionalSlack>castTime(r,burst)+750 and

@@ -111,6 +111,108 @@ local function hardEncounter(r)
     return false
 end
 function M.hardEncounter(r) return hardEncounter(r) end
+-- Multiple named opponents are an emergency even before the tank drops.
+-- The bard separately identifies explicit mez immunity on these spawns.
+function M.namedCount()
+    local seen,count={},0
+    local party={[num(TLO.Me.ID())]=true}
+    for i=1,math.min(5,num(TLO.Group.Members())) do
+        local member=TLO.Group.Member(i)
+        local id=num(member.ID())
+        if id>0 and read(member.Offline())~='TRUE' and read(member.OtherZone())~='TRUE' then party[id]=true end
+    end
+    party[0]=nil
+    for i=1,math.min(40,math.max(1,num(TLO.Me.XTargetSlots()),num(TLO.Me.XTarget()))) do
+        local slot=TLO.Me.XTarget(i)
+        local id=num(slot.ID())
+        if id>0 and not seen[id] then
+            local mob=TLO.Spawn('id '..id)
+            local engaged=read(slot.TargetType())=='Auto Hater' or
+                (read(mob.Aggressive())=='TRUE' and party[num(mob.TargetOfTarget.ID())])
+            if engaged and read(mob.Type())=='NPC' and read(mob.Dead())~='TRUE' and
+                (read(mob.Named())=='TRUE' or read(slot.Named())=='TRUE') then
+                seen[id]=true;count=count+1
+            end
+        end
+    end
+    return count
+end
+-- Independent of tankHealHold: an expired cooldown wait is never permission
+-- to cast upkeep while a critical tank/group is still waiting for healing.
+function M.healingLock(r)
+    local combat=num(TLO.Me.XTarget())>0 or num(TLO.Me.XTarget(1).ID())>0 or read(TLO.Me.CombatState())=='COMBAT'
+    local reason
+    if combat then
+        local id=tonumber(r:get({},'tankid')) or 0
+        local hp=id>0 and tankHP(r,id) or 0
+        local threshold=r:get({},'healpoint') or 80
+        if hardEncounter(r) then threshold=math.max(threshold,95) end
+        local critical=math.min(threshold,math.max(70,(r:get({},'bighealpoint') or 60)+10))
+        if M.namedCount()>=2 then reason='multiple-named'
+        elseif hp>0 and hp<=critical then reason='critical-tank'
+        elseif r.clericHealingLocked and hp>0 and hp<=threshold then reason='recovering-tank' end
+        local groupThreshold=r:get({},'grouphealpoint') or 75
+        local function group(h)
+            if h>0 and h<=45 then reason=reason or 'critical-group'
+            elseif r.clericHealingLocked and h>0 and h<=groupThreshold then reason=reason or 'recovering-group' end
+        end
+        group(num(TLO.Me.PctHPs()))
+        for i=1,math.min(5,num(TLO.Group.Members())) do
+            local member=TLO.Group.Member(i)
+            if num(member.ID())~=id and read(member.Offline())~='TRUE' and read(member.OtherZone())~='TRUE' then
+                group(num(member.PctHPs()))
+            end
+        end
+    end
+    r.clericHealingLocked=reason~=nil
+    r.clericHealingReason=reason
+    if reason then r:logAction('healing-lock','Cleric healing-only lock reason='..reason) end
+    return reason~=nil,reason
+end
+-- Only direct or group healing may fill a locked pass. No ward/HoT,
+-- promised heal, damage spell, resurrection, or mana/Yaulp upkeep here.
+function M.lockedHeal(r)
+    if Cast.busy() then return true end
+    local tank=tonumber(r:get({},'tankid')) or 0
+    local tankThreshold=math.max(r:get({},'healpoint') or 80,hardEncounter(r) and 95 or 0)
+    local target,hp,injured
+    injured=0
+    local seen={}
+    local function add(id,h,distance)
+        if id<=0 or seen[id] or not distance or distance>(r:get({},'healspellrange') or 200) then return end
+        seen[id]=true
+        if h>0 and h<=(r:get({},'grouphealpoint') or 75) then injured=injured+1 end
+        local threshold=id==tank and tankThreshold or (r:get({},'grouphealpoint') or 75)
+        if h>0 and h<=threshold and (not hp or h<hp) then target,hp=id,h end
+    end
+    add(num(TLO.Me.ID()),num(TLO.Me.PctHPs()),0)
+    if tank>0 then add(tank,tankHP(r,tank),tonumber(TLO.Spawn('id '..tank).Distance())) end
+    for i=1,math.min(5,num(TLO.Group.Members())) do
+        local member=TLO.Group.Member(i)
+        if read(member.Offline())~='TRUE' and read(member.OtherZone())~='TRUE' and read(member.Hovering())~='TRUE' then
+            add(num(member.ID()),num(member.PctHPs()),tonumber(member.Distance()))
+        end
+    end
+    if not target then return false end
+    local order={'patchheal2','patchheal','remedyheal1','remedyheal2'}
+    if r:get({},'NoCures')~=1 then order[#order+1]='bigheal1';order[#order+1]='bigheal2' end
+    if injured>=2 then table.insert(order,1,'groupfastheal') end
+    local attempted={}
+    for _,key in ipairs(order) do
+        local spell=r:get({},key)
+        if spell and spell~='NULL' and spell~='Complete Heal' and not attempted[spell] and
+            num(TLO.Me.Gem(spell)())>0 and read(TLO.Me.SpellReady(spell)())=='TRUE' and
+            num(TLO.Me.CurrentMana())>=num(TLO.Spell(spell).Mana()) then
+            attempted[spell]=true
+            local id=key=='groupfastheal' and num(TLO.Me.ID()) or target
+            r:log('Healing-only direct request spell='..spell..' target='..id..' hp='..hp)
+            local result=r:call('spellqueue',spell,id)
+            if result~='CAST_NOTREADY' then return true end
+        end
+    end
+    r:logAction('healing-lock-wait','Healing-only waiting for direct heal recovery; optional actions suppressed')
+    return false
+end
 -- Combat resurrection of a tank with zero endurance into the same pack
 -- caused a second death. Recover corpses only after the encounter clears.
 function M.safeRez(r)

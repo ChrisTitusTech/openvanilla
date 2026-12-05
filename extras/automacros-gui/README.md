@@ -350,6 +350,12 @@ Critical-heal recovery holds require a positive gem timer within the existing
 fallback healing; a stuck positive timer cannot restart the hold each pulse.
 If a selected heal becomes unready during activation, another ready direct
 heal is tried in the same pass, without retrying duplicate spell choices.
+An independent healing-only lock keeps optional upkeep, Yaulp, damage and
+resurrection suppressed while the tank or group remains critical, even after
+that recovery wait expires. Ready direct or group heals remain available.
+The lock clears after health recovers above the configured thresholds.
+Two distinct engaged named mobs hold the lock throughout the encounter.
+The cleric settings display the current reason.
 
 ### Cleric Auto Melee
 
@@ -358,9 +364,11 @@ The **Auto melee** setting and `/meleeon` / `/meleeoff` use the same saved
 `General/UseMelee` option, which defaults to off.
 
 Healing and survival checks run first. A pass that requests a heal, cure,
-resurrection, or other spell skips optional DPS casts. After that pass,
-stationary rear-position swings may resume only when the NPC remains
-selected; this does not retarget, move, or request a second spell. During optional damage
+resurrection, or other spell skips optional DPS casts. Once the cast finishes
+and the healing-only lock clears, the cleric promptly reacquires the shared
+NPC, including when a priority heal returns early from the class loop.
+This handoff does not move or request a second spell. After the client confirms
+the target, safe stationary rear-position swings may resume. During optional damage
 casts, falling group or tank HP interrupts the cast for healing. Healing
 retargets stop owned attack and stick movement immediately. Stationary
 self buffs and damage spells keep autoattack enabled when the selected NPC
@@ -400,8 +408,10 @@ Auto Melee requires a verified temporary summoned cleric hammer in mainhand.
 Grey Dawn and all ordinary weapons block engagement with
 `summoned-hammer-required`; swapping away stops owned attack and movement.
 Penance item IDs are recognized directly. Other hammer lines require a
-matching native create-item effect from a learned hammer spell in the
-completed spellbook scan; name alone is insufficient. Until that evidence
+matching native create-item effect from a learned hammer spell. The equipped
+hammer's family and ranks are checked directly before the idle spellbook scan,
+so Hammer of Obliteration II can be recognized during combat. The completed
+scan also supplies other learned hammer spells; name alone is insufficient. Until that evidence
 is available, melee stays off. Gear is not summoned, swapped, or replaced.
 The [supplied player discussion](https://www.redguides.com/community/threads/healing-one-handers.86896/)
 describes Hammer of Penance at level 117. The
@@ -531,6 +541,10 @@ replaces the area-mez gem with its highest learned single-target lullaby,
 keeps the kill target slowed, mezzes eligible unengaged adds, and slows
 immune or otherwise unmezzable targets. Control is tracked per NPC and targeted
 songs stop before switching back to the main kill target.
+When two named encounter NPCs have explicitly reported mez immunity, the
+bard shows and logs an emergency warning. Optional clickies, speed upkeep,
+secondary songs and burns pause; control, defense and core group songs remain
+active. The warning clears when fewer than two such NPCs remain engaged.
 
 ## Automatic Fellowship of Honor campfire
 
@@ -931,12 +945,17 @@ trigger major burns.
 Monk disciplines use the native `/disc` path instead of the
 `/doability` combat-window visibility filter; activated skills still use
 `/doability`. Long burns get at least 2.5 seconds for confirmation and a
-12-second backoff if unconfirmed. Client rejection text, active discipline,
-readiness, endurance, and elapsed time are logged for diagnosis.
+12-second backoff if activation is not observed. A matching game message
+(`You activate ...`) confirms the request even when native active-disc or
+readiness data is missing. Its known duration protects the active discipline
+slot until expiry or the game's discipline-end message. The confirmation
+source, client rejection text, active discipline, readiness, endurance, and
+elapsed time are logged; missing confirmation alone does not establish failure.
 
 Long-duration active discs are not overwritten. Offensive abilities require a
 valid target and range; readiness, health and endurance reserves are checked. Requests are
-confirmed from cooldown or cast state and failed requests back off.
+confirmed from client activation, active discipline, cooldown, buff or cast
+state; unobserved requests back off.
 The log records the resolved ability list, unclassified learned
 disciplines, requests and activation results; the GUI displays the last
 confirmed ability. Automatic FD is limited to uncontrolled pulls, tank
