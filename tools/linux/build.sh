@@ -65,7 +65,6 @@ cmake --build "$build_dir" ${TARGETS:+--target $TARGETS}
 
 # Keep user-authored AutoLua scripts in Git, with the live build reading them
 # directly instead of maintaining a separate deployed source tree.
-"$linux/link-autolua.sh" "$build_dir/bin/release/lua"
 "$linux/link-playerstate.sh" "$build_dir/bin/release/lua"
 # The converted Visual Studio projects don't stage plugin resource trees with
 # Ninja. Install the bundled defaults without replacing user-edited resources.
@@ -77,10 +76,3 @@ for plugin in MQ2AdvPath MQ2DPSAdv MQ2EasyFind MQItemColor; do
         cp -an "$source_resources/." "$release_dir/resources/"
     fi
 done
-
-# Seed SpawnMaster only on first install; its watch list belongs to the user.
-spawnmaster_config="$build_dir/bin/release/config/MQ2SpawnMaster.ini"
-if [[ -f "$build_dir/bin/release/plugins/MQ2SpawnMaster.dll" && ! -e "$spawnmaster_config" ]]; then
-    mkdir -p -- "$(dirname "$spawnmaster_config")"
-    cp -- "$repo/extras/automacros-gui/MQ2SpawnMaster.ini" "$spawnmaster_config"
-fi

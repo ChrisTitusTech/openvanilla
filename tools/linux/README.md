@@ -163,11 +163,17 @@ tools/linux/build.sh            # output: build/linux-x64/bin/release
    - compiles the loader with `/Zc:twoPhase-`. It targets Windows 7, which
      hides `RoTransformError`, yet `<wrl/event.h>` calls it from templates.
      MSVC defers that lookup, but clang's C++20 two-phase lookup does not.
-4. Links the tracked [AutoLua runtime](../../extras/automacros-gui/README.md)
-   and spellbook audit into the release `lua` directory. The default
-   launcher also ensures these links exist, so edits are always made to
-   the same Git-tracked files. To recreate missing links independently,
-   run `tools/linux/link-autolua.sh` from the repository root.
+4. Links the playerstate addon into the release `lua` directory. AutoMacros
+   is installed separately from [its public repository](https://github.com/ChrisTitusTech/automacros).
+   To use live sources in a release build:
+
+   ```bash
+   git clone https://github.com/ChrisTitusTech/automacros.git ../automacros
+   ../automacros/link-autolua.sh "$PWD/build/linux-x64/bin/release/lua"
+   ```
+
+   Edits in that checkout are immediately visible through the links. Running
+   scripts need a graceful reload to load changes.
 
 ### Clang compatibility fixes
 
@@ -175,9 +181,8 @@ MQ2SpawnMaster is included as a pinned custom-plugin submodule. Build it with
 custom plugins enabled (for example,
 `TARGETS=MQ2SpawnMaster tools/linux/build.sh -DMQ_BUILD_CUSTOM_PLUGINS=ON`). The
 build applies `patches/plugins/MQ2SpawnMaster/*.patch`: `HasSpawn` reads the
-watch list independently of whether its up list already has entries. The
-first install seeds `config/MQ2SpawnMaster.ini` from AutoLua's editable starter
-file; later builds preserve the installed file. Its current-zone list drives
+watch list independently of whether its up list already has entries. Configure `config/MQ2SpawnMaster.ini` separately; AutoMacros supplies an
+editable starter file in its own repository. Its current-zone list drives
 AutoLua's named policies and SpawnMaster's map highlights. No MQ core named
 override is installed. Do not load or reload plugins during active play.
 
