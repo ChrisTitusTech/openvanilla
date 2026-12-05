@@ -368,7 +368,9 @@ the target owner's snapshot is unavailable.
 
 After a heal, the mode may select a nearby encounter NPC to acquire fresh
 target-of-target data. It does not move or attack until tank ownership is
-confirmed. Unresolved target data, health gates, positioning, and other
+confirmed using the selected target's native HoTT/aggro-holder data, falling
+back to its spawn victim cache. Weapon checks use native
+`Me.Inventory(mainhand).Damage`. Unresolved target data, health gates, positioning, and other
 engagement blockers are recorded as `Cleric melee ...` log entries, paced
 per reason, and shown in the cleric settings.
 
@@ -387,8 +389,14 @@ The [supplied player discussion](https://www.redguides.com/community/threads/hea
 describes Hammer of Penance at level 117; weapon procs are supplemental damage,
 not a replacement for direct healing.
 
-Yaulp uses the owned AA when available, otherwise the selected memorized spell,
-and is paced and checked for an existing buff. After positioning movement,
+Yaulp compares the best learned spell with the owned AA's native
+`Spell.Trigger(1)` buff. A newer family or higher spell rank is preferred;
+the AA wins when it casts the same best buff. The actual lasting Yaulp buff
+is checked, rather than the short-lived Yaulping wrapper, to avoid redundant
+AA requests. Selection and its source are logged as `Cleric Yaulp ...`.
+If the spell is better, normal spell setup memorizes it unless Bring your own
+spells is enabled. [Yaulp effect data](https://www.raidloot.com/spells?name=Yaulp)
+documents which family each Yaulping AA rank triggers. After positioning movement,
 the client must confirm it has stopped before either Yaulp path casts.
 Friendly or unengaged manual XTarget pins do not suppress cleric downtime
 buffs or meditation; hostile slots and native combat state still do. Memorized single-target

@@ -47,10 +47,41 @@ function M.names(cls,key)
     for _,row in ipairs(data[cls][key] or {}) do names[#names+1]=row[1] end
     return names
 end
+-- Yaulp AAs are wrappers, not the lasting buff. Resolve native SPA 470
+-- Trigger[1] and compare the resulting learned spell with the spellbook.
+function M.chooseYaulp(r)
+    local best=M.choose('clr','yaulpspell',num(TLO.Me.Level()),function(n) return num(TLO.Me.Book(n)()) end)
+    local wrapper=read(TLO.Me.AltAbility(489).Spell.Name())
+    local effect
+    if num(TLO.Me.AltAbility(489).ID())>0 and present(wrapper) then
+        effect=read(TLO.Spell(wrapper).Trigger(1).Name())
+        if not present(effect) and wrapper:match('^Yaulp[ %u]*$') and not wrapper:find('Yaulping',1,true) then effect=wrapper end
+    end
+    local function strength(name)
+        if not present(name) then return 0 end
+        local family=base(name)
+        for i,row in ipairs(data.clr.yaulpspell) do
+            if row[1]==family then
+                local rank=name:find('Rk. III',1,true) and 3 or name:find('Rk. II',1,true) and 2 or 1
+                return (#data.clr.yaulpspell-i+1)*10+rank
+            end
+        end
+        return 0
+    end
+    if present(effect) and strength(effect)>=strength(best) then return effect,true,wrapper end
+    if present(best) then return best,false,wrapper end
+    -- Older clients may expose a directly cast buff rather than a wrapper.
+    if present(effect) then return effect,true,wrapper end
+    return nil,false,wrapper
+end
 local function pick(r,cls,key)
     local level=num(TLO.Me.Level())
     if cls=='clr' then
-        if key=='yaulpspell' and num(TLO.Me.AltAbility(489).ID())>0 then return end
+        if key=='yaulpspell' then
+            local spell,aa=M.chooseYaulp(r)
+            if aa then return end
+            return spell
+        end
         if key=='aurabuff2' and num(TLO.Me.AltAbility('Spirit Mastery').ID())<=0 then return end
     end
     local lookup=function(n) return num(TLO.Me[cls=='war' and 'CombatAbility' or 'Book'](n)()) end

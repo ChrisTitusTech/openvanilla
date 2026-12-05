@@ -19,7 +19,7 @@ return function(setup,mock,eq)
         ['Spawn[id 500].TargetOfTarget.ID']='123',['Spawn[id 500].LineOfSight']='TRUE',
         ['Spawn[id 500].Targetable']='TRUE',['Spawn[id 500].Heading.Degrees']='0',
         ['Spawn[id 500].HeadingTo.Degrees']='0',['Target.ID']='500',['Target.MaxRangeTo']='20',
-        ['Me.Inventory[primary].Damage']='100',['Zone.ID']='815',
+        ['Me.Inventory[mainhand].Damage']='100',['Zone.ID']='815',
     }
     local protection,remote,stacks=Tank.protectionSafe,Coord.remote,Buffs.selfStacks
     Tank.protectionSafe=function() return true end
@@ -85,6 +85,21 @@ return function(setup,mock,eq)
     mock.values['Spawn[id 500].TargetOfTarget.ID']='123'
     before=#mock.commands;Melee.tick(r)
     assert(issued(before,'/squelch /attack on'),'confirmation of tank ownership resumes engagement')
+    reset();mock.values['Spawn[id 500].TargetOfTarget.ID']='0'
+    mock.values['Me.TargetOfTarget.ID']='123'
+    before=#mock.commands;Melee.tick(r)
+    assert(issued(before,'/squelch /attack on'),'native player HoTT confirms selected mob despite empty spawn victim cache')
+    reset();mock.values['Spawn[id 500].TargetOfTarget.ID']='0'
+    mock.values['Target.AggroHolder.ID']='123'
+    before=#mock.commands;Melee.tick(r)
+    assert(issued(before,'/squelch /attack on'),'selected target aggro-holder confirms tank control')
+    reset();mock.values['Spawn[id 500].TargetOfTarget.ID']='123'
+    mock.values['Me.TargetOfTarget.ID']='1'
+    before=#mock.commands;Melee.tick(r)
+    assert(not issued(before,'/squelch /attack on'),'live HoTT showing cleric under attack overrides stale spawn cache')
+    reset();mock.values['Spawn[id 123].PctHPs']='86';mock.values['Group.Member[1].PctHPs']='86'
+    before=#mock.commands;Melee.tick(r)
+    assert(issued(before,'/squelch /attack on'),'tank roster entry uses tank margin instead of unrelated ally 90 percent gate')
     reset();mock.values['Spawn[id 123].PctHPs']='90'
     before=#mock.commands;Melee.tick(r)
     assert(issued(before,'/squelch /attack on'),'routine tank chip damage above healing margin does not starve melee')
@@ -150,6 +165,35 @@ return function(setup,mock,eq)
     mock.values['Me.Moving']='FALSE';Melee.tick(r)
     eq(aaAttempts,1,'AA Yaulp resumes after movement stops')
     Cast.aa=originalAA
+
+    -- AA Yaulping is a wrapper: compare the actual highest-learned trigger,
+    -- including ranks, rather than assuming the AA is always the better buff.
+    reset()
+    local Catalog=require('automacros.ability_catalog')
+    mock.values['Me.Level']='125';mock.values['Me.Book[Yaulp XVIII Rk. II]']='1'
+    mock.values['Me.AltAbility[489].ID']='489'
+    mock.values['Me.AltAbility[489].Spell.Name']='Yaulping VII'
+    mock.values['Spell[Yaulping VII].Trigger[1].Name']='Yaulp XV Rk. III'
+    local chosen,viaAA=Catalog.chooseYaulp(r)
+    eq(chosen,'Yaulp XVIII Rk. II','newer learned spell beats older AA buff')
+    eq(viaAA,false,'do not force AA when spell is stronger')
+    Catalog.select(r,'clr','yaulpspell')
+    eq(r:get({},'yaulpspell'),'Yaulp XVIII Rk. II','catalog retains spell for setup even when AA is owned')
+    mock.values['Spell[Yaulping VII].Trigger[1].Name']='Yaulp XVIII Rk. II'
+    chosen,viaAA=Catalog.chooseYaulp(r)
+    eq(viaAA,true,'AA is preferred when it casts the same best buff')
+    mock.values['Me.Book[Yaulp XVIII Rk. III]']='2'
+    chosen,viaAA=Catalog.chooseYaulp(r)
+    eq(chosen,'Yaulp XVIII Rk. III','higher rank within a family wins')
+    eq(viaAA,false,'stronger spell rank beats lower AA effect')
+    mock.values['Spell[Yaulping VII].Trigger[1].Name']='Yaulp XVIII Rk. III'
+    mock.values['Me.Buff[Yaulp XVIII Rk. III].ID']='99'
+    mock.values['Me.AltAbilityReady[489]']='TRUE'
+    local savedAA=Cast.aa;local repeated=0
+    Cast.aa=function() repeated=repeated+1 end
+    Melee.tick(r);mock.time=mock.time+6000;Melee.tick(r)
+    eq(repeated,0,'lasting Yaulp trigger buff prevents redundant wrapper-AA requests')
+    Cast.aa=savedAA
 
     -- Existing cast wait preempts an optional DPS spell for group healing.
     reset();r.clericDPSCast=true;mock.values['Me.Casting.ID']='99';mock.values['Group.Member[1].PctHPs']='70'

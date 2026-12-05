@@ -7,6 +7,7 @@ local Coord=require('automacros.coordination')
 local Tank=require('automacros.tank')
 local Buffs=require('automacros.buffs')
 local Cast=require('automacros.cast')
+local Catalog=require('automacros.ability_catalog')
 local M={}
 local behind
 local function cmd(r,line) r:command({},line) end
@@ -85,7 +86,7 @@ function M.healthy(r)
     if num(TLO.Spawn('id '..tank).PctHPs())<math.max(85,(r:get({},'healpoint') or 80)+5) then return false,'tank-health' end
     for i=1,math.min(5,num(TLO.Group.Members())) do
         local e=TLO.Group.Member(i)
-        if yes(e.Offline()) or yes(e.OtherZone()) or yes(e.Hovering()) or num(e.PctHPs())<90 then return false,'group-health-or-unavailable' end
+        if yes(e.Offline()) or yes(e.OtherZone()) or yes(e.Hovering()) or num(e.PctHPs())<(num(e.ID())==tank and math.max(85,(r:get({},'healpoint') or 80)+5) or 90) then return false,'group-health-or-unavailable' end
     end
     return true
 end
@@ -113,8 +114,17 @@ function M.report(r,reason,id)
         r:log('Cleric melee '..status..' tank_hp='..num(TLO.Spawn('id '..tank).PctHPs())..
             ' self_hp='..num(TLO.Me.PctHPs())..' mana='..num(TLO.Me.PctMana())..
             ' aggro='..num(TLO.Me.PctAggro())..' xtargets='..num(TLO.Me.XTarget())..
-            ' weapon_damage='..num(TLO.Me.Inventory('primary').Damage()))
+            ' weapon_damage='..num(TLO.Me.Inventory('mainhand').Damage()))
     end
+end
+local function victim(id)
+    if num(TLO.Target.ID())==id then
+        local current=num(TLO.Me.TargetOfTarget.ID())
+        if current>0 then return current end
+        current=num(TLO.Target.AggroHolder.ID())
+        if current>0 then return current end
+    end
+    return num(TLO.Spawn('id '..id).TargetOfTarget.ID())
 end
 local function candidate(r,acquire)
     local healthy,why=M.healthy(r)
@@ -131,9 +141,9 @@ local function candidate(r,acquire)
     local tank=tonumber(r:get({},'tankid')) or 0
     for _,m in ipairs(list) do
         local e=TLO.Spawn('id '..m.id)
-        local victim=num(e.TargetOfTarget.ID())
+        local owner=victim(m.id)
         if yes(e.Named()) then return nil,'named-encounter' end
-        if victim>0 and victim~=tank then return nil,'uncontrolled-mob' end
+        if owner>0 and owner~=tank then return nil,'uncontrolled-mob' end
     end
     local id=Coord.remote(r)
     if id==nil then
@@ -153,7 +163,7 @@ local function candidate(r,acquire)
     if not inCamp(r,id) then return nil,'camp-boundary' end
     -- Acquisition may select a nearby engaged NPC before its target-of-target
     -- is available. Movement and attack still require confirmed tank ownership.
-    if not acquire and num(e.TargetOfTarget.ID())~=tank then return nil,'waiting-for-tank-target' end
+    if not acquire and victim(id)~=tank then return nil,'waiting-for-tank-target' end
     if num(TLO.Target.ID())==id and num(TLO.Me.PctAggro())>=50 then return nil,'high-aggro' end
     return id
 end
@@ -198,9 +208,12 @@ local function cast(r,spell)
 end
 local function yaulp(r,s,now)
     if now<(s.yaulpAt or 0) then return false end
-    local aa=TLO.Me.AltAbility(489)
-    local spell=read(aa.Spell.Name())
-    if num(aa.ID())>0 and spell and spell~='NULL' then
+    s.yaulpAt=now+1000
+    local spell,useAA,wrapper=Catalog.chooseYaulp(r)
+    if not spell then spell=r:get({},'yaulpspell') end
+    local choice=tostring(spell)..' via='..(useAA and 'AA' or 'spell')
+    if s.yaulpChoice~=choice then s.yaulpChoice=choice;r:log('Cleric Yaulp '..choice..' wrapper='..tostring(wrapper)) end
+    if useAA then
         if num(TLO.Me.Buff(spell).ID())>0 or num(TLO.Me.Song(spell).ID())>0 then return false end
         if yes(TLO.Me.AltAbilityReady(489)()) and Buffs.selfStacks(spell) then
             s.yaulpAt=now+5000;M.stop(r);r.clericDPSCast=true
@@ -210,7 +223,6 @@ local function yaulp(r,s,now)
         end
         return false
     end
-    spell=r:get({},'yaulpspell')
     if spell and spell~='NULL' and num(TLO.Me.Buff(spell).ID())==0 and
         num(TLO.Me.Song(spell).ID())==0 and num(TLO.Me.Gem(spell)())>0 and
         yes(TLO.Me.SpellReady(spell)()) and Buffs.selfStacks(spell) then
@@ -239,7 +251,7 @@ function M.tick(r)
     end
     local confirmed,why=candidate(r)
     if not confirmed then M.stop(r);M.report(r,why,id);return end
-    local weapon=num(TLO.Me.Inventory('primary').Damage())
+    local weapon=num(TLO.Me.Inventory('mainhand').Damage())
     if weapon<=0 then M.stop(r);M.report(r,'no-melee-weapon',id);return end
     s.id=id
     if yes(TLO.Me.Combat()) then s.attack=true end
