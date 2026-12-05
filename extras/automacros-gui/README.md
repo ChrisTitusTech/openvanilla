@@ -359,16 +359,12 @@ The cleric settings display the current reason.
 
 ### Cleric Auto Melee
 
-Named checks across all four classes use a shared classifier. In ToV Kael
-Drakkel (`kaeltwo`, zone 829), it uses the ten rare NPCs on the
-[EQResource named list](https://tov.eqresource.com/namekaeldrakkel.php), checked
-December 5, 2026. Capitalized ordinary NPCs such as Legionnaire Blizzardwalker,
-Sergeant Voldeyen, Sergeant Boryek, Adjutant Skjell and Sentinel Nellenar do not
-trigger named-only policy. Other zones retain MacroQuest's native detection;
-unavailable name data also retains native protection. This applies to cleric
-melee and healing locks, warrior defenses, monk burns and named-pull readiness,
-and bard burns/emergency warnings. Health, add-count, aggro and explicit
-mez-immunity checks remain independent of the named classification.
+All four classes use MacroQuest's native `Named` result. The Kael classification
+fix lives in native `IsNamed()`, using the ten rares on the
+[EQResource list](https://tov.eqresource.com/namekaeldrakkel.php). AutoLua has no
+duplicate rare list. Install the updated core before reloading this version of
+AutoLua; reloading Lua alone cannot update native detection. Health, add-count,
+aggro and explicit mez-immunity checks remain independent of named status.
 
 Clerics have an **Auto Melee: ON/OFF** button in the compact AutoLua window.
 The **Auto melee** setting and `/meleeon` / `/meleeoff` use the same saved

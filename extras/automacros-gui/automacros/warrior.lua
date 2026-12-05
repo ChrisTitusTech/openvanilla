@@ -1,7 +1,6 @@
 -- Warrior-only, nonblocking engagement and discipline scheduling.
 local mq=require('mq')
 local tlo=require('automacros.tlo')
-local Named=require('automacros.named')
 local TLO=tlo.TLO
 local read,num,yes=tlo.str,tlo.number,tlo.yes
 local Obs=require('automacros.observer')
@@ -306,7 +305,7 @@ local function hostiles(r)
                 -- Hate values can lag a real switch of the NPC's victim.
                 if victim>0 and me>0 and victim~=me and aggro>=100 then aggro=99 end
                 list[#list+1]={id=id,hp=hp,distance=dist,aggro=aggro,victim=victim,
-                    named=Named.isNamed(e),source='xtarget'}
+                    named=yes(e.Named()),source='xtarget'}
             end
         end
         if count>0 and seen>=count then break end
@@ -561,7 +560,7 @@ function M.tick(r)
             r:log('Assist candidate id='..assistId..' source='..source..' reason='..reason..' distance='..dist..' hp='..hp..' in_xtarget='..tostring(assistListed))
         end
         if reason=='eligible' and not assistListed then
-            list[#list+1]={id=assistId,hp=hp,distance=dist,aggro=100,named=Named.isNamed(base),source=source}
+            list[#list+1]={id=assistId,hp=hp,distance=dist,aggro=100,named=yes(base.Named()),source=source}
         end
     else w.assistKey=nil end
     r.warriorHostileCount=#list

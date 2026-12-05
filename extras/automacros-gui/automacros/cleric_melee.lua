@@ -2,7 +2,6 @@
 -- resumes only after a quiet healing pass, without changing gear or using Vow.
 local mq=require('mq')
 local tlo=require('automacros.tlo')
-local Named=require('automacros.named')
 local TLO,num,yes,read=tlo.TLO,tlo.number,tlo.yes,tlo.str
 local Coord=require('automacros.coordination')
 local Tank=require('automacros.tank')
@@ -210,7 +209,7 @@ local function candidate(r,acquire)
     for _,m in ipairs(list) do
         local e=TLO.Spawn('id '..m.id)
         local owner=victim(m.id)
-        if Named.isNamed(e) then return nil,'named-encounter' end
+        if yes(e.Named()) then return nil,'named-encounter' end
         if owner>0 and owner~=tank then return nil,'uncontrolled-mob' end
     end
     local id=killFocus(r,list)

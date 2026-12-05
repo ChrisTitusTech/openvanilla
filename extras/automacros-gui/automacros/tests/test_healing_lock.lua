@@ -70,10 +70,13 @@ return function(setup,mock,eq)
     mock.values['Spawn[id 501].CleanName']='Adjutant Skjell'
     mock.values['Me.XTarget[4].CleanName']='Sergeant Voldeyen'
     mock.values['Me.XTarget[9].CleanName']='Adjutant Skjell'
+    mock.values['Spawn[id 500].Named']='FALSE';mock.values['Spawn[id 501].Named']='FALSE'
+    mock.values['Me.XTarget[4].Named']='FALSE';mock.values['Me.XTarget[9].Named']='FALSE'
     eq(Tank.namedCount(),0,'two capitalized Kael trash mobs do not count as multiple named')
     eq(Tank.hardEncounter(r),false,'cleric hard-fight policy uses the same verified Kael classification')
     eq(Tank.healingLock(r),false,'healthy group is not locked out of optional actions by Kael trash names')
     mock.values['Spawn[id 500].CleanName']='Black Fang';mock.values['Spawn[id 501].CleanName']='Direfang'
+    mock.values['Spawn[id 500].Named']='TRUE';mock.values['Spawn[id 501].Named']='TRUE'
     eq(Tank.healingLock(r),true,'two actual Kael rares still trigger the healing-only lock')
     mock.values['Spawn[id 123].PctHPs']='20';Tank.healingLock(r)
     mock.values['Me.XTarget']='0';mock.values['Me.XTarget[4].ID']='0';mock.values['Me.XTarget[9].ID']='0'

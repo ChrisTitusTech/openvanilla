@@ -1,7 +1,6 @@
 -- Generated from auto_CLR.mac; original class selections retained.
 -- Native Lua functions, branches and loops with a shared MQ TLO adapter.
 local tlo = require('automacros.tlo')
-local Named=require('automacros.named')
 local TLO, num, on, str, text, eqi, findi = tlo.TLO, tlo.num, tlo.on, tlo.str, tlo.text, tlo.eqi, tlo.findi
 local Tank = require('automacros.tank')
 local Catalog = require('automacros.ability_catalog')
@@ -509,7 +508,7 @@ end
 function M.extraheal(r, ...)
     if Tank.healingLock(r) then return end
     local s = r:frame({}, ...)
-    if (num(r:read(s, 'numoftargets'))>2 or Named.isNamed(TLO.Me.XTarget(1))) and not on(TLO.Me.Casting.ID()) and num(r:read(s, 'extrahealcasttime'))==0 and on(TLO.Me.XTarget(1).ID()) then
+    if (num(r:read(s, 'numoftargets'))>2 or on(TLO.Me.XTarget(1).Named())) and not on(TLO.Me.Casting.ID()) and num(r:read(s, 'extrahealcasttime'))==0 and on(TLO.Me.XTarget(1).ID()) then
         r:set(s, 'extrahealcasttime', '20')
         -- ---First Line of Defence
         if on(TLO.Me.AltAbilityReady(1470)()) and Buffs.aaAllowed(1470) then
@@ -548,7 +547,7 @@ end
 function M.configheal(r, ...)
     local s = r:frame({}, ...)
     if num(TLO.Select(str(TLO.Zone.ID())..',795,796')())==0 and not on(TLO.Raid.Members()) then
-        if num(TLO.Me.XTarget())>2 or Named.isNamed(TLO.Me.XTarget(1)) then
+        if num(TLO.Me.XTarget())>2 or on(TLO.Me.XTarget(1).Named()) then
             if num(r:read(s, 'healpoint'))~=90 then
                 r:set(s, 'healpoint', '90')
                 r:set(s, 'grouphealpoint', '75')

@@ -1,7 +1,6 @@
 -- Selo's Sonata is an instant AA trigger; its resulting speed buff has a different name.
 local mq=require('mq')
 local tlo=require('automacros.tlo')
-local Named=require('automacros.named')
 local TLO=tlo.TLO
 local read,num=tlo.str,tlo.number
 local Coord=require('automacros.coordination')
@@ -130,7 +129,7 @@ local function encounter(r,maxRange)
         if id>0 and not seen[id] and read(e.Type())=='NPC' and
             read(e.Dead())~='TRUE' and num(e.Distance())<=radius then
             seen[id]=true;n=n+1
-            if Named.isNamed(e) then named=true end
+            if read(e.Named())=='TRUE' then named=true end
         end
         if occupied>=count then break end
     end
@@ -373,7 +372,7 @@ local function enemies(r,remote)
             read(e.Master.Type())=='PC' then return end
         local hp,dist=num(e.PctHPs()),tonumber(e.Distance3D()) or num(e.Distance())
         if dist<=150 then
-            seen[id]=true;list[#list+1]={id=id,hp=hp,dist=dist,named=Named.isNamed(e),
+            seen[id]=true;list[#list+1]={id=id,hp=hp,dist=dist,named=read(e.Named())=='TRUE',
                 los=read(e.LineOfSight())=='TRUE',level=num(e.Level()),
                 name=read(e.CleanName()),animation=tonumber(e.Animation()),source=source}
         end
@@ -420,7 +419,7 @@ function M.updateEmergency(r,list)
     local count=0
     for _,mob in ipairs(list) do
         local control=r.bardControl and r.bardControl[mob.id]
-        if (mob.named or Named.isNamed(TLO.Spawn('id '..mob.id))) and control and control.immune then count=count+1 end
+        if (mob.named or read(TLO.Spawn('id '..mob.id).Named())=='TRUE') and control and control.immune then count=count+1 end
     end
     local was=r.bardEmergency
     r.bardEmergency=count>=2 and 'Multiple named mobs are mez-immune: optional upkeep paused; control, defense and core songs remain active.' or nil
