@@ -63,8 +63,7 @@ cmake -S "$repo" -B "$build_dir" -G Ninja \
 # shellcheck disable=SC2086
 cmake --build "$build_dir" ${TARGETS:+--target $TARGETS}
 
-# Keep user-authored AutoLua scripts in Git, with the live build reading them
-# directly instead of maintaining a separate deployed source tree.
+# Keep the bundled playerstate addon linked to its tracked source.
 "$linux/link-playerstate.sh" "$build_dir/bin/release/lua"
 # The converted Visual Studio projects don't stage plugin resource trees with
 # Ninja. Install the bundled defaults without replacing user-edited resources.
